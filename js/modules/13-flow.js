@@ -1,6 +1,6 @@
 /**
  * Module 13: Game Flow Controller
- * 
+ *
  * Orchestrates complete game lifecycle:
  * - Game initialization and setup (deck creation, card dealing)
  * - Turn sequence management
@@ -9,20 +9,29 @@
  * - Restart/reset flow
  * - Mode-specific dispatch (AI vs hot-seat)
  * - Player death handling
- * 
+ *
  * AI turn execution is handled by Module 14 (AIController).
- * 
+ *
  * @module GameFlow
  * @requires All modules (1-12, 14)
  * @exports {Object} window.GameFlow
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 13: Game Flow Controller] Loading...');
 
-    if (!window.GameState || !window.Player || !window.TurnEngine || !window.CardEffects || !window.Combo || !window.Nope || !window.UIRenderer || !window.Events) {
+    if (
+        !window.GameState ||
+        !window.Player ||
+        !window.TurnEngine ||
+        !window.CardEffects ||
+        !window.Combo ||
+        !window.Nope ||
+        !window.UIRenderer ||
+        !window.Events
+    ) {
         throw new Error('[Module 13] Missing dependencies.');
     }
 
@@ -60,10 +69,10 @@
         }
 
         // 4. Create players
-        let players = [];
+        const players = [];
         for (let i = 0; i < config.playerCount; i++) {
-            let isAI = config.gameMode === 'ai' && i > 0;
-            let name = config.playerNames[i] || (isAI ? 'AI-' + i : 'Player ' + (i + 1));
+            const isAI = config.gameMode === 'ai' && i > 0;
+            const name = config.playerNames[i] || (isAI ? 'AI-' + i : 'Player ' + (i + 1));
             players.push(window.Player.createPlayer(i, name, isAI));
         }
 
@@ -71,9 +80,9 @@
         let deck = window.createDeck(config.playerCount);
 
         // 6. Remove Exploding Kittens and Defuses for initial dealing
-        let ekResult = window.removeExplodingKittens(deck);
+        const ekResult = window.removeExplodingKittens(deck);
         deck = ekResult.cleanDeck;
-        let defuseResult = window.removeDefuses(deck);
+        const defuseResult = window.removeDefuses(deck);
         deck = defuseResult.cleanDeck;
 
         // 7. Shuffle clean deck
@@ -82,7 +91,8 @@
         // 8. Set initial game state with players (so Player module can find them)
         // In AI mode, always make the human player (index 0) go first for deterministic UX
         // In hot-seat mode, randomize the first player
-        let firstPlayerIndex = config.gameMode === 'ai' ? 0 : Math.floor(Math.random() * players.length);
+        const firstPlayerIndex =
+            config.gameMode === 'ai' ? 0 : Math.floor(Math.random() * players.length);
         window.GameState.setState({
             players: players,
             currentPlayerIndex: firstPlayerIndex,
@@ -116,19 +126,19 @@
         }
 
         // 10. Insert Exploding Kittens (playerCount - 1)
-        let ekCount = config.playerCount - 1;
-        let eksToInsert = ekResult.removedKittens.slice(0, ekCount);
+        const ekCount = config.playerCount - 1;
+        const eksToInsert = ekResult.removedKittens.slice(0, ekCount);
         deck = deck.concat(eksToInsert);
 
         // 11. Insert remaining Defuses (from removed pool)
-        let remainingDefuses = defuseResult.removedDefuses;
+        const remainingDefuses = defuseResult.removedDefuses;
         deck = deck.concat(remainingDefuses);
 
         // 12. Shuffle final deck
         deck = window.shuffle(deck);
 
         // 13. Set draw pile in game state
-        window.GameState.setState({ drawPile: deck });
+        window.GameState.setState({drawPile: deck});
 
         // 14. Log game start
         window.GameState.logAction({
@@ -163,8 +173,8 @@
      * @param {number} playerId
      */
     function startTurn(playerId) {
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
 
         if (!player || !player.isAlive) {
             // Skip dead players
@@ -172,7 +182,7 @@
             return;
         }
 
-        window.GameState.setState({ currentPlayerIndex: playerId });
+        window.GameState.setState({currentPlayerIndex: playerId});
         window.TurnEngine.startTurn(playerId);
 
         // Hot-seat: show pass screen
@@ -196,7 +206,7 @@
         }
 
         // Advance to next player
-        let nextIndex = window.Player.getNextAlivePlayerIndex();
+        const nextIndex = window.Player.getNextAlivePlayerIndex();
         if (nextIndex === -1) {
             window.debug('[GameFlow] No alive players found');
             endGame(null);
@@ -204,7 +214,7 @@
         }
 
         // Handle attack turns — same player goes again if they still owe turns
-        let state = window.GameState.getState();
+        const state = window.GameState.getState();
         if (state.attackTurnsRemaining > 1) {
             // Current player still has attack turns remaining
             window.GameState.setState({
@@ -229,9 +239,9 @@
      * @returns {boolean} true if game over
      */
     function checkWinCondition() {
-        let alivePlayers = window.Player.getAlivePlayers();
+        const alivePlayers = window.Player.getAlivePlayers();
         if (alivePlayers.length <= 1) {
-            let winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
+            const winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
             endGame(winner);
             return true;
         }
@@ -267,8 +277,8 @@
      * @param {number} playerId
      */
     function handlePlayerDeath(playerId) {
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
 
         window.GameState.logAction({
             type: 'PLAYER_ELIMINATED',
@@ -321,7 +331,7 @@
         if (!effectResult || !effectResult.success) return;
 
         if (effectResult.requiresNopeResolution) {
-            let resolver = function() {
+            const resolver = function () {
                 if (window.AIController) {
                     window.AIController.handleEffectPost(effectResult, playerId);
                 } else {

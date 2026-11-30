@@ -1,6 +1,6 @@
 /**
  * Module 10: UI Renderer
- * 
+ *
  * Renders game state to DOM via observer pattern:
  * - Subscribes to GameState changes for reactive updates
  * - Renders game board: deck, discard, opponents, hand, log
@@ -9,13 +9,13 @@
  * - Action log with formatted entries
  * - Modal management driven by gameState.activeModal
  * - Action button state management (draw/end turn)
- * 
+ *
  * @module UIRenderer
  * @requires Modules 1, 3 (Constants, GameState)
  * @exports {Object} window.UIRenderer with rendering methods
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 10: UI Renderer] Loading...');
@@ -88,19 +88,19 @@
      */
     function getCardClass(cardType) {
         const classMap = {
-            'exploding_kitten': 'exploding',
-            'defuse': 'defuse',
-            'attack': 'attack',
-            'skip': 'skip',
-            'favor': 'favor',
-            'shuffle': 'shuffle',
-            'see_future': 'see-future',
-            'nope': 'nope',
-            'tacocat': 'cat',
-            'cattermelon': 'cat',
-            'hairy_potato_cat': 'cat',
-            'beard_cat': 'cat',
-            'rainbow_cat': 'cat'
+            exploding_kitten: 'exploding',
+            defuse: 'defuse',
+            attack: 'attack',
+            skip: 'skip',
+            favor: 'favor',
+            shuffle: 'shuffle',
+            see_future: 'see-future',
+            nope: 'nope',
+            tacocat: 'cat',
+            cattermelon: 'cat',
+            hairy_potato_cat: 'cat',
+            beard_cat: 'cat',
+            rainbow_cat: 'cat'
         };
         return classMap[cardType] || 'cat';
     }
@@ -122,14 +122,14 @@
             return document.createElement('div');
         }
 
-        let clickable = options.clickable || false;
-        let selected = options.selected || false;
-        let disabled = options.disabled || false;
-        let showCorner = options.showCorner !== false;
-        let onClick = options.onClick || null;
+        const clickable = options.clickable || false;
+        const selected = options.selected || false;
+        const disabled = options.disabled || false;
+        const showCorner = options.showCorner !== false;
+        const onClick = options.onClick || null;
 
-        let cardEl = document.createElement('div');
-        let cardClass = getCardClass(card.type);
+        const cardEl = document.createElement('div');
+        const cardClass = getCardClass(card.type);
         cardEl.classList.add('card');
         cardEl.classList.add('card--' + cardClass);
         cardEl.dataset.instanceId = card.instanceId || '';
@@ -139,25 +139,25 @@
         if (disabled) cardEl.classList.add('card--disabled');
 
         // Emoji
-        let emojiEl = document.createElement('span');
+        const emojiEl = document.createElement('span');
         emojiEl.className = 'card-emoji';
         emojiEl.textContent = card.emoji || '🃏';
         cardEl.appendChild(emojiEl);
 
         // Name
-        let nameEl = document.createElement('span');
+        const nameEl = document.createElement('span');
         nameEl.className = 'card-name';
         nameEl.textContent = card.name || card.type || 'Unknown';
         cardEl.appendChild(nameEl);
 
         // Corner icons for cat cards
         if (showCorner && card.cornerIcon) {
-            let cornerTL = document.createElement('span');
+            const cornerTL = document.createElement('span');
             cornerTL.className = 'card-corner card-corner--tl';
             cornerTL.textContent = card.emoji || '';
             cardEl.appendChild(cornerTL);
 
-            let cornerBR = document.createElement('span');
+            const cornerBR = document.createElement('span');
             cornerBR.className = 'card-corner card-corner--br';
             cornerBR.textContent = card.emoji || '';
             cardEl.appendChild(cornerBR);
@@ -166,10 +166,12 @@
         // Click handler
         if (clickable && onClick && !disabled) {
             cardEl.style.cursor = 'pointer';
-            cardEl.addEventListener('click', function() { onClick(card); });
+            cardEl.addEventListener('click', function () {
+                onClick(card);
+            });
             cardEl.setAttribute('role', 'button');
             cardEl.setAttribute('tabindex', '0');
-            cardEl.addEventListener('keydown', function(e) {
+            cardEl.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     onClick(card);
@@ -185,7 +187,7 @@
      * @returns {HTMLElement} Card back div
      */
     function renderCardBack() {
-        let el = document.createElement('div');
+        const el = document.createElement('div');
         el.classList.add('card');
         el.classList.add('card-back');
         el.textContent = '🂠';
@@ -237,10 +239,8 @@
      */
     function updateCurrentPlayerName(state) {
         if (dom.currentPlayerName) {
-            let player = state.players[state.currentPlayerIndex];
-            dom.currentPlayerName.textContent = player
-                ? player.name + "'s Turn"
-                : 'Waiting...';
+            const player = state.players[state.currentPlayerIndex];
+            dom.currentPlayerName.textContent = player ? player.name + "'s Turn" : 'Waiting...';
         }
     }
 
@@ -264,11 +264,11 @@
         dom.discardPile.innerHTML = '';
 
         if (state.discardPile.length > 0) {
-            let topCard = state.discardPile[state.discardPile.length - 1];
-            let cardEl = renderCard(topCard, { disabled: true });
+            const topCard = state.discardPile[state.discardPile.length - 1];
+            const cardEl = renderCard(topCard, {disabled: true});
             dom.discardPile.appendChild(cardEl);
         } else {
-            let empty = document.createElement('span');
+            const empty = document.createElement('span');
             empty.className = 'discard-empty';
             empty.textContent = 'Empty';
             dom.discardPile.appendChild(empty);
@@ -284,13 +284,13 @@
 
         dom.opponentsArea.innerHTML = '';
 
-        let currentPlayerId = state.currentPlayerIndex;
+        const currentPlayerId = state.currentPlayerIndex;
 
-        state.players.forEach(function(player, index) {
+        state.players.forEach(function (player, index) {
             // Skip current player — they're shown in the hand area
             if (index === currentPlayerId) return;
 
-            let panel = document.createElement('div');
+            const panel = document.createElement('div');
             panel.className = 'opponent-panel';
             panel.dataset.playerId = player.id;
 
@@ -299,7 +299,7 @@
             }
 
             // Player name
-            let nameEl = document.createElement('div');
+            const nameEl = document.createElement('div');
             nameEl.className = 'opponent-name';
             nameEl.textContent = player.name + (player.isAI ? ' 🤖' : '');
             if (!player.isAlive) {
@@ -308,16 +308,16 @@
             panel.appendChild(nameEl);
 
             // Card count (face-down cards)
-            let cardCountEl = document.createElement('div');
+            const cardCountEl = document.createElement('div');
             cardCountEl.className = 'opponent-card-count';
             cardCountEl.textContent = player.hand.length + ' cards';
 
             // Mini card backs
-            let cardsVisual = document.createElement('div');
+            const cardsVisual = document.createElement('div');
             cardsVisual.className = 'opponent-cards-visual';
-            let maxVisible = Math.min(player.hand.length, 5);
+            const maxVisible = Math.min(player.hand.length, 5);
             for (let i = 0; i < maxVisible; i++) {
-                let back = document.createElement('span');
+                const back = document.createElement('span');
                 back.className = 'card-back-mini';
                 back.textContent = '🂠';
                 cardsVisual.appendChild(back);
@@ -327,7 +327,7 @@
 
             // Status indicator
             if (!player.isAlive) {
-                let status = document.createElement('div');
+                const status = document.createElement('div');
                 status.className = 'opponent-status opponent-status--dead';
                 status.textContent = 'Exploded';
                 panel.appendChild(status);
@@ -346,29 +346,29 @@
 
         dom.playerHand.innerHTML = '';
 
-        let player = state.players[state.currentPlayerIndex];
+        const player = state.players[state.currentPlayerIndex];
         if (!player || !player.isAlive) return;
 
         // If current player is AI, don't render their cards face-up
         // Show a waiting message instead
         if (player.isAI) {
-            let waitMsg = document.createElement('p');
+            const waitMsg = document.createElement('p');
             waitMsg.className = 'hand-empty';
             waitMsg.textContent = '🤖 ' + player.name + ' is thinking...';
             dom.playerHand.appendChild(waitMsg);
             return;
         }
 
-        let turnPhase = state.turnPhase;
-        let nopeActive = state.nopeWindowActive;
-        let modalActive = state.activeModal !== null;
-        let canPlay = (turnPhase === 'action') && !nopeActive && !modalActive;
+        const turnPhase = state.turnPhase;
+        const nopeActive = state.nopeWindowActive;
+        const modalActive = state.activeModal !== null;
+        const canPlay = turnPhase === 'action' && !nopeActive && !modalActive;
 
-        player.hand.forEach(function(card, index) {
-            let cardEl = renderCard(card, {
+        player.hand.forEach(function (card, index) {
+            const cardEl = renderCard(card, {
                 clickable: canPlay,
                 disabled: !canPlay,
-                onClick: function(clickedCard) {
+                onClick: function (clickedCard) {
                     // Delegate to event handler if available
                     if (window.Events && typeof window.Events.handleCardClick === 'function') {
                         window.Events.handleCardClick(clickedCard.instanceId);
@@ -377,11 +377,12 @@
             });
 
             // Fan effect — slight rotation per card
-            let totalCards = player.hand.length;
-            let maxRotation = 15;
-            let rotation = totalCards > 1
-                ? (index - (totalCards - 1) / 2) * (maxRotation / Math.max(totalCards - 1, 1))
-                : 0;
+            const totalCards = player.hand.length;
+            const maxRotation = 15;
+            const rotation =
+                totalCards > 1
+                    ? (index - (totalCards - 1) / 2) * (maxRotation / Math.max(totalCards - 1, 1))
+                    : 0;
             cardEl.style.transform = 'rotate(' + rotation + 'deg)';
 
             dom.playerHand.appendChild(cardEl);
@@ -389,7 +390,7 @@
 
         // If hand is empty, show message
         if (player.hand.length === 0) {
-            let emptyMsg = document.createElement('p');
+            const emptyMsg = document.createElement('p');
             emptyMsg.className = 'hand-empty';
             emptyMsg.textContent = 'No cards in hand — draw to end your turn';
             dom.playerHand.appendChild(emptyMsg);
@@ -405,18 +406,22 @@
 
         dom.actionLog.innerHTML = '';
 
-        let log = state.actionLog || [];
-        let recentEntries = log.slice(-20);
+        const log = state.actionLog || [];
+        const recentEntries = log.slice(-20);
 
-        recentEntries.forEach(function(entry) {
-            let logEl = document.createElement('div');
+        recentEntries.forEach(function (entry) {
+            const logEl = document.createElement('div');
             logEl.className = 'log-entry';
 
-            let time = entry.timestamp
-                ? new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            const time = entry.timestamp
+                ? new Date(entry.timestamp).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit'
+                  })
                 : '';
 
-            let playerLabel = entry.playerName ? '[' + entry.playerName + '] ' : '';
+            const playerLabel = entry.playerName ? '[' + entry.playerName + '] ' : '';
 
             logEl.textContent = time + ' ' + playerLabel + (entry.description || '');
             dom.actionLog.appendChild(logEl);
@@ -431,30 +436,26 @@
      * @private
      */
     function updateActionButtons(state) {
-        let player = state.players[state.currentPlayerIndex];
+        const player = state.players[state.currentPlayerIndex];
         if (!player) return;
 
-        let isCurrentPlayerHuman = player.isHuman;
-        let phase = state.turnPhase;
-        let nopeActive = state.nopeWindowActive;
-        let modalActive = state.activeModal !== null;
+        const isCurrentPlayerHuman = player.isHuman;
+        const phase = state.turnPhase;
+        const nopeActive = state.nopeWindowActive;
+        const modalActive = state.activeModal !== null;
 
         // Draw button: enabled during draw/play phase, not during nope/modal/defuse
         if (dom.drawBtn) {
-            let canDraw = isCurrentPlayerHuman
-                && (phase === 'action')
-                && !nopeActive
-                && !modalActive;
+            const canDraw =
+                isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
             dom.drawBtn.disabled = !canDraw;
         }
 
         // End turn button: enabled during draw or play phase
         // (player can end turn without playing cards — drawing is mandatory to end)
         if (dom.endTurnBtn) {
-            let canEndTurn = isCurrentPlayerHuman
-                && (phase === 'action')
-                && !nopeActive
-                && !modalActive;
+            const canEndTurn =
+                isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
             dom.endTurnBtn.disabled = !canEndTurn;
         }
     }
@@ -467,15 +468,21 @@
      * @private
      */
     function renderModals(state) {
-        let activeModal = state.activeModal;
-        let allModals = [
-            'peek-modal', 'defuse-modal', 'favor-target-modal', 'favor-give-modal',
-            'combo-modal', 'nope-modal', 'three-kind-modal', 'discard-browser-modal'
+        const activeModal = state.activeModal;
+        const allModals = [
+            'peek-modal',
+            'defuse-modal',
+            'favor-target-modal',
+            'favor-give-modal',
+            'combo-modal',
+            'nope-modal',
+            'three-kind-modal',
+            'discard-browser-modal'
         ];
 
         // Close all modals first
-        allModals.forEach(function(modalId) {
-            let el = document.getElementById(modalId);
+        allModals.forEach(function (modalId) {
+            const el = document.getElementById(modalId);
             if (el && el.classList.contains('modal--active') && modalId !== activeModal) {
                 el.classList.remove('modal--active');
                 el.setAttribute('aria-hidden', 'true');
@@ -484,7 +491,7 @@
 
         // Open active modal and populate content
         if (activeModal && allModals.indexOf(activeModal) !== -1) {
-            let el = document.getElementById(activeModal);
+            const el = document.getElementById(activeModal);
             if (el) {
                 el.classList.add('modal--active');
                 el.setAttribute('aria-hidden', 'false');
@@ -528,9 +535,9 @@
         if (!dom.peekCards) return;
         dom.peekCards.innerHTML = '';
 
-        let cards = (state.modalData && state.modalData.peekedCards) || [];
-        cards.forEach(function(card) {
-            let cardEl = renderCard(card, { disabled: true });
+        const cards = (state.modalData && state.modalData.peekedCards) || [];
+        cards.forEach(function (card) {
+            const cardEl = renderCard(card, {disabled: true});
             dom.peekCards.appendChild(cardEl);
         });
     }
@@ -543,14 +550,14 @@
         if (!dom.defuseDeckPicker) return;
         dom.defuseDeckPicker.innerHTML = '';
 
-        let deckSize = state.drawPile.length;
+        const deckSize = state.drawPile.length;
 
         // Create position selector
-        let label = document.createElement('p');
+        const label = document.createElement('p');
         label.textContent = 'Choose a position (0 = top, ' + deckSize + ' = bottom):';
         dom.defuseDeckPicker.appendChild(label);
 
-        let slider = document.createElement('input');
+        const slider = document.createElement('input');
         slider.type = 'range';
         slider.id = 'defuse-position-slider';
         slider.min = '0';
@@ -559,10 +566,10 @@
         slider.className = 'slider';
         dom.defuseDeckPicker.appendChild(slider);
 
-        let valueDisplay = document.createElement('span');
+        const valueDisplay = document.createElement('span');
         valueDisplay.className = 'slider-value';
         valueDisplay.textContent = slider.value;
-        slider.addEventListener('input', function() {
+        slider.addEventListener('input', function () {
             valueDisplay.textContent = slider.value;
         });
         dom.defuseDeckPicker.appendChild(valueDisplay);
@@ -579,18 +586,18 @@
         if (!dom.favorTargetList) return;
         dom.favorTargetList.innerHTML = '';
 
-        let data = state.modalData || {};
-        let playerId = data.playerId;
-        let alivePlayers = (state.players || []).filter(function(p) {
+        const data = state.modalData || {};
+        const playerId = data.playerId;
+        const alivePlayers = (state.players || []).filter(function (p) {
             return p.isAlive && p.id !== playerId;
         });
 
-        alivePlayers.forEach(function(player) {
-            let btn = document.createElement('button');
+        alivePlayers.forEach(function (player) {
+            const btn = document.createElement('button');
             btn.className = 'btn btn--secondary target-btn';
             btn.textContent = player.name + ' (' + player.hand.length + ' cards)';
             btn.dataset.playerId = player.id;
-            btn.addEventListener('click', function() {
+            btn.addEventListener('click', function () {
                 if (window.Events && typeof window.Events.handleTargetSelect === 'function') {
                     window.Events.handleTargetSelect(player.id);
                 }
@@ -599,7 +606,7 @@
         });
 
         if (alivePlayers.length === 0) {
-            let msg = document.createElement('p');
+            const msg = document.createElement('p');
             msg.textContent = 'No players available to target.';
             dom.favorTargetList.appendChild(msg);
         }
@@ -613,26 +620,26 @@
         if (!dom.favorGiveCards) return;
         dom.favorGiveCards.innerHTML = '';
 
-        let data = state.modalData || {};
-        let targetPlayerId = data.targetPlayerId;
-        let targetPlayer = targetPlayerId !== undefined ? state.players[targetPlayerId] : null;
+        const data = state.modalData || {};
+        const targetPlayerId = data.targetPlayerId;
+        const targetPlayer = targetPlayerId !== undefined ? state.players[targetPlayerId] : null;
 
         if (!targetPlayer) {
-            let msg = document.createElement('p');
+            const msg = document.createElement('p');
             msg.textContent = 'No player found.';
             dom.favorGiveCards.appendChild(msg);
             return;
         }
 
-        let titleEl = document.getElementById('favor-give-title');
+        const titleEl = document.getElementById('favor-give-title');
         if (titleEl) {
             titleEl.textContent = targetPlayer.name + ': Choose a Card to Give';
         }
 
-        targetPlayer.hand.forEach(function(card) {
-            let cardEl = renderCard(card, {
+        targetPlayer.hand.forEach(function (card) {
+            const cardEl = renderCard(card, {
                 clickable: true,
-                onClick: function(clickedCard) {
+                onClick: function (clickedCard) {
                     if (window.Events && typeof window.Events.handleFavorGive === 'function') {
                         window.Events.handleFavorGive(clickedCard.instanceId);
                     }
@@ -642,7 +649,7 @@
         });
 
         if (targetPlayer.hand.length === 0) {
-            let emptyMsg = document.createElement('p');
+            const emptyMsg = document.createElement('p');
             emptyMsg.textContent = 'No cards to give.';
             dom.favorGiveCards.appendChild(emptyMsg);
         }
@@ -656,17 +663,22 @@
         if (!dom.comboCardSelector) return;
         dom.comboCardSelector.innerHTML = '';
 
-        let player = state.players[state.currentPlayerIndex];
+        const player = state.players[state.currentPlayerIndex];
         if (!player) return;
 
-        let catCards = player.hand.filter(function(c) { return c.cornerIcon; });
+        const catCards = player.hand.filter(function (c) {
+            return c.cornerIcon;
+        });
 
-        catCards.forEach(function(card) {
-            let cardEl = renderCard(card, {
+        catCards.forEach(function (card) {
+            const cardEl = renderCard(card, {
                 clickable: true,
-                onClick: function(clickedCard) {
+                onClick: function (clickedCard) {
                     cardEl.classList.toggle('card--selected');
-                    if (window.Events && typeof window.Events.handleComboCardToggle === 'function') {
+                    if (
+                        window.Events &&
+                        typeof window.Events.handleComboCardToggle === 'function'
+                    ) {
                         window.Events.handleComboCardToggle(clickedCard.instanceId);
                     }
                 }
@@ -675,7 +687,7 @@
         });
 
         if (catCards.length === 0) {
-            let msg = document.createElement('p');
+            const msg = document.createElement('p');
             msg.textContent = 'No cat cards available for combos.';
             dom.comboCardSelector.appendChild(msg);
         }
@@ -686,20 +698,21 @@
      * @private
      */
     function renderNopeModal(state) {
-        let data = state.modalData || {};
-        let nopeStack = data.nopeStack || [];
-        let pendingAction = data.pendingAction || {};
+        const data = state.modalData || {};
+        const nopeStack = data.nopeStack || [];
+        const pendingAction = data.pendingAction || {};
 
-        let titleEl = document.getElementById('nope-title');
+        const titleEl = document.getElementById('nope-title');
         if (titleEl) {
-            let nopeCount = nopeStack.length;
-            let status = nopeCount % 2 === 1 ? 'CANCELLED' : 'PROCEEDS';
-            titleEl.textContent = nopeCount > 0
-                ? '⏱️ Nope Stack: ' + nopeCount + ' (' + status + ')'
-                : '⏱️ Do you want to Nope?';
+            const nopeCount = nopeStack.length;
+            const status = nopeCount % 2 === 1 ? 'CANCELLED' : 'PROCEEDS';
+            titleEl.textContent =
+                nopeCount > 0
+                    ? '⏱️ Nope Stack: ' + nopeCount + ' (' + status + ')'
+                    : '⏱️ Do you want to Nope?';
         }
 
-        let descEl = document.querySelector('#nope-modal .modal-description');
+        const descEl = document.querySelector('#nope-modal .modal-description');
         if (descEl) {
             descEl.textContent = pendingAction.description
                 ? 'Action: ' + pendingAction.description
@@ -716,16 +729,26 @@
         dom.cardNameSelect.innerHTML = '';
 
         // Add all stealable card types as options
-        let stealableTypes = [
-            'exploding_kitten', 'defuse', 'nope', 'attack', 'skip',
-            'favor', 'shuffle', 'see_future',
-            'tacocat', 'cattermelon', 'hairy_potato_cat', 'beard_cat', 'rainbow_cat'
+        const stealableTypes = [
+            'exploding_kitten',
+            'defuse',
+            'nope',
+            'attack',
+            'skip',
+            'favor',
+            'shuffle',
+            'see_future',
+            'tacocat',
+            'cattermelon',
+            'hairy_potato_cat',
+            'beard_cat',
+            'rainbow_cat'
         ];
 
-        stealableTypes.forEach(function(type) {
-            let cardDef = window.CARD_TYPES[type];
+        stealableTypes.forEach(function (type) {
+            const cardDef = window.CARD_TYPES[type];
             if (cardDef) {
-                let option = document.createElement('option');
+                const option = document.createElement('option');
                 option.value = type;
                 option.textContent = cardDef.emoji + ' ' + cardDef.name;
                 dom.cardNameSelect.appendChild(option);
@@ -741,14 +764,14 @@
         if (!dom.discardCards) return;
         dom.discardCards.innerHTML = '';
 
-        let discardPile = state.discardPile || [];
+        const discardPile = state.discardPile || [];
 
         // Show cards in reverse order (most recent first)
-        let reversed = discardPile.slice().reverse();
-        reversed.forEach(function(card) {
-            let cardEl = renderCard(card, {
+        const reversed = discardPile.slice().reverse();
+        reversed.forEach(function (card) {
+            const cardEl = renderCard(card, {
                 clickable: true,
-                onClick: function(clickedCard) {
+                onClick: function (clickedCard) {
                     if (window.Events && typeof window.Events.handleDiscardPick === 'function') {
                         window.Events.handleDiscardPick(clickedCard.instanceId);
                     }
@@ -758,7 +781,7 @@
         });
 
         if (discardPile.length === 0) {
-            let msg = document.createElement('p');
+            const msg = document.createElement('p');
             msg.textContent = 'Discard pile is empty.';
             dom.discardCards.appendChild(msg);
         }
@@ -776,8 +799,10 @@
         if (dom.gameOverScreen) dom.gameOverScreen.classList.add('screen--active');
 
         // Find winner
-        let alivePlayers = (state.players || []).filter(function(p) { return p.isAlive; });
-        let winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
+        const alivePlayers = (state.players || []).filter(function (p) {
+            return p.isAlive;
+        });
+        const winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
 
         if (dom.winnerText) {
             if (winner) {
@@ -817,8 +842,12 @@
      */
     function getSelectedComboCards() {
         if (!dom.comboCardSelector) return [];
-        let selected = dom.comboCardSelector.querySelectorAll('.card--selected');
-        return Array.from(selected).map(function(el) { return el.dataset.instanceId; }).filter(Boolean);
+        const selected = dom.comboCardSelector.querySelectorAll('.card--selected');
+        return Array.from(selected)
+            .map(function (el) {
+                return el.dataset.instanceId;
+            })
+            .filter(Boolean);
     }
 
     /**

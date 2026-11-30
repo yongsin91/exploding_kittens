@@ -1,29 +1,36 @@
 /**
  * Module 9: AI Opponent Logic
- * 
+ *
  * Manages AI player decision-making:
  * - Nope decisions based on threat assessment
  * - Card play priority (survival, disruption, info, advantage, combos)
  * - Defuse placement strategy
  * - Favor response (give least valuable card)
  * - Three of a Kind naming strategy
- * 
+ *
  * AI Difficulty Levels:
  * - Easy: Random decisions
  * - Medium: Heuristic-based priorities
  * - Hard: Card counting and advanced strategy
- * 
+ *
  * @module AI
  * @requires Modules 1, 3, 4, 5, 6, 7, 8
  * @exports {Object} window.AI
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 9: AI Opponent Logic] Loading...');
 
-    if (!window.CARD_TYPES || !window.GameState || !window.Player || !window.TurnEngine || !window.CardEffects || !window.Combo) {
+    if (
+        !window.CARD_TYPES ||
+        !window.GameState ||
+        !window.Player ||
+        !window.TurnEngine ||
+        !window.CardEffects ||
+        !window.Combo
+    ) {
         throw new Error('[Module 9] Missing dependencies. Modules 1, 3, 4, 5, 6, 7 required.');
     }
 
@@ -73,8 +80,8 @@
      * @private
      */
     function countCardsByType(hand) {
-        let counts = {};
-        hand.forEach(function(card) {
+        const counts = {};
+        hand.forEach(function (card) {
             counts[card.type] = (counts[card.type] || 0) + 1;
         });
         return counts;
@@ -85,7 +92,9 @@
      * @private
      */
     function findCardsOfType(hand, type) {
-        return hand.filter(function(c) { return c.type === type; });
+        return hand.filter(function (c) {
+            return c.type === type;
+        });
     }
 
     /**
@@ -93,7 +102,9 @@
      * @private
      */
     function getCatCards(hand) {
-        return hand.filter(function(c) { return c.cornerIcon; });
+        return hand.filter(function (c) {
+            return c.cornerIcon;
+        });
     }
 
     // ========== CARD VALUE ASSESSMENT ==========
@@ -104,20 +115,20 @@
      * @private
      */
     function getCardValue(cardType) {
-        let values = {
-            'exploding_kitten': 0,    // Should never have one
-            'defuse': 100,             // Most valuable
-            'attack': 70,
-            'skip': 60,
-            'see_future': 50,
-            'nope': 40,
-            'shuffle': 25,
-            'favor': 30,
-            'tacocat': 10,
-            'cattermelon': 10,
-            'hairy_potato_cat': 10,
-            'beard_cat': 10,
-            'rainbow_cat': 10
+        const values = {
+            exploding_kitten: 0, // Should never have one
+            defuse: 100, // Most valuable
+            attack: 70,
+            skip: 60,
+            see_future: 50,
+            nope: 40,
+            shuffle: 25,
+            favor: 30,
+            tacocat: 10,
+            cattermelon: 10,
+            hairy_potato_cat: 10,
+            beard_cat: 10,
+            rainbow_cat: 10
         };
         return values[cardType] || 5;
     }
@@ -130,10 +141,10 @@
      * @returns {Object} Decision: { action: 'play'|'draw', cardType, cardInstanceId, targetId, comboCards, namedCard }
      */
     function getAIDecision(playerId) {
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
         if (!player || !player.isAlive) {
-            return { action: 'draw' };
+            return {action: 'draw'};
         }
 
         if (difficulty === 'easy') {
@@ -152,14 +163,14 @@
     function getEasyDecision(playerId, state, player) {
         // 50% chance to play a random card, 50% to draw
         if (player.hand.length > 0 && Math.random() < 0.5) {
-            let playableCards = player.hand.filter(function(c) {
+            const playableCards = player.hand.filter(function (c) {
                 return c.type !== 'exploding_kitten' && c.type !== 'defuse';
             });
             if (playableCards.length > 0) {
-                let card = randomPick(playableCards);
+                const card = randomPick(playableCards);
                 let targetId = null;
                 if (card.type === 'favor') {
-                    let others = window.Player.getOtherAlivePlayers(playerId);
+                    const others = window.Player.getOtherAlivePlayers(playerId);
                     if (others.length > 0) targetId = randomPick(others).id;
                 }
                 return {
@@ -170,7 +181,7 @@
                 };
             }
         }
-        return { action: 'draw' };
+        return {action: 'draw'};
     }
 
     /**
@@ -178,43 +189,55 @@
      * @private
      */
     function getMediumDecision(playerId, state, player) {
-        let hand = player.hand;
-        let counts = countCardsByType(hand);
+        const hand = player.hand;
+        const counts = countCardsByType(hand);
 
         // Priority 1: Survival — if we know EK is on top, play Skip or Attack
-        let memory = getPeekMemory(playerId);
+        const memory = getPeekMemory(playerId);
         if (memory && memory.topCard === 'exploding_kitten') {
-            let skipCard = findCardsOfType(hand, 'skip');
+            const skipCard = findCardsOfType(hand, 'skip');
             if (skipCard.length > 0) {
-                return { action: 'play', cardType: 'skip', cardInstanceId: skipCard[0].instanceId };
+                return {action: 'play', cardType: 'skip', cardInstanceId: skipCard[0].instanceId};
             }
-            let attackCard = findCardsOfType(hand, 'attack');
+            const attackCard = findCardsOfType(hand, 'attack');
             if (attackCard.length > 0) {
-                return { action: 'play', cardType: 'attack', cardInstanceId: attackCard[0].instanceId };
+                return {
+                    action: 'play',
+                    cardType: 'attack',
+                    cardInstanceId: attackCard[0].instanceId
+                };
             }
         }
 
         // Priority 2: Disruption — Attack when next player has few cards
-        let nextPlayer = getNextPlayer(playerId, state);
+        const nextPlayer = getNextPlayer(playerId, state);
         if (nextPlayer && nextPlayer.hand.length <= 2) {
-            let attackCard = findCardsOfType(hand, 'attack');
+            const attackCard = findCardsOfType(hand, 'attack');
             if (attackCard.length > 0) {
-                return { action: 'play', cardType: 'attack', cardInstanceId: attackCard[0].instanceId };
+                return {
+                    action: 'play',
+                    cardType: 'attack',
+                    cardInstanceId: attackCard[0].instanceId
+                };
             }
         }
 
         // Priority 3: Info — See the Future if deck is getting small
         if (state.drawPile.length <= 8) {
-            let seeFutureCard = findCardsOfType(hand, 'see_future');
+            const seeFutureCard = findCardsOfType(hand, 'see_future');
             if (seeFutureCard.length > 0) {
-                return { action: 'play', cardType: 'see_future', cardInstanceId: seeFutureCard[0].instanceId };
+                return {
+                    action: 'play',
+                    cardType: 'see_future',
+                    cardInstanceId: seeFutureCard[0].instanceId
+                };
             }
         }
 
         // Priority 4: Card advantage — Favor on player with most cards
-        let favorCard = findCardsOfType(hand, 'favor');
+        const favorCard = findCardsOfType(hand, 'favor');
         if (favorCard.length > 0) {
-            let bestTarget = getBestFavorTarget(playerId, state);
+            const bestTarget = getBestFavorTarget(playerId, state);
             if (bestTarget !== null) {
                 return {
                     action: 'play',
@@ -226,21 +249,21 @@
         }
 
         // Priority 5: Combos — Two of a Kind if has matching cat cards
-        let comboDecision = checkComboPlay(playerId, state, player);
+        const comboDecision = checkComboPlay(playerId, state, player);
         if (comboDecision) {
             return comboDecision;
         }
 
         // Priority 6: Skip if has skip and deck is dangerous
         if (state.drawPile.length <= 5) {
-            let skipCard = findCardsOfType(hand, 'skip');
+            const skipCard = findCardsOfType(hand, 'skip');
             if (skipCard.length > 0) {
-                return { action: 'play', cardType: 'skip', cardInstanceId: skipCard[0].instanceId };
+                return {action: 'play', cardType: 'skip', cardInstanceId: skipCard[0].instanceId};
             }
         }
 
         // Default: draw
-        return { action: 'draw' };
+        return {action: 'draw'};
     }
 
     /**
@@ -249,32 +272,42 @@
      */
     function getHardDecision(playerId, state, player) {
         // Start with medium strategy
-        let decision = getMediumDecision(playerId, state, player);
+        const decision = getMediumDecision(playerId, state, player);
 
         // Hard AI enhancements:
         // 1. Track EKs in deck vs discard
-        let eksInDiscard = state.discardPile.filter(function(c) { return c.type === 'exploding_kitten'; }).length;
-        let eksRemaining = (state.players.length - 1) - eksInDiscard;
-        let ekProbability = eksRemaining / Math.max(state.drawPile.length, 1);
+        const eksInDiscard = state.discardPile.filter(function (c) {
+            return c.type === 'exploding_kitten';
+        }).length;
+        const eksRemaining = state.players.length - 1 - eksInDiscard;
+        const ekProbability = eksRemaining / Math.max(state.drawPile.length, 1);
 
         // 2. If high EK probability, prioritize survival
         if (ekProbability > 0.3 && decision.action === 'draw') {
-            let skipCard = findCardsOfType(player.hand, 'skip');
+            const skipCard = findCardsOfType(player.hand, 'skip');
             if (skipCard.length > 0) {
-                return { action: 'play', cardType: 'skip', cardInstanceId: skipCard[0].instanceId };
+                return {action: 'play', cardType: 'skip', cardInstanceId: skipCard[0].instanceId};
             }
-            let attackCard = findCardsOfType(player.hand, 'attack');
+            const attackCard = findCardsOfType(player.hand, 'attack');
             if (attackCard.length > 0) {
-                return { action: 'play', cardType: 'attack', cardInstanceId: attackCard[0].instanceId };
+                return {
+                    action: 'play',
+                    cardType: 'attack',
+                    cardInstanceId: attackCard[0].instanceId
+                };
             }
         }
 
         // 3. Hold onto Defuse cards (never play them proactively)
         // 4. Prefer to play shuffle when deck is unfavorable
         if (ekProbability > 0.2 && decision.action === 'draw') {
-            let shuffleCard = findCardsOfType(player.hand, 'shuffle');
+            const shuffleCard = findCardsOfType(player.hand, 'shuffle');
             if (shuffleCard.length > 0 && Math.random() < 0.5) {
-                return { action: 'play', cardType: 'shuffle', cardInstanceId: shuffleCard[0].instanceId };
+                return {
+                    action: 'play',
+                    cardType: 'shuffle',
+                    cardInstanceId: shuffleCard[0].instanceId
+                };
             }
         }
 
@@ -288,36 +321,48 @@
      * @private
      */
     function checkComboPlay(playerId, state, player) {
-        let catCards = getCatCards(player.hand);
+        const catCards = getCatCards(player.hand);
         if (catCards.length < 2) return null;
 
-        let counts = countCardsByType(player.hand);
+        const counts = countCardsByType(player.hand);
 
         // Check for Three of a Kind first (before two of a kind)
-        for (let type in counts) {
-            if (counts[type] >= 3 && window.CARD_TYPES[type] && window.CARD_TYPES[type].cornerIcon) {
-                let matching3 = findCardsOfType(player.hand, type).slice(0, 3);
-                let namedCard = aiNameCardForThreeOfKind(playerId);
+        for (const type in counts) {
+            if (
+                counts[type] >= 3 &&
+                window.CARD_TYPES[type] &&
+                window.CARD_TYPES[type].cornerIcon
+            ) {
+                const matching3 = findCardsOfType(player.hand, type).slice(0, 3);
+                const namedCard = aiNameCardForThreeOfKind(playerId);
                 return {
                     action: 'play',
                     combo: true,
                     comboType: 'three_of_a_kind',
-                    comboCards: matching3.map(function(c) { return c.instanceId; }),
+                    comboCards: matching3.map(function (c) {
+                        return c.instanceId;
+                    }),
                     namedCard: namedCard
                 };
             }
         }
 
         // Check for Two of a Kind
-        for (let type2 in counts) {
-            if (counts[type2] >= 2 && window.CARD_TYPES[type2] && window.CARD_TYPES[type2].cornerIcon) {
-                let matching = findCardsOfType(player.hand, type2).slice(0, 2);
-                let targetId = getBestStealTarget(playerId, state);
+        for (const type2 in counts) {
+            if (
+                counts[type2] >= 2 &&
+                window.CARD_TYPES[type2] &&
+                window.CARD_TYPES[type2].cornerIcon
+            ) {
+                const matching = findCardsOfType(player.hand, type2).slice(0, 2);
+                const targetId = getBestStealTarget(playerId, state);
                 return {
                     action: 'play',
                     combo: true,
                     comboType: 'two_of_a_kind',
-                    comboCards: matching.map(function(c) { return c.instanceId; }),
+                    comboCards: matching.map(function (c) {
+                        return c.instanceId;
+                    }),
                     targetId: targetId
                 };
             }
@@ -333,7 +378,7 @@
      * @private
      */
     function getBestFavorTarget(playerId, state) {
-        let others = window.Player.getOtherAlivePlayers(playerId);
+        const others = window.Player.getOtherAlivePlayers(playerId);
         if (others.length === 0) return null;
 
         let best = others[0];
@@ -373,17 +418,17 @@
     function getAINopeDecision(playerId, pendingAction) {
         if (!pendingAction) return false;
 
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
         if (!player || !player.isAlive) return false;
 
         // Check if AI has a nope card
-        let nopeCards = findCardsOfType(player.hand, 'nope');
+        const nopeCards = findCardsOfType(player.hand, 'nope');
         if (nopeCards.length === 0) return false;
 
-        let actionType = pendingAction.type;
-        let cardType = pendingAction.cardType;
-        let actionPlayerId = pendingAction.playerId;
+        const actionType = pendingAction.type;
+        const cardType = pendingAction.cardType;
+        const actionPlayerId = pendingAction.playerId;
 
         // Don't nope own actions
         if (actionPlayerId === playerId) return false;
@@ -397,7 +442,7 @@
             // Hard: Strategic nope decisions
             // Always nope Attack targeting next player if we're next
             if (cardType === 'attack') {
-                let nextP = getNextPlayer(actionPlayerId, state);
+                const nextP = getNextPlayer(actionPlayerId, state);
                 if (nextP && nextP.id === playerId) return true;
             }
             // Always nope Favor targeting self
@@ -421,13 +466,17 @@
         if (cardType === 'favor' && pendingAction.targetId === playerId) return true;
         // Always nope Attack if we're the next player
         if (cardType === 'attack') {
-            let nextPlayer = getNextPlayer(actionPlayerId, state);
+            const nextPlayer = getNextPlayer(actionPlayerId, state);
             if (nextPlayer && nextPlayer.id === playerId) return true;
         }
         // 50% nope See the Future
         if (cardType === 'see_future') return Math.random() < 0.5;
         // 30% nope combo targeting self
-        if (actionType && actionType.indexOf('combo') !== -1 && pendingAction.targetId === playerId) {
+        if (
+            actionType &&
+            actionType.indexOf('combo') !== -1 &&
+            pendingAction.targetId === playerId
+        ) {
             return Math.random() < 0.3;
         }
         // Never nope shuffle
@@ -444,17 +493,19 @@
      * @returns {string} Card instance ID to give
      */
     function aiChooseFavorCard(playerId) {
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
         if (!player || player.hand.length === 0) return null;
 
         // Sort hand by value (ascending) — give lowest value card
-        let sortedHand = player.hand.slice().sort(function(a, b) {
+        const sortedHand = player.hand.slice().sort(function (a, b) {
             return getCardValue(a.type) - getCardValue(b.type);
         });
 
         // Never give Defuse unless it's the only card
-        let nonDefuse = sortedHand.filter(function(c) { return c.type !== 'defuse'; });
+        const nonDefuse = sortedHand.filter(function (c) {
+            return c.type !== 'defuse';
+        });
         if (nonDefuse.length > 0) {
             return nonDefuse[0].instanceId;
         }
@@ -480,14 +531,14 @@
         if (difficulty === 'hard') {
             // Hard: Place near bottom (next player won't draw it soon)
             // But not at the very bottom — mix it up slightly
-            let basePos = Math.floor(deckSize * 0.75);
-            let jitter = randomInt(Math.max(Math.floor(deckSize * 0.15), 2));
+            const basePos = Math.floor(deckSize * 0.75);
+            const jitter = randomInt(Math.max(Math.floor(deckSize * 0.15), 2));
             return Math.min(basePos + jitter, deckSize);
         }
 
         // Medium: Place in middle-bottom area
-        let midPos = Math.floor(deckSize * 0.6);
-        let variation = randomInt(Math.max(Math.floor(deckSize * 0.2), 2));
+        const midPos = Math.floor(deckSize * 0.6);
+        const variation = randomInt(Math.max(Math.floor(deckSize * 0.2), 2));
         return Math.min(midPos + variation, deckSize);
     }
 
@@ -500,26 +551,30 @@
      * @returns {string} Card type to steal
      */
     function aiNameCardForThreeOfKind(playerId) {
-        let state = window.GameState.getState();
+        const state = window.GameState.getState();
 
         if (difficulty === 'easy') {
             // Easy: Random card type
-            let types = Object.keys(window.CARD_TYPES);
-            return randomPick(types.filter(function(t) { return t !== 'exploding_kitten'; }));
+            const types = Object.keys(window.CARD_TYPES);
+            return randomPick(
+                types.filter(function (t) {
+                    return t !== 'exploding_kitten';
+                })
+            );
         }
 
         // Medium/Hard: Check what other players likely have
         // Priority: Defuse > See the Future > Attack > Skip > Nope
-        let priorities = ['defuse', 'see_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
+        const priorities = ['defuse', 'see_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
 
         // Hard: Check discard pile to know what's been played
         if (difficulty === 'hard') {
-            let discardCounts = countCardsByType(state.discardPile);
+            const discardCounts = countCardsByType(state.discardPile);
             // Choose a card type that hasn't been fully depleted
             for (let i = 0; i < priorities.length; i++) {
-                let type = priorities[i];
-                let totalInDeck = window.DECK_COMPOSITION[type] || 0;
-                let inDiscard = discardCounts[type] || 0;
+                const type = priorities[i];
+                const totalInDeck = window.DECK_COMPOSITION[type] || 0;
+                const inDiscard = discardCounts[type] || 0;
                 if (inDiscard < totalInDeck) {
                     return type;
                 }
@@ -542,7 +597,7 @@
      * @returns {Object} The decision that was made
      */
     function aiTakeTurn(playerId) {
-        let decision = getAIDecision(playerId);
+        const decision = getAIDecision(playerId);
         return decision;
     }
 
@@ -551,22 +606,24 @@
     /**
      * Store peeked cards info for AI.
      * Uses a private memory map since GameState is immutable.
-     * 
+     *
      * Card ordering convention:
      * peekedCards[0] = top of deck (next to be drawn)
      * peekedCards[1] = second card
      * peekedCards[2] = third card
-     * 
+     *
      * @param {number} playerId - AI player
      * @param {Array} peekedCards - Top 3 cards from draw pile (top first)
      */
-    let peekMemory = {};
+    const peekMemory = {};
 
     function rememberPeekedCards(playerId, peekedCards) {
         // Store cards in draw order: [0] = top (next draw), [1] = second, [2] = third
         peekMemory[playerId] = {
             topCard: peekedCards[0] ? peekedCards[0].type : null,
-            top3: peekedCards.map(function(c) { return c.type; })
+            top3: peekedCards.map(function (c) {
+                return c.type;
+            })
         };
     }
 
