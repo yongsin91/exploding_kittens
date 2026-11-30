@@ -12,7 +12,7 @@ require('../js/modules/04-player.js');
 require('../js/modules/02-deck.js');
 require('../js/modules/07-combo.js');
 
-(function() {
+(function () {
     'use strict';
 
     console.log('\n' + '='.repeat(60));
@@ -23,7 +23,7 @@ require('../js/modules/07-combo.js');
     const player1 = window.Player.createPlayer(0, 'Alice', false);
     const player2 = window.Player.createPlayer(1, 'Bob', false);
 
-    window.GameState.setState({ 
+    window.GameState.setState({
         players: [player1, player2],
         discardPile: []
     });
@@ -47,9 +47,21 @@ require('../js/modules/07-combo.js');
 
     // Test 7.2: Detect Two of a Kind
     const twoOfAKindCards = [
-        { instanceId: 'tacocat-1', type: 'tacocat', cornerIcon: 'taco', emoji: '🌮', name: 'Tacocat' },
-        { instanceId: 'tacocat-2', type: 'tacocat', cornerIcon: 'taco', emoji: '🌮', name: 'Tacocat' },
-        { instanceId: 'attack-1', type: 'attack', cornerIcon: null, emoji: '⚔️', name: 'Attack' }
+        {
+            instanceId: 'tacocat-1',
+            type: 'tacocat',
+            cornerIcon: 'taco',
+            emoji: '🌮',
+            name: 'Tacocat'
+        },
+        {
+            instanceId: 'tacocat-2',
+            type: 'tacocat',
+            cornerIcon: 'taco',
+            emoji: '🌮',
+            name: 'Tacocat'
+        },
+        {instanceId: 'attack-1', type: 'attack', cornerIcon: null, emoji: '⚔️', name: 'Attack'}
     ];
 
     const twoOfAKindCombo = window.Combo.detectCombo(twoOfAKindCards);
@@ -72,8 +84,8 @@ require('../js/modules/07-combo.js');
 
     // Test 7.4: Add target cards for stealing
     const targetCards = [
-        { instanceId: 'skip-1', type: 'skip', cornerIcon: null, emoji: '⏭️', name: 'Skip' },
-        { instanceId: 'favor-1', type: 'favor', cornerIcon: null, emoji: '🎁', name: 'Favor' }
+        {instanceId: 'skip-1', type: 'skip', cornerIcon: null, emoji: '⏭️', name: 'Skip'},
+        {instanceId: 'favor-1', type: 'favor', cornerIcon: null, emoji: '🎁', name: 'Favor'}
     ];
     window.Player.addCardToHand(1, targetCards[0]);
     window.Player.addCardToHand(1, targetCards[1]);
@@ -86,7 +98,7 @@ require('../js/modules/07-combo.js');
     const twoResult = window.Combo.resolveCombo(twoOfAKindCombo, 0, 1);
     if (twoResult.success && twoResult.stolenCard) {
         console.log(`✅ Two of a Kind resolved (stole ${twoResult.stolenCard.emoji})`);
-        
+
         // Verify card was transferred
         if (window.Player.getHandSize(0) === 4 && window.Player.getHandSize(1) === 1) {
             console.log('✅ Card transferred correctly');
@@ -103,9 +115,27 @@ require('../js/modules/07-combo.js');
 
     // Test 7.6: Detect Three of a Kind
     const threeOfAKindCards = [
-        { instanceId: 'cattermelon-1', type: 'cattermelon', cornerIcon: 'melon', emoji: '🍉', name: 'Cattermelon' },
-        { instanceId: 'cattermelon-2', type: 'cattermelon', cornerIcon: 'melon', emoji: '🍉', name: 'Cattermelon' },
-        { instanceId: 'cattermelon-3', type: 'cattermelon', cornerIcon: 'melon', emoji: '🍉', name: 'Cattermelon' }
+        {
+            instanceId: 'cattermelon-1',
+            type: 'cattermelon',
+            cornerIcon: 'melon',
+            emoji: '🍉',
+            name: 'Cattermelon'
+        },
+        {
+            instanceId: 'cattermelon-2',
+            type: 'cattermelon',
+            cornerIcon: 'melon',
+            emoji: '🍉',
+            name: 'Cattermelon'
+        },
+        {
+            instanceId: 'cattermelon-3',
+            type: 'cattermelon',
+            cornerIcon: 'melon',
+            emoji: '🍉',
+            name: 'Cattermelon'
+        }
     ];
 
     const threeOfAKindCombo = window.Combo.detectCombo(threeOfAKindCards);
@@ -116,15 +146,25 @@ require('../js/modules/07-combo.js');
     }
 
     // Test 7.7: Add Three of a Kind cards and resolve
-    threeOfAKindCards.forEach(card => {
+    threeOfAKindCards.forEach((card) => {
         window.Player.addCardToHand(0, card);
     });
 
     // Add cards to target for stealing
-    window.Player.addCardToHand(1, { instanceId: 'shuffle-1', type: 'shuffle', cornerIcon: null, emoji: '🔀', name: 'Shuffle' });
+    window.Player.addCardToHand(1, {
+        instanceId: 'shuffle-1',
+        type: 'shuffle',
+        cornerIcon: null,
+        emoji: '🔀',
+        name: 'Shuffle'
+    });
 
     const threeResult = window.Combo.resolveCombo(threeOfAKindCombo, 0, 1, 'shuffle');
-    if (threeResult.success && threeResult.stolenCard && threeResult.stolenCard.type === 'shuffle') {
+    if (
+        threeResult.success &&
+        threeResult.stolenCard &&
+        threeResult.stolenCard.type === 'shuffle'
+    ) {
         console.log(`✅ Three of a Kind resolved (named and stole shuffle)`);
     } else {
         console.error('❌ Three of a Kind resolution failed');
@@ -136,25 +176,63 @@ require('../js/modules/07-combo.js');
 
     // Add cards to discard pile for Five Different testing
     const discardCards = [
-        { instanceId: 'nope-test', type: 'nope', cornerIcon: null, emoji: '🚫', name: 'Nope' },
-        { instanceId: 'see-future-test', type: 'see_the_future', cornerIcon: null, emoji: '🔮', name: 'See the Future' }
+        {instanceId: 'nope-test', type: 'nope', cornerIcon: null, emoji: '🚫', name: 'Nope'},
+        {
+            instanceId: 'see-future-test',
+            type: 'see_the_future',
+            cornerIcon: null,
+            emoji: '🔮',
+            name: 'See the Future'
+        }
     ];
     const discardState = window.GameState.getState();
     discardState.discardPile.push(...discardCards);
-    window.GameState.setState({ discardPile: discardState.discardPile });
+    window.GameState.setState({discardPile: discardState.discardPile});
 
     // Test 7.8: Detect Five Different
     const fiveDifferentCards = [
-        { instanceId: 'tacocat-3', type: 'tacocat', cornerIcon: 'taco', emoji: '🌮', name: 'Tacocat' },
-        { instanceId: 'cattermelon-4', type: 'cattermelon', cornerIcon: 'melon', emoji: '🍉', name: 'Cattermelon' },
-        { instanceId: 'potato-1', type: 'hairy_potato_cat', cornerIcon: 'potato', emoji: '🥔', name: 'Hairy Potato Cat' },
-        { instanceId: 'beard-1', type: 'beard_cat', cornerIcon: 'beard', emoji: '🧔', name: 'Beard Cat' },
-        { instanceId: 'rainbow-1', type: 'rainbow_cat', cornerIcon: 'rainbow', emoji: '🌈', name: 'Rainbow-Ralphing Cat' }
+        {
+            instanceId: 'tacocat-3',
+            type: 'tacocat',
+            cornerIcon: 'taco',
+            emoji: '🌮',
+            name: 'Tacocat'
+        },
+        {
+            instanceId: 'cattermelon-4',
+            type: 'cattermelon',
+            cornerIcon: 'melon',
+            emoji: '🍉',
+            name: 'Cattermelon'
+        },
+        {
+            instanceId: 'potato-1',
+            type: 'hairy_potato_cat',
+            cornerIcon: 'potato',
+            emoji: '🥔',
+            name: 'Hairy Potato Cat'
+        },
+        {
+            instanceId: 'beard-1',
+            type: 'beard_cat',
+            cornerIcon: 'beard',
+            emoji: '🧔',
+            name: 'Beard Cat'
+        },
+        {
+            instanceId: 'rainbow-1',
+            type: 'rainbow_cat',
+            cornerIcon: 'rainbow',
+            emoji: '🌈',
+            name: 'Rainbow-Ralphing Cat'
+        }
     ];
 
     const fiveDifferentCombo = window.Combo.detectCombo(fiveDifferentCards);
     if (fiveDifferentCombo && fiveDifferentCombo.type === 'five_different') {
-        console.log(`✅ detectCombo() finds Five Different (${fiveDifferentCombo.icons.join(', ')})`);
+        console.log(
+            `✅ detectCombo() finds Five Different (${fiveDifferentCombo.icons.join(', ')})`
+        );
     } else {
         console.error('❌ Five Different detection failed');
     }
@@ -163,7 +241,7 @@ require('../js/modules/07-combo.js');
     const fiveResult = window.Combo.resolveCombo(fiveDifferentCombo, 0);
     if (fiveResult.success && fiveResult.comboType === 'five_different') {
         console.log('✅ Five Different resolved (opens discard browser)');
-        
+
         // Verify modal is opened
         const state = window.GameState.getState();
         if (state.activeModal === 'discard-browser-modal') {
@@ -199,10 +277,10 @@ require('../js/modules/07-combo.js');
 
     // Test 7.12: No combo detected with insufficient cards
     const noComboCards = [
-        { instanceId: 'attack-2', type: 'attack', cornerIcon: null, emoji: '⚔️', name: 'Attack' },
-        { instanceId: 'skip-2', type: 'skip', cornerIcon: null, emoji: '⏭️', name: 'Skip' }
+        {instanceId: 'attack-2', type: 'attack', cornerIcon: null, emoji: '⚔️', name: 'Attack'},
+        {instanceId: 'skip-2', type: 'skip', cornerIcon: null, emoji: '⏭️', name: 'Skip'}
     ];
-    
+
     const noCombo = window.Combo.detectCombo(noComboCards);
     if (noCombo === null) {
         console.log('✅ No combo detected when insufficient cards');
@@ -211,10 +289,16 @@ require('../js/modules/07-combo.js');
     }
 
     // Test 7.13: pickFromDiscard() functionality
-    const testCard = { instanceId: 'defuse-test', type: 'defuse', cornerIcon: null, emoji: '🔧', name: 'Defuse' };
-    let stateBeforePick = window.GameState.getState();
+    const testCard = {
+        instanceId: 'defuse-test',
+        type: 'defuse',
+        cornerIcon: null,
+        emoji: '🔧',
+        name: 'Defuse'
+    };
+    const stateBeforePick = window.GameState.getState();
     const discardSizeBefore = stateBeforePick.discardPile.length;
-    
+
     stateBeforePick.discardPile.push(testCard);
     stateBeforePick.activeModal = 'discard-browser-modal';
     window.GameState.setState(stateBeforePick);
@@ -222,10 +306,10 @@ require('../js/modules/07-combo.js');
     const pickResult = window.Combo.pickFromDiscard(0, 'defuse-test');
     if (pickResult.success && pickResult.pickedCard.type === 'defuse') {
         console.log('✅ pickFromDiscard() transfers card from discard');
-        
+
         // Verify card was removed from discard
         const newState = window.GameState.getState();
-        if (newState.discardPile.findIndex(c => c.instanceId === 'defuse-test') === -1) {
+        if (newState.discardPile.findIndex((c) => c.instanceId === 'defuse-test') === -1) {
             console.log('✅ Card removed from discard pile');
         } else {
             console.error('❌ Card not removed from discard');
@@ -236,11 +320,16 @@ require('../js/modules/07-combo.js');
 
     // Test 7.14: removeComboCards() functionality
     const initialHandSize = window.Player.getHandSize(0);
-    const cardsToRemove = window.Player.getPlayerById(0).hand.slice(0, 2).map(c => c.instanceId);
-    
+    const cardsToRemove = window.Player.getPlayerById(0)
+        .hand.slice(0, 2)
+        .map((c) => c.instanceId);
+
     if (cardsToRemove.length > 0) {
         const removeResult = window.Combo.removeComboCards(0, cardsToRemove);
-        if (removeResult && window.Player.getHandSize(0) === initialHandSize - cardsToRemove.length) {
+        if (
+            removeResult &&
+            window.Player.getHandSize(0) === initialHandSize - cardsToRemove.length
+        ) {
             console.log('✅ removeComboCards() removes and discards cards');
         } else {
             console.error('❌ removeComboCards() failed');
@@ -253,14 +342,42 @@ require('../js/modules/07-combo.js');
 
     // Test 7.15: Duplicate cards in combo (should count all)
     const duplicateCards = [
-        { instanceId: 'beard-2', type: 'beard_cat', cornerIcon: 'beard', emoji: '🧔', name: 'Beard Cat' },
-        { instanceId: 'beard-3', type: 'beard_cat', cornerIcon: 'beard', emoji: '🧔', name: 'Beard Cat' },
-        { instanceId: 'beard-4', type: 'beard_cat', cornerIcon: 'beard', emoji: '🧔', name: 'Beard Cat' },
-        { instanceId: 'beard-5', type: 'beard_cat', cornerIcon: 'beard', emoji: '🧔', name: 'Beard Cat' }
+        {
+            instanceId: 'beard-2',
+            type: 'beard_cat',
+            cornerIcon: 'beard',
+            emoji: '🧔',
+            name: 'Beard Cat'
+        },
+        {
+            instanceId: 'beard-3',
+            type: 'beard_cat',
+            cornerIcon: 'beard',
+            emoji: '🧔',
+            name: 'Beard Cat'
+        },
+        {
+            instanceId: 'beard-4',
+            type: 'beard_cat',
+            cornerIcon: 'beard',
+            emoji: '🧔',
+            name: 'Beard Cat'
+        },
+        {
+            instanceId: 'beard-5',
+            type: 'beard_cat',
+            cornerIcon: 'beard',
+            emoji: '🧔',
+            name: 'Beard Cat'
+        }
     ];
-    
+
     const duplicateCombo = window.Combo.detectCombo(duplicateCards);
-    if (duplicateCombo && duplicateCombo.type === 'three_of_a_kind' && duplicateCombo.cardCount === 4) {
+    if (
+        duplicateCombo &&
+        duplicateCombo.type === 'three_of_a_kind' &&
+        duplicateCombo.cardCount === 4
+    ) {
         console.log('✅ Three of a Kind with 4+ cards detected correctly');
     } else {
         console.error('❌ Duplicate card handling failed');
@@ -289,5 +406,4 @@ require('../js/modules/07-combo.js');
     console.log('   - Discard pile picking');
     console.log('   - Nope resolution integration');
     console.log('   - Edge case handling\n');
-
 })();

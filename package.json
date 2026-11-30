@@ -1,21 +1,40 @@
 {
-  "name": "exploding_kittens",
-  "version": "1.0.0",
-  "description": "A single-player vs AI and local hot-seat multiplayer implementation of the card game Exploding Kittens, built with vanilla HTML, CSS, and JavaScript.",
-  "main": "index.js",
-  "directories": {
-    "test": "test"
-  },
-  "scripts": {
-    "test:unit": "node test/run-test.js",
-    "test:e2e": "npx playwright test",
-    "test:e2e:headed": "npx playwright test --headed",
-    "test:e2e:report": "npx playwright show-report"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "devDependencies": {
-    "@playwright/test": "^1.62.1"
-  }
+    "name": "exploding_kittens",
+    "version": "1.0.0",
+    "description": "A single-player vs AI and local hot-seat multiplayer implementation of the card game Exploding Kittens, built with vanilla HTML, CSS, and JavaScript.",
+    "main": "index.js",
+    "directories": {
+        "test": "test"
+    },
+    "scripts": {
+        "test:unit": "node test/run-test.js",
+        "test:e2e": "npx playwright test",
+        "test:e2e:headed": "npx playwright test --headed",
+        "test:e2e:report": "npx playwright show-report",
+        "lint": "eslint js/ e2e/ test/ playwright.config.js",
+        "lint:fix": "eslint --fix js/ e2e/ test/ playwright.config.js",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "prepare": "husky"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "devDependencies": {
+        "@playwright/test": "^1.62.1",
+        "eslint": "^8.57.1",
+        "eslint-config-prettier": "^9.1.2",
+        "husky": "^9.1.7",
+        "lint-staged": "^15.5.2",
+        "prettier": "^3.10.1"
+    },
+    "lint-staged": {
+        "*.js": [
+            "eslint --fix",
+            "prettier --write"
+        ],
+        "*.{json,md,css,html}": [
+            "prettier --write"
+        ]
+    }
 }

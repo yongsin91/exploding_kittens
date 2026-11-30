@@ -1,6 +1,6 @@
 /**
  * Module 12: Event Handler / Input Controller
- * 
+ *
  * Routes user inputs to appropriate game logic handlers:
  * - Hand card clicks (play card)
  * - Draw/End turn buttons
@@ -8,18 +8,26 @@
  * - Modal interactions (defuse placement, favor give, nope, discard pick, three-kind)
  * - Combo builder multi-select
  * - Keyboard shortcuts (D=draw, S=skip, Esc=cancel)
- * 
+ *
  * @module Events
  * @requires Modules 3-10, GameApp
  * @exports {Object} window.Events
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 12: Event Handler] Loading...');
 
-    if (!window.GameState || !window.Player || !window.TurnEngine || !window.CardEffects || !window.Combo || !window.Nope || !window.UIRenderer) {
+    if (
+        !window.GameState ||
+        !window.Player ||
+        !window.TurnEngine ||
+        !window.CardEffects ||
+        !window.Combo ||
+        !window.Nope ||
+        !window.UIRenderer
+    ) {
         throw new Error('[Module 12] Missing dependencies.');
     }
 
@@ -27,7 +35,7 @@
 
     let initialized = false;
     let selectedComboCards = [];
-    let pendingTargetSelection = null; // { type: 'favor'|'combo', comboInfo }
+    const pendingTargetSelection = null; // { type: 'favor'|'combo', comboInfo }
 
     // ========== VALIDATION ==========
 
@@ -37,14 +45,14 @@
      * @returns {Object} { valid, player, state }
      */
     function validateTurn() {
-        let state = window.GameState.getState();
-        let player = state.players[state.currentPlayerIndex];
-        if (!player) return { valid: false, error: 'No current player' };
-        if (!player.isAlive) return { valid: false, error: 'Current player is dead' };
-        if (!player.isHuman) return { valid: false, error: 'Not human player turn' };
-        if (state.nopeWindowActive) return { valid: false, error: 'Nope window active' };
-        if (state.activeModal) return { valid: false, error: 'Modal active' };
-        return { valid: true, player: player, state: state };
+        const state = window.GameState.getState();
+        const player = state.players[state.currentPlayerIndex];
+        if (!player) return {valid: false, error: 'No current player'};
+        if (!player.isAlive) return {valid: false, error: 'Current player is dead'};
+        if (!player.isHuman) return {valid: false, error: 'Not human player turn'};
+        if (state.nopeWindowActive) return {valid: false, error: 'Nope window active'};
+        if (state.activeModal) return {valid: false, error: 'Modal active'};
+        return {valid: true, player: player, state: state};
     }
 
     /**
@@ -52,7 +60,9 @@
      * @private
      */
     function cardInHand(player, cardInstanceId) {
-        return player.hand.some(function(c) { return c.instanceId === cardInstanceId; });
+        return player.hand.some(function (c) {
+            return c.instanceId === cardInstanceId;
+        });
     }
 
     // ========== CARD CLICK HANDLER ==========
@@ -62,19 +72,21 @@
      * @param {string} cardInstanceId - Instance ID of clicked card
      */
     function handleCardClick(cardInstanceId) {
-        let v = validateTurn();
+        const v = validateTurn();
         if (!v.valid) {
             window.debug('[Events] Cannot play card:', v.error);
             return;
         }
 
-        let player = v.player;
+        const player = v.player;
         if (!cardInHand(player, cardInstanceId)) {
             window.debug('[Events] Card not in hand');
             return;
         }
 
-        let card = player.hand.find(function(c) { return c.instanceId === cardInstanceId; });
+        const card = player.hand.find(function (c) {
+            return c.instanceId === cardInstanceId;
+        });
         if (!card) return;
 
         // Don't allow playing Defuse or Exploding Kitten directly
@@ -86,7 +98,9 @@
         // Cat cards — check for combo potential or play individually
         if (card.cornerIcon) {
             // Check if player has matching cat cards for a pair/triple combo
-            let sameType = player.hand.filter(function(c) { return c.type === card.type; });
+            const sameType = player.hand.filter(function (c) {
+                return c.type === card.type;
+            });
             if (sameType.length >= 2) {
                 // Open combo modal for selection
                 window.GameState.setStateProperty('activeModal', 'combo-modal');
@@ -95,8 +109,14 @@
             }
 
             // Check if player has 5 different cat cards for Five Different combo
-            let catCards = player.hand.filter(function(c) { return c.cornerIcon; });
-            let uniqueIcons = new Set(catCards.map(function(c) { return c.cornerIcon; }));
+            const catCards = player.hand.filter(function (c) {
+                return c.cornerIcon;
+            });
+            const uniqueIcons = new Set(
+                catCards.map(function (c) {
+                    return c.cornerIcon;
+                })
+            );
             if (uniqueIcons.size >= 5) {
                 // Open combo modal for selection
                 window.GameState.setStateProperty('activeModal', 'combo-modal');
@@ -114,7 +134,7 @@
             // Open favor target modal
             window.GameState.setState({
                 activeModal: 'favor-target-modal',
-                modalData: { playerId: player.id }
+                modalData: {playerId: player.id}
             });
             return;
         }
@@ -130,27 +150,29 @@
      * @param {number} targetId - Optional target for favor
      */
     function playCard(cardInstanceId, targetId) {
-        let v = validateTurn();
+        const v = validateTurn();
         if (!v.valid) return;
 
-        let player = v.player;
-        let card = player.hand.find(function(c) { return c.instanceId === cardInstanceId; });
+        const player = v.player;
+        const card = player.hand.find(function (c) {
+            return c.instanceId === cardInstanceId;
+        });
         if (!card) return;
 
         // Remove card from hand
         window.Player.removeCardFromHand(player.id, cardInstanceId);
 
         // Add to discard pile
-        window.GameState.mutate(function(state) {
+        window.GameState.mutate(function (state) {
             state.discardPile.push(card);
         });
 
         // Resolve card effect
-        let result = window.CardEffects.resolveCardEffect(card.type, player.id, targetId);
+        const result = window.CardEffects.resolveCardEffect(card.type, player.id, targetId);
 
         if (result.requiresNopeResolution) {
             // Open nope window with resolver
-            let resolver = function() {
+            const resolver = function () {
                 // Effect proceeds — handle UI modals
                 handleEffectUI(result, player.id);
 
@@ -158,7 +180,7 @@
                 if (card.type === 'see_the_future' && result.peekedCards) {
                     window.GameState.setState({
                         activeModal: 'peek-modal',
-                        modalData: { playerId: player.id, peekedCards: result.peekedCards }
+                        modalData: {playerId: player.id, peekedCards: result.peekedCards}
                     });
                 }
 
@@ -178,7 +200,7 @@
 
                 // Shuffle card actually shuffles the draw pile
                 if (card.type === 'shuffle') {
-                    window.GameState.mutate(function(state) {
+                    window.GameState.mutate(function (state) {
                         state.drawPile = window.shuffle(state.drawPile);
                     });
                     window.UIRenderer.forceRender();
@@ -198,7 +220,7 @@
         }
 
         // Track played card in state
-        window.GameState.mutate(function(state) {
+        window.GameState.mutate(function (state) {
             state.cardsPlayed.push(cardInstanceId);
         });
     }
@@ -233,19 +255,19 @@
      * Handle draw card button click.
      */
     function handleDrawClick() {
-        let v = validateTurn();
+        const v = validateTurn();
         if (!v.valid) {
             window.debug('[Events] Cannot draw:', v.error);
             return;
         }
 
-        let result = window.TurnEngine.drawCard(v.player.id);
+        const result = window.TurnEngine.drawCard(v.player.id);
         if (!result.success) {
             window.debug('[Events] Draw failed:', result.error);
             return;
         }
 
-        let state = window.GameState.getState();
+        const state = window.GameState.getState();
 
         // If defuse modal is open (drew EK, has defuse) — wait for defuse placement
         if (state.activeModal === 'defuse-modal') {
@@ -272,14 +294,14 @@
      * Handle end turn button click.
      */
     function handleEndTurnClick() {
-        let v = validateTurn();
+        const v = validateTurn();
         if (!v.valid) {
             window.debug('[Events] Cannot end turn:', v.error);
             return;
         }
 
         // If no cards played this turn, must draw a card to end turn
-        let state = window.GameState.getState();
+        const state = window.GameState.getState();
         if (state.cardsPlayed.length === 0) {
             handleDrawClick();
             return;
@@ -300,14 +322,14 @@
      * @param {number} targetPlayerId
      */
     function handleTargetSelect(targetPlayerId) {
-        let state = window.GameState.getState();
-        let modalData = state.modalData || {};
-        let playerId = modalData.playerId;
-        let comboInfo = modalData.comboInfo;
-        let comboStage = modalData.comboStage;
+        const state = window.GameState.getState();
+        const modalData = state.modalData || {};
+        const playerId = modalData.playerId;
+        const comboInfo = modalData.comboInfo;
+        const comboStage = modalData.comboStage;
 
         // Close target modal
-        window.GameState.setState({ activeModal: null, modalData: {} });
+        window.GameState.setState({activeModal: null, modalData: {}});
 
         // Handle combo target selection
         if (comboInfo) {
@@ -315,13 +337,18 @@
                 // Three of a kind: now open naming modal with target selected
                 window.GameState.setState({
                     activeModal: 'three-kind-modal',
-                    modalData: { comboInfo: comboInfo, playerId: playerId, targetId: targetPlayerId }
+                    modalData: {comboInfo: comboInfo, playerId: playerId, targetId: targetPlayerId}
                 });
                 return;
             }
 
             // Two of a kind: resolve combo with target
-            let comboResult = window.Combo.resolveCombo(comboInfo, playerId, targetPlayerId, null);
+            const comboResult = window.Combo.resolveCombo(
+                comboInfo,
+                playerId,
+                targetPlayerId,
+                null
+            );
             if (!comboResult.success) {
                 window.debug('[Events] Combo failed:', comboResult.error);
             }
@@ -331,22 +358,28 @@
 
         // Handle favor target selection
         // The favor card was not yet played — play it now with the target
-        let player = state.players[playerId];
-        let favorCard = player.hand.find(function(c) { return c.type === 'favor'; });
+        const player = state.players[playerId];
+        const favorCard = player.hand.find(function (c) {
+            return c.type === 'favor';
+        });
         if (favorCard) {
             // Remove favor card from hand and add to discard
             window.Player.removeCardFromHand(playerId, favorCard.instanceId);
-            window.GameState.mutate(function(state) {
+            window.GameState.mutate(function (state) {
                 state.discardPile.push(favorCard);
             });
 
             // Open nope window for favor, then show favor-give modal
-            let favorResult = window.CardEffects.resolveCardEffect('favor', playerId, targetPlayerId);
-            let resolver = function() {
+            const favorResult = window.CardEffects.resolveCardEffect(
+                'favor',
+                playerId,
+                targetPlayerId
+            );
+            const resolver = function () {
                 // After nope resolves, open favor-give modal
                 window.GameState.setState({
                     activeModal: 'favor-give-modal',
-                    modalData: { targetPlayerId: targetPlayerId, requesterId: playerId }
+                    modalData: {targetPlayerId: targetPlayerId, requesterId: playerId}
                 });
             };
             window.Nope.openNopeWindow({
@@ -367,18 +400,20 @@
      * @param {string} cardInstanceId - Card to give
      */
     function handleFavorGive(cardInstanceId) {
-        let state = window.GameState.getState();
-        let modalData = state.modalData || {};
-        let targetPlayerId = modalData.targetPlayerId;
-        let requesterId = modalData.requesterId;
+        const state = window.GameState.getState();
+        const modalData = state.modalData || {};
+        const targetPlayerId = modalData.targetPlayerId;
+        const requesterId = modalData.requesterId;
 
         if (targetPlayerId === undefined || requesterId === undefined) {
             window.debug('[Events] Missing favor data');
             return;
         }
 
-        let targetPlayer = state.players[targetPlayerId];
-        let card = targetPlayer.hand.find(function(c) { return c.instanceId === cardInstanceId; });
+        const targetPlayer = state.players[targetPlayerId];
+        const card = targetPlayer.hand.find(function (c) {
+            return c.instanceId === cardInstanceId;
+        });
         if (!card) return;
 
         // Transfer card
@@ -386,7 +421,7 @@
         window.Player.addCardToHand(requesterId, card);
 
         // Close modal
-        window.GameState.setState({ activeModal: null, modalData: {} });
+        window.GameState.setState({activeModal: null, modalData: {}});
 
         window.GameState.logAction({
             type: 'FAVER_GIVEN',
@@ -406,13 +441,17 @@
         if (wantNope) {
             if (playerId === undefined) {
                 // Use pending nope player from HotSeat if available
-                if (window.HotSeat && window.HotSeat.isHotSeatMode() && typeof window.HotSeat.getPendingNopePlayerId === 'function') {
+                if (
+                    window.HotSeat &&
+                    window.HotSeat.isHotSeatMode() &&
+                    typeof window.HotSeat.getPendingNopePlayerId === 'function'
+                ) {
                     playerId = window.HotSeat.getPendingNopePlayerId();
                 } else {
                     // AI mode — find the human player who can nope
-                    let eligiblePlayers = window.Nope.getEligibleNopePlayers();
-                    let humanEligible = eligiblePlayers.find(function(p) {
-                        let player = window.Player.getPlayerById(p.id);
+                    const eligiblePlayers = window.Nope.getEligibleNopePlayers();
+                    const humanEligible = eligiblePlayers.find(function (p) {
+                        const player = window.Player.getPlayerById(p.id);
                         return player && player.isHuman;
                     });
                     if (humanEligible) {
@@ -429,7 +468,11 @@
             }
         } else {
             // Player declines — close nope window or move to next player
-            if (window.HotSeat && window.HotSeat.isHotSeatMode() && typeof window.HotSeat.handleNopeResponse === 'function') {
+            if (
+                window.HotSeat &&
+                window.HotSeat.isHotSeatMode() &&
+                typeof window.HotSeat.handleNopeResponse === 'function'
+            ) {
                 window.HotSeat.handleNopeResponse(false);
             } else {
                 window.Nope.closeNopeWindow();
@@ -443,10 +486,10 @@
      * Handle defuse placement — put EK back in deck at chosen position.
      */
     function handleDefusePlace() {
-        let state = window.GameState.getState();
-        let modalData = state.modalData || {};
-        let ekCard = modalData.ekCard;
-        let playerId = modalData.playerId;
+        const state = window.GameState.getState();
+        const modalData = state.modalData || {};
+        const ekCard = modalData.ekCard;
+        const playerId = modalData.playerId;
 
         if (!ekCard || playerId === undefined) {
             window.debug('[Events] Missing defuse data');
@@ -454,14 +497,16 @@
         }
 
         // Get position from UI
-        let position = window.UIRenderer.getDefusePosition();
+        const position = window.UIRenderer.getDefusePosition();
 
         // Remove defuse card from player's hand
-        let player = state.players[playerId];
-        let defuseCard = player.hand.find(function(c) { return c.type === 'defuse'; });
+        const player = state.players[playerId];
+        const defuseCard = player.hand.find(function (c) {
+            return c.type === 'defuse';
+        });
         if (defuseCard) {
             window.Player.removeCardFromHand(playerId, defuseCard.instanceId);
-            window.GameState.mutate(function(state) {
+            window.GameState.mutate(function (state) {
                 state.discardPile.push(defuseCard);
             });
         }
@@ -470,12 +515,13 @@
         window.TurnEngine.placeExplodingKitten(ekCard, position);
 
         // Close modal
-        window.GameState.setState({ activeModal: null, modalData: {} });
+        window.GameState.setState({activeModal: null, modalData: {}});
 
         window.GameState.logAction({
             type: 'DEFUSED',
             playerId: playerId,
-            description: player.name + ' defused the Exploding Kitten and placed it at position ' + position
+            description:
+                player.name + ' defused the Exploding Kitten and placed it at position ' + position
         });
 
         // End turn after defusing
@@ -492,10 +538,12 @@
      */
     function clearComboSelection() {
         selectedComboCards = [];
-        let comboSelector = document.getElementById('combo-card-selector');
+        const comboSelector = document.getElementById('combo-card-selector');
         if (comboSelector) {
-            let selectedCards = comboSelector.querySelectorAll('.card--selected');
-            selectedCards.forEach(function(el) { el.classList.remove('card--selected'); });
+            const selectedCards = comboSelector.querySelectorAll('.card--selected');
+            selectedCards.forEach(function (el) {
+                el.classList.remove('card--selected');
+            });
         }
     }
 
@@ -504,7 +552,7 @@
      * @param {string} cardInstanceId
      */
     function handleComboCardToggle(cardInstanceId) {
-        let idx = selectedComboCards.indexOf(cardInstanceId);
+        const idx = selectedComboCards.indexOf(cardInstanceId);
         if (idx !== -1) {
             selectedComboCards.splice(idx, 1);
         } else {
@@ -517,8 +565,8 @@
      */
     function handleComboSubmit() {
         // Don't use validateTurn() — combo modal is active, which would block it
-        let state = window.GameState.getState();
-        let player = state.players[state.currentPlayerIndex];
+        const state = window.GameState.getState();
+        const player = state.players[state.currentPlayerIndex];
         if (!player || !player.isAlive || !player.isHuman) return;
 
         if (selectedComboCards.length < 2) {
@@ -526,26 +574,30 @@
             return;
         }
 
-        let cards = selectedComboCards.map(function(id) {
-            return player.hand.find(function(c) { return c.instanceId === id; });
-        }).filter(Boolean);
+        const cards = selectedComboCards
+            .map(function (id) {
+                return player.hand.find(function (c) {
+                    return c.instanceId === id;
+                });
+            })
+            .filter(Boolean);
 
         if (cards.length !== selectedComboCards.length) {
             window.debug('[Events] Some cards not found in hand');
             return;
         }
 
-        let comboInfo = window.Combo.detectCombo(cards);
+        const comboInfo = window.Combo.detectCombo(cards);
         if (!comboInfo) {
             window.debug('[Events] Invalid combo');
             return;
         }
 
         // Save selected cards before clearing
-        let cardsToRemove = selectedComboCards.slice();
+        const cardsToRemove = selectedComboCards.slice();
 
         // Close combo modal
-        window.GameState.setState({ activeModal: null });
+        window.GameState.setState({activeModal: null});
         selectedComboCards = [];
 
         // Remove combo cards from hand and add to discard
@@ -555,7 +607,11 @@
         if (comboInfo.comboType === 'three_of_a_kind') {
             window.GameState.setState({
                 activeModal: 'favor-target-modal',
-                modalData: { playerId: player.id, comboInfo: comboInfo, comboStage: 'three-kind-target' }
+                modalData: {
+                    playerId: player.id,
+                    comboInfo: comboInfo,
+                    comboStage: 'three-kind-target'
+                }
             });
             return;
         }
@@ -565,20 +621,24 @@
             // Open favor-style target modal
             window.GameState.setState({
                 activeModal: 'favor-target-modal',
-                modalData: { playerId: player.id, comboInfo: comboInfo, comboStage: 'two-of-a-kind-target' }
+                modalData: {
+                    playerId: player.id,
+                    comboInfo: comboInfo,
+                    comboStage: 'two-of-a-kind-target'
+                }
             });
             return;
         }
 
         // For five different, route through nope window
         if (comboInfo.comboType === 'five_different') {
-            let state = window.GameState.getState();
-            let discardPile = state.discardPile;
-            let resolver = function() {
+            const state = window.GameState.getState();
+            const discardPile = state.discardPile;
+            const resolver = function () {
                 // After nope resolves, open discard browser modal
                 window.GameState.setState({
                     activeModal: 'discard-browser-modal',
-                    modalData: { comboInfo: comboInfo, playerId: player.id, discardPile: discardPile }
+                    modalData: {comboInfo: comboInfo, playerId: player.id, discardPile: discardPile}
                 });
             };
             window.Nope.openNopeWindow({
@@ -600,24 +660,24 @@
      */
     function handleThreeKindName() {
         // Don't use validateTurn() — three-kind modal is active
-        let state = window.GameState.getState();
-        let modalData = state.modalData || {};
-        let comboInfo = modalData.comboInfo;
-        let playerId = modalData.playerId;
-        let targetId = modalData.targetId;
+        const state = window.GameState.getState();
+        const modalData = state.modalData || {};
+        const comboInfo = modalData.comboInfo;
+        const playerId = modalData.playerId;
+        const targetId = modalData.targetId;
 
         if (!comboInfo || playerId === undefined || targetId === undefined) {
             window.debug('[Events] Missing three-kind data');
             return;
         }
 
-        let namedCard = window.UIRenderer.getSelectedCardName();
+        const namedCard = window.UIRenderer.getSelectedCardName();
 
         // Close modal
-        window.GameState.setState({ activeModal: null, modalData: {} });
+        window.GameState.setState({activeModal: null, modalData: {}});
 
         // Resolve combo with target and named card
-        let result = window.Combo.resolveCombo(comboInfo, playerId, targetId, namedCard);
+        const result = window.Combo.resolveCombo(comboInfo, playerId, targetId, namedCard);
         if (!result.success) {
             window.debug('[Events] Combo failed:', result.error);
         }
@@ -632,9 +692,9 @@
      */
     function handleDiscardPick(cardInstanceId) {
         // Don't use validateTurn() — discard browser modal is active
-        let state = window.GameState.getState();
-        let modalData = state.modalData || {};
-        let playerId = modalData.playerId;
+        const state = window.GameState.getState();
+        const modalData = state.modalData || {};
+        const playerId = modalData.playerId;
 
         if (playerId === undefined) {
             window.debug('[Events] Missing discard pick data');
@@ -645,7 +705,7 @@
         window.Combo.pickFromDiscard(playerId, cardInstanceId);
 
         // Close modal
-        window.GameState.setState({ activeModal: null, modalData: {} });
+        window.GameState.setState({activeModal: null, modalData: {}});
     }
 
     // ========== PLAY AGAIN ==========
@@ -669,11 +729,16 @@
      */
     function handleKeyboard(e) {
         // Only process if game screen is active
-        let gameScreen = document.getElementById('game-screen');
+        const gameScreen = document.getElementById('game-screen');
         if (!gameScreen || !gameScreen.classList.contains('screen--active')) return;
 
         // Don't process if typing in an input
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+        if (
+            e.target.tagName === 'INPUT' ||
+            e.target.tagName === 'SELECT' ||
+            e.target.tagName === 'TEXTAREA'
+        )
+            return;
 
         switch (e.key.toLowerCase()) {
             case 'd':
@@ -683,17 +748,18 @@
                 // Skip = end turn
                 handleEndTurnClick();
                 break;
-            case 'escape':
+            case 'escape': {
                 // Close active modal via state — UIRenderer handles DOM
-                let state = window.GameState.getState();
+                const state = window.GameState.getState();
                 if (state.activeModal) {
                     // Clear combo selection if closing combo modal
                     if (state.activeModal === 'combo-modal') {
                         clearComboSelection();
                     }
-                    window.GameState.setState({ activeModal: null, modalData: {} });
+                    window.GameState.setState({activeModal: null, modalData: {}});
                 }
                 break;
+            }
         }
     }
 
@@ -708,34 +774,40 @@
         initialized = true;
 
         // Draw button
-        let drawBtn = document.getElementById('draw-btn');
+        const drawBtn = document.getElementById('draw-btn');
         if (drawBtn) drawBtn.addEventListener('click', handleDrawClick);
 
         // End turn button
-        let endTurnBtn = document.getElementById('end-turn-btn');
+        const endTurnBtn = document.getElementById('end-turn-btn');
         if (endTurnBtn) endTurnBtn.addEventListener('click', handleEndTurnClick);
 
         // Nope buttons
-        let nopeYesBtn = document.getElementById('nope-yes-btn');
-        if (nopeYesBtn) nopeYesBtn.addEventListener('click', function() { handleNopeResponse(true); });
+        const nopeYesBtn = document.getElementById('nope-yes-btn');
+        if (nopeYesBtn)
+            nopeYesBtn.addEventListener('click', function () {
+                handleNopeResponse(true);
+            });
 
-        let nopeNoBtn = document.getElementById('nope-no-btn');
-        if (nopeNoBtn) nopeNoBtn.addEventListener('click', function() { handleNopeResponse(false); });
+        const nopeNoBtn = document.getElementById('nope-no-btn');
+        if (nopeNoBtn)
+            nopeNoBtn.addEventListener('click', function () {
+                handleNopeResponse(false);
+            });
 
         // Defuse confirm
-        let defuseConfirmBtn = document.getElementById('defuse-confirm-btn');
+        const defuseConfirmBtn = document.getElementById('defuse-confirm-btn');
         if (defuseConfirmBtn) defuseConfirmBtn.addEventListener('click', handleDefusePlace);
 
         // Combo confirm
-        let comboConfirmBtn = document.getElementById('combo-confirm-btn');
+        const comboConfirmBtn = document.getElementById('combo-confirm-btn');
         if (comboConfirmBtn) comboConfirmBtn.addEventListener('click', handleComboSubmit);
 
         // Three of a kind confirm
-        let threeKindConfirmBtn = document.getElementById('three-kind-confirm-btn');
+        const threeKindConfirmBtn = document.getElementById('three-kind-confirm-btn');
         if (threeKindConfirmBtn) threeKindConfirmBtn.addEventListener('click', handleThreeKindName);
 
         // Play again
-        let playAgainBtn = document.getElementById('play-again-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
         if (playAgainBtn) playAgainBtn.addEventListener('click', handlePlayAgain);
 
         // Keyboard shortcuts

@@ -1,6 +1,6 @@
 /**
  * Module 11: Hot-Seat Mode Controller
- * 
+ *
  * Manages local multiplayer hot-seat gameplay:
  * - Privacy screens between turns (hide opponent hands)
  * - "Pass device to next player" prompts
@@ -8,13 +8,13 @@
  * - Favor interaction (target player sees "give card" screen)
  * - Nope window (each player gets to respond)
  * - See the Future privacy (only current player sees peek)
- * 
+ *
  * @module HotSeat
  * @requires Modules 3, 10 (GameState, UIRenderer)
  * @exports {Object} window.HotSeat
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 11: Hot-Seat Mode Controller] Loading...');
@@ -46,29 +46,29 @@
             overlay.id = 'pass-screen-overlay';
             overlay.className = 'pass-screen-overlay';
 
-            let content = document.createElement('div');
+            const content = document.createElement('div');
             content.className = 'pass-screen-content';
 
-            let icon = document.createElement('div');
+            const icon = document.createElement('div');
             icon.className = 'pass-screen-icon';
             icon.textContent = '📱';
             content.appendChild(icon);
 
-            let title = document.createElement('h2');
+            const title = document.createElement('h2');
             title.id = 'pass-screen-title';
             title.className = 'pass-screen-title';
             content.appendChild(title);
 
-            let subtitle = document.createElement('p');
+            const subtitle = document.createElement('p');
             subtitle.className = 'pass-screen-subtitle';
             subtitle.textContent = 'Make sure no one else can see the screen.';
             content.appendChild(subtitle);
 
-            let btn = document.createElement('button');
+            const btn = document.createElement('button');
             btn.id = 'pass-screen-btn';
             btn.className = 'btn btn--primary btn--large';
             btn.textContent = "I'm Ready";
-            btn.addEventListener('click', function() {
+            btn.addEventListener('click', function () {
                 hidePassScreen();
             });
             content.appendChild(btn);
@@ -77,7 +77,7 @@
             document.body.appendChild(overlay);
         }
 
-        let titleEl = document.getElementById('pass-screen-title');
+        const titleEl = document.getElementById('pass-screen-title');
         if (titleEl) {
             titleEl.textContent = 'Pass device to ' + playerName;
         }
@@ -91,7 +91,7 @@
      */
     function hidePassScreen() {
         passScreenActive = false;
-        let overlay = document.getElementById('pass-screen-overlay');
+        const overlay = document.getElementById('pass-screen-overlay');
         if (overlay) {
             overlay.classList.remove('pass-screen--active');
             overlay.style.display = 'none';
@@ -119,8 +119,8 @@
      * @param {number} targetPlayerId - Player who must give a card
      */
     function showFavorGiveScreen(targetPlayerId) {
-        let state = window.GameState.getState();
-        let targetPlayer = state.players[targetPlayerId];
+        const state = window.GameState.getState();
+        const targetPlayer = state.players[targetPlayerId];
         if (!targetPlayer) return;
 
         // In hot-seat: show pass screen first, then favor give modal
@@ -139,13 +139,15 @@
      * @param {number} excludePlayerId - Player who initiated the action (cannot nope)
      */
     function showNopePrompt(excludePlayerId) {
-        let state = window.GameState.getState();
-        let alivePlayers = (state.players || []).filter(function(p) {
+        const state = window.GameState.getState();
+        const alivePlayers = (state.players || []).filter(function (p) {
             return p.isAlive && p.id !== excludePlayerId;
         });
 
         // Build queue of players who might want to nope
-        nopePlayerQueue = alivePlayers.map(function(p) { return p.id; });
+        nopePlayerQueue = alivePlayers.map(function (p) {
+            return p.id;
+        });
         pendingNopePlayerId = null;
 
         // Start with first player
@@ -166,9 +168,9 @@
             return;
         }
 
-        let nextPlayerId = nopePlayerQueue.shift();
-        let state = window.GameState.getState();
-        let player = state.players[nextPlayerId];
+        const nextPlayerId = nopePlayerQueue.shift();
+        const state = window.GameState.getState();
+        const player = state.players[nextPlayerId];
 
         if (!player || !player.isAlive) {
             processNextNopePlayer();
@@ -202,7 +204,7 @@
      * @param {boolean} wantNope - Whether player wants to nope
      */
     function handleNopeResponse(wantNope) {
-        let playerId = pendingNopePlayerId;
+        const playerId = pendingNopePlayerId;
 
         if (wantNope && playerId !== null) {
             if (window.Nope && typeof window.Nope.playNope === 'function') {
@@ -210,12 +212,16 @@
             }
             // After a nope, other players can counter-nope
             // Re-build queue with remaining alive players
-            let state = window.GameState.getState();
-            let action = window.Nope ? window.Nope.getPendingAction() : null;
-            let originalPlayerId = action ? action.playerId : null;
-            nopePlayerQueue = (state.players || []).filter(function(p) {
-                return p.isAlive && p.id !== playerId && p.id !== originalPlayerId;
-            }).map(function(p) { return p.id; });
+            const state = window.GameState.getState();
+            const action = window.Nope ? window.Nope.getPendingAction() : null;
+            const originalPlayerId = action ? action.playerId : null;
+            nopePlayerQueue = (state.players || [])
+                .filter(function (p) {
+                    return p.isAlive && p.id !== playerId && p.id !== originalPlayerId;
+                })
+                .map(function (p) {
+                    return p.id;
+                });
         }
 
         pendingNopePlayerId = null;
@@ -229,12 +235,12 @@
      * Called after every state change in hot-seat mode.
      */
     function hideHandForNonCurrentPlayers() {
-        let state = window.GameState.getState();
+        const state = window.GameState.getState();
         if (!state.players || state.players.length === 0) return;
 
         // In hot-seat, opponents area should show card backs only
         // (UIRenderer already does this — this is a safety check)
-        let hand = document.getElementById('player-hand');
+        const hand = document.getElementById('player-hand');
         if (hand && passScreenActive) {
             // Hide hand completely during pass screen
             hand.style.visibility = 'hidden';
@@ -269,8 +275,8 @@
     function onTurnStart(playerId) {
         if (!isHotSeat) return;
 
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
         if (!player) return;
 
         // Don't show pass screen for dead players
@@ -318,8 +324,8 @@
     function onPeekStart(playerId) {
         if (!isHotSeat) return;
 
-        let state = window.GameState.getState();
-        let player = state.players[playerId];
+        const state = window.GameState.getState();
+        const player = state.players[playerId];
         if (!player) return;
 
         // If it's not the current viewer's turn, show pass screen first

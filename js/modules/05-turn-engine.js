@@ -1,6 +1,6 @@
 /**
  * Module 5: Turn Engine
- * 
+ *
  * Orchestrates turn flow and phase management:
  * - Turn start/end logic
  * - Card drawing and validation
@@ -8,13 +8,13 @@
  * - Attack turn chaining
  * - Skip under Attack handling
  * - Phase management (play, draw, nope-window, defuse-placement, peek)
- * 
+ *
  * @module TurnEngine
  * @requires Modules 1, 3, 4 (Constants, GameState, Player)
  * @exports {Object} window.TurnEngine with turn management methods
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 5: Turn Engine] Loading...');
@@ -41,7 +41,7 @@
      */
     function setTurnPhase(phase) {
         const validPhases = ['action', 'nope-window', 'defuse-placement', 'peek'];
-        
+
         if (!validPhases.includes(phase)) {
             console.error(`[Module 5] Invalid phase: ${phase}`);
             return false;
@@ -55,7 +55,7 @@
     /**
      * Start a player's turn
      * Resets turn state and sets phase to draw
-     * 
+     *
      * @param {number} playerId - Player ID
      * @returns {boolean} Success status
      */
@@ -81,8 +81,9 @@
 
             // Update state — apply pending attack for this player
             const pendingAttack = state.pendingAttackForNext || 0;
-            const currentAttackRemaining = pendingAttack > 0 ? pendingAttack : Math.max(0, state.attackTurnsRemaining);
-            
+            const currentAttackRemaining =
+                pendingAttack > 0 ? pendingAttack : Math.max(0, state.attackTurnsRemaining);
+
             const success = window.GameState.setState({
                 currentPlayerIndex: playerId,
                 turnPhase: 'action',
@@ -92,8 +93,10 @@
             });
 
             if (success) {
-                window.debug(`[Module 5] Turn started: ${player.name} (Attack turns remaining: ${currentAttackRemaining})`);
-                
+                window.debug(
+                    `[Module 5] Turn started: ${player.name} (Attack turns remaining: ${currentAttackRemaining})`
+                );
+
                 window.GameState.logAction({
                     type: 'TURN_START',
                     playerId,
@@ -153,8 +156,8 @@
                 return false;
             }
 
-            const success = window.GameState.setState({ currentPlayerIndex: nextIndex });
-            
+            const success = window.GameState.setState({currentPlayerIndex: nextIndex});
+
             if (success) {
                 const nextPlayer = window.Player.getPlayerById(nextIndex);
                 window.debug(`[Module 5] Advanced to next player: ${nextPlayer.name}`);
@@ -172,7 +175,7 @@
     /**
      * Draw a card from the deck
      * Handles Exploding Kitten draw and defuse placement
-     * 
+     *
      * @param {number} playerId - Player ID
      * @returns {Object|null} Drawn card or null if failed
      */
@@ -191,10 +194,10 @@
             }
 
             let drawnCard = null;
-            let isExplodingKitten = false;
+            const isExplodingKitten = false;
 
             // Draw top card via mutate
-            window.GameState.mutate(function(state) {
+            window.GameState.mutate(function (state) {
                 const drawPile = state.drawPile;
                 if (drawPile.length === 0) {
                     return;
@@ -235,8 +238,10 @@
                 const defuseCard = window.Player.findCardInHand(playerId, 'defuse');
 
                 if (defuseCard) {
-                    window.debug(`[Module 5] ${player.name} has Defuse - entering defuse placement`);
-                    
+                    window.debug(
+                        `[Module 5] ${player.name} has Defuse - entering defuse placement`
+                    );
+
                     // Open defuse modal — EK held in modalData, NOT in hand
                     window.GameState.setState({
                         turnPhase: 'defuse-placement',
@@ -249,41 +254,41 @@
                     });
                 } else {
                     window.debug(`[Module 5] ${player.name} has no Defuse - ELIMINATED`);
-                    
+
                     // Move EK to discard (it was never in hand)
-                    window.GameState.mutate(function(state) {
+                    window.GameState.mutate(function (state) {
                         state.discardPile.push(drawnCard);
                     });
-                    
+
                     // Kill player
                     window.Player.killPlayer(playerId);
-                    
+
                     // Update state
-                    window.GameState.setState({ turnPhase: 'action' });
+                    window.GameState.setState({turnPhase: 'action'});
                 }
             } else {
                 // Regular card — add to hand
                 window.Player.addCardToHand(playerId, drawnCard);
             }
 
-            return { success: true, card: drawnCard };
+            return {success: true, card: drawnCard};
         } catch (error) {
             console.error('[Module 5] drawCard error:', error);
-            return { success: false, error: error.message, card: null };
+            return {success: false, error: error.message, card: null};
         }
     }
 
     /**
      * Place Exploding Kitten back in draw pile (after using Defuse)
      * Player chooses position (handled by UI/Module 12)
-     * 
+     *
      * @param {Object} ekCard - Exploding Kitten card
      * @param {number} position - Position in deck (0 = top, deck.length = bottom)
      * @returns {boolean} Success status
      */
     function placeExplodingKitten(ekCard, position = -1) {
         try {
-            window.GameState.mutate(function(state) {
+            window.GameState.mutate(function (state) {
                 const drawPile = state.drawPile;
 
                 if (position < 0 || position > drawPile.length) {
@@ -292,7 +297,7 @@
 
                 drawPile.splice(position, 0, ekCard);
             });
-            
+
             window.debug(`[Module 5] Exploding Kitten placed at position ${position} in deck`);
 
             return true;
@@ -340,7 +345,7 @@
     /**
      * Open Nope window (players can nope the card)
      * Lasts 5 seconds before auto-closing
-     * 
+     *
      * @param {Object} card - Card being played
      * @returns {boolean} Success status
      */
@@ -348,7 +353,7 @@
         return window.GameState.setState({
             nopeWindowActive: true,
             nopeWindowCard: card,
-            nopeWindowExpires: null  // No expiration — stays open until user responds
+            nopeWindowExpires: null // No expiration — stays open until user responds
         });
     }
 
@@ -370,7 +375,7 @@
      */
     function isNopeWindowActive() {
         const state = window.GameState.getState();
-        
+
         if (!state.nopeWindowActive) {
             return false;
         }
