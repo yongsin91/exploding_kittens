@@ -6,7 +6,7 @@ require('../js/modules/01-constants.js');
 require('../js/modules/02-deck.js');
 
 // Run tests
-(function() {
+(function () {
     'use strict';
 
     console.log('\n' + '='.repeat(60));
@@ -28,12 +28,22 @@ require('../js/modules/02-deck.js');
 
     // Test 1.2: Check card type metadata
     const expectedTypes = [
-        'exploding_kitten', 'defuse', 'nope', 'attack', 'skip',
-        'favor', 'shuffle', 'see_the_future',
-        'tacocat', 'cattermelon', 'hairy_potato_cat', 'beard_cat', 'rainbow_cat'
+        'exploding_kitten',
+        'defuse',
+        'nope',
+        'attack',
+        'skip',
+        'favor',
+        'shuffle',
+        'see_the_future',
+        'tacocat',
+        'cattermelon',
+        'hairy_potato_cat',
+        'beard_cat',
+        'rainbow_cat'
     ];
     let allTypesPresent = true;
-    expectedTypes.forEach(type => {
+    expectedTypes.forEach((type) => {
         if (!window.CARD_TYPES[type]) {
             console.error(`❌ Missing card type: ${type}`);
             allTypesPresent = false;
@@ -47,7 +57,9 @@ require('../js/modules/02-deck.js');
     if (Array.isArray(window.DECK_COMPOSITION)) {
         const total = window.DECK_COMPOSITION.reduce((sum, item) => sum + item.count, 0);
         if (total === 56) {
-            console.log(`✅ DECK_COMPOSITION: ${window.DECK_COMPOSITION.length} entries, 56 total cards`);
+            console.log(
+                `✅ DECK_COMPOSITION: ${window.DECK_COMPOSITION.length} entries, 56 total cards`
+            );
         } else {
             console.error(`❌ DECK_COMPOSITION total is ${total}, expected 56`);
         }
@@ -93,20 +105,20 @@ require('../js/modules/02-deck.js');
         process.exit(1);
     }
 
-    // Test 2.3: createDeck(4) produces 56 cards
+    // Test 2.3: createDeck(4) produces 55 cards (4 players → 3 EKs)
     console.log('\n🎴 Creating test deck for 4 players...');
     const testDeck = window.createDeck(4);
-    
-    if (testDeck.length === 56) {
-        console.log(`✅ Deck has correct size: 56 cards`);
+
+    if (testDeck.length === 55) {
+        console.log(`✅ Deck has correct size: 55 cards`);
     } else {
-        console.error(`❌ Deck has wrong size: ${testDeck.length}, expected 56`);
+        console.error(`❌ Deck has wrong size: ${testDeck.length}, expected 55`);
     }
 
     // Test 2.4: Verify deck composition
     const summary = window.getDeckSummary(testDeck);
     console.log('\n📊 Deck Composition (4 players):');
-    
+
     let total = 0;
     Object.entries(summary).forEach(([type, count]) => {
         const cardType = window.CARD_TYPES[type];
@@ -118,21 +130,21 @@ require('../js/modules/02-deck.js');
     console.log(`   ${'─'.repeat(40)}`);
     console.log(`   ${'TOTAL'.padEnd(20)}: ${total}`);
 
-    // Verify expected counts
+    // Verify expected counts (4 players → 3 EKs)
     const expectedComposition = {
-        'exploding_kitten': 4,  // All 4 EKs in deck
-        'defuse': 6,            // All 6 Defuses in deck
-        'nope': 5,
-        'attack': 4,
-        'skip': 4,
-        'favor': 4,
-        'shuffle': 4,
-        'see_the_future': 5,
-        'tacocat': 4,
-        'cattermelon': 4,
-        'hairy_potato_cat': 4,
-        'beard_cat': 4,
-        'rainbow_cat': 4
+        exploding_kitten: 3, // playerCount - 1 EKs in deck
+        defuse: 6, // All 6 Defuses in deck
+        nope: 5,
+        attack: 4,
+        skip: 4,
+        favor: 4,
+        shuffle: 4,
+        see_the_future: 5,
+        tacocat: 4,
+        cattermelon: 4,
+        hairy_potato_cat: 4,
+        beard_cat: 4,
+        rainbow_cat: 4
     };
 
     let compositionCorrect = true;
@@ -144,20 +156,30 @@ require('../js/modules/02-deck.js');
     });
 
     if (compositionCorrect) {
-        console.log('✅ Deck composition is correct (all 56 cards accounted for)');
+        console.log('✅ Deck composition is correct (55 cards accounted for)');
     }
 
     // Test 2.5: Test different player counts
     console.log('\n🎮 Testing deck creation for different player counts:');
-    [2, 3, 4, 5].forEach(playerCount => {
+    [2, 3, 4, 5].forEach((playerCount) => {
         const deck = window.createDeck(playerCount);
         const summary = window.getDeckSummary(deck);
-        
-        // All decks have the same composition: 4 EK + 6 Defuses + 46 other cards
-        if (summary['exploding_kitten'] === 4 && summary['defuse'] === 6 && deck.length === 56) {
-            console.log(`   ✅ ${playerCount} players: 56-card deck (4 EK, 6 Defuses)`);
+        const expectedEK = playerCount - 1;
+        const expectedSize = 52 + expectedEK;
+
+        // Decks have playerCount-1 EK + 6 Defuses + 46 other cards
+        if (
+            summary['exploding_kitten'] === expectedEK &&
+            summary['defuse'] === 6 &&
+            deck.length === expectedSize
+        ) {
+            console.log(
+                `   ✅ ${playerCount} players: ${expectedSize}-card deck (${expectedEK} EK, 6 Defuses)`
+            );
         } else {
-            console.log(`   ❌ ${playerCount} players: got ${deck.length} cards (${summary['exploding_kitten']} EK, ${summary['defuse']} Defuses)`);
+            console.log(
+                `   ❌ ${playerCount} players: got ${deck.length} cards (${summary['exploding_kitten']} EK, ${summary['defuse']} Defuses)`
+            );
         }
     });
 
@@ -182,8 +204,8 @@ require('../js/modules/02-deck.js');
     const sampleCard = testDeck[0];
     const requiredProps = ['instanceId', 'type', 'cornerIcon', 'emoji', 'name'];
     let allPropsPresent = true;
-    
-    requiredProps.forEach(prop => {
+
+    requiredProps.forEach((prop) => {
         if (!(prop in sampleCard)) {
             console.error(`   ❌ Missing property: ${prop}`);
             allPropsPresent = false;
@@ -192,7 +214,9 @@ require('../js/modules/02-deck.js');
 
     if (allPropsPresent) {
         console.log('   ✅ Sample card has all required properties');
-        console.log(`      Example card: ${sampleCard.emoji} ${sampleCard.name} (${sampleCard.instanceId})`);
+        console.log(
+            `      Example card: ${sampleCard.emoji} ${sampleCard.name} (${sampleCard.instanceId})`
+        );
     }
 
     // Test 2.8: Verify shuffle randomization
@@ -200,14 +224,18 @@ require('../js/modules/02-deck.js');
     const array1 = [1, 2, 3, 4, 5];
     const shuffled1 = window.shuffle(array1);
     const shuffled2 = window.shuffle(array1);
-    
+
     console.log(`   Original: [${array1.join(', ')}]`);
     console.log(`   Shuffle 1: [${shuffled1.join(', ')}]`);
     console.log(`   Shuffle 2: [${shuffled2.join(', ')}]`);
-    
-    if (JSON.stringify(array1) === JSON.stringify(shuffled1) && 
-        JSON.stringify(array1) === JSON.stringify(shuffled2)) {
-        console.log('   ⚠️  Consecutive shuffles happened to match original (unlikely but possible)');
+
+    if (
+        JSON.stringify(array1) === JSON.stringify(shuffled1) &&
+        JSON.stringify(array1) === JSON.stringify(shuffled2)
+    ) {
+        console.log(
+            '   ⚠️  Consecutive shuffles happened to match original (unlikely but possible)'
+        );
     } else {
         console.log('   ✅ Shuffle produces randomized results');
     }
@@ -225,5 +253,4 @@ require('../js/modules/02-deck.js');
     console.log('✅ Deck composition correct for 2-5 players');
     console.log('✅ Card instances properly structured');
     console.log('✅ Input validation working\n');
-
 })();

@@ -125,10 +125,8 @@
             }
         }
 
-        // 10. Insert Exploding Kittens (playerCount - 1)
-        const ekCount = config.playerCount - 1;
-        const eksToInsert = ekResult.removedKittens.slice(0, ekCount);
-        deck = deck.concat(eksToInsert);
+        // 10. Insert all Exploding Kittens back (count already set by createDeck)
+        deck = deck.concat(ekResult.removedKittens);
 
         // 11. Insert remaining Defuses (from removed pool)
         const remainingDefuses = defuseResult.removedDefuses;
