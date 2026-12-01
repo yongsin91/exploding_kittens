@@ -744,7 +744,7 @@ test('Edge: Deck Composition', function () {
         counts[c.type] = (counts[c.type] || 0) + 1;
     });
 
-    assertEqual(counts.exploding_kitten, 4, 'Should have 4 EKs in base deck');
+    assertEqual(counts.exploding_kitten, 1, 'Should have 1 EK in 2-player deck');
     assertEqual(counts.defuse, 6, 'Should have 6 Defuses in base deck');
     assertEqual(counts.attack, 4, 'Should have 4 Attacks');
     assertEqual(counts.skip, 4, 'Should have 4 Skips');
@@ -752,7 +752,7 @@ test('Edge: Deck Composition', function () {
     assertEqual(counts.shuffle, 4, 'Should have 4 Shuffles');
     assertEqual(counts.see_the_future, 5, 'Should have 5 See the Futures');
     assertEqual(counts.nope, 5, 'Should have 5 Nopes');
-    assertEqual(deck.length, 56, 'Total deck should be 56 cards');
+    assertEqual(deck.length, 53, 'Total deck should be 53 cards for 2 players');
 });
 
 // === Edge Case: Shuffle preserves card count ===
@@ -770,7 +770,7 @@ test('Edge: Remove All EKs', function () {
         return c.type === 'exploding_kitten';
     }).length;
     assertEqual(ekInClean, 0, 'No EKs should remain in clean deck');
-    assertEqual(result.removedKittens.length, 4, 'Should remove 4 EKs');
+    assertEqual(result.removedKittens.length, 1, 'Should remove 1 EK (2-player deck)');
 });
 
 // === Edge Case: Remove all Defuses from deck ===

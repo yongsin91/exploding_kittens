@@ -1,29 +1,29 @@
 /**
  * MODULE 2: Deck & Shuffle Logic
- * 
+ *
  * Manages all deck operations:
  * - Deck creation with unique card instances
  * - Fisher-Yates shuffle algorithm
  * - Exploding Kitten insertion/removal
  * - Defuse card insertion/removal
  * - Full setup sequence orchestration
- * 
+ *
  * Input: CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG (from Module 1)
- * 
+ *
  * Output:
- * - window.createDeck(playerCount) → shuffled 56-card array
+ * - window.createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
  * - window.shuffle(array) → shuffled copy of array
  * - window.removeExplodingKittens(deck) → { cleanDeck, removedKittens }
  * - window.insertExplodingKittens(deck, count) → deck with kittens inserted and shuffled
  * - window.removeDefuses(deck) → { cleanDeck, removedDefuses }
  * - window.insertDefuses(deck, count) → deck with defuses inserted and shuffled
- * 
+ *
  * Dependencies: Module 1 (CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG)
- * 
+ *
  * Implementation: Complete
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 2: Deck & Shuffle] Loading...');
@@ -44,10 +44,10 @@
     /**
      * Fisher-Yates shuffle algorithm
      * Creates a new shuffled copy of an array without mutating the original
-     * 
+     *
      * Time Complexity: O(n)
      * Space Complexity: O(n)
-     * 
+     *
      * @param {Array} array - Array to shuffle
      * @returns {Array} New shuffled array
      */
@@ -78,16 +78,16 @@
     /**
      * Create instances of all cards in the deck
      * Each card instance gets a unique ID for tracking
-     * 
+     *
      * Format of card instance: { instanceId, type, cornerIcon, emoji, name }
-     * 
+     *
      * @returns {Array} Array of card instances
      */
     function generateCardInstances() {
         const cards = [];
         let instanceCounter = 0;
 
-        window.DECK_COMPOSITION.forEach(({ type, count }) => {
+        window.DECK_COMPOSITION.forEach(({type, count}) => {
             const cardType = window.CARD_TYPES[type];
 
             if (!cardType) {
@@ -113,7 +113,7 @@
     /**
      * Remove all Exploding Kittens from a deck
      * Used in setup sequence to segregate dangerous cards
-     * 
+     *
      * @param {Array} deck - Deck array
      * @returns {Object} { cleanDeck, removedKittens }
      */
@@ -121,7 +121,7 @@
         const removedKittens = [];
         const cleanDeck = [];
 
-        deck.forEach(card => {
+        deck.forEach((card) => {
             if (card.type === 'exploding_kitten') {
                 removedKittens.push(card);
             } else {
@@ -129,13 +129,13 @@
             }
         });
 
-        return { cleanDeck, removedKittens };
+        return {cleanDeck, removedKittens};
     }
 
     /**
      * Remove all Defuse cards from a deck
      * Used in setup sequence to distribute starting defuses
-     * 
+     *
      * @param {Array} deck - Deck array
      * @returns {Object} { cleanDeck, removedDefuses }
      */
@@ -143,7 +143,7 @@
         const removedDefuses = [];
         const cleanDeck = [];
 
-        deck.forEach(card => {
+        deck.forEach((card) => {
             if (card.type === 'defuse') {
                 removedDefuses.push(card);
             } else {
@@ -151,20 +151,22 @@
             }
         });
 
-        return { cleanDeck, removedDefuses };
+        return {cleanDeck, removedDefuses};
     }
 
     /**
      * Insert Exploding Kittens back into deck
      * Shuffles deck after insertion
-     * 
+     *
      * @param {Array} deck - Deck array
      * @param {number} count - Number of EKs to insert
      * @returns {Array} Deck with EKs inserted and shuffled
      */
     function insertExplodingKittens(deck, count) {
         if (count < 0) {
-            console.warn(`[Module 2] insertExplodingKittens() called with negative count: ${count}`);
+            console.warn(
+                `[Module 2] insertExplodingKittens() called with negative count: ${count}`
+            );
             return deck;
         }
 
@@ -189,7 +191,7 @@
     /**
      * Insert Defuse cards back into deck
      * Shuffles deck after insertion
-     * 
+     *
      * @param {Array} deck - Deck array
      * @param {number} count - Number of Defuses to insert
      * @returns {Array} Deck with Defuses inserted and shuffled
@@ -220,19 +222,18 @@
     // ========== MAIN DECK CREATION ==========
 
     /**
-     * Create and initialize a complete 56-card deck
-     * Returns all 56 cards in a shuffled order ready for gameplay
-     * 
-     * The deck includes:
-     * - All 4 Exploding Kittens
-     * - All 6 Defuses
-     * - All 46 other cards (action + cat cards)
-     * 
-     * The player count parameter is used for validation and future features.
-     * The actual dealing of initial hands is handled by Module 13 (Game Flow).
-     * 
-     * @param {number} playerCount - Number of players (2-5)
-     * @returns {Array} Shuffled 56-card deck ready for gameplay
+     * Create and initialize a deck sized for the given player count.
+     * Returns a shuffled deck containing (playerCount - 1) Exploding Kittens,
+     * 6 Defuses, and 46 other cards — ready for gameplay.
+     *
+     * The playerCount parameter controls the Exploding Kitten count so that
+     * there is exactly one fewer EK than players (per the game rules).
+     * Initial hand dealing and Defuse distribution are handled by Module 13
+     * (Game Flow), which temporarily removes EKs/Defuses before dealing and
+     * re-inserts them afterwards.
+     *
+     * @param {number} playerCount - Number of players (2-5); controls EK count
+     * @returns {Array} Shuffled deck with (playerCount - 1) EKs, ready for gameplay
      * @throws {Error} If playerCount is invalid
      */
     function createDeck(playerCount) {
@@ -241,54 +242,71 @@
             throw new Error(`createDeck(): playerCount must be an integer, got ${playerCount}`);
         }
 
-        if (playerCount < window.GAME_CONFIG.MIN_PLAYERS || playerCount > window.GAME_CONFIG.MAX_PLAYERS) {
+        if (
+            playerCount < window.GAME_CONFIG.MIN_PLAYERS ||
+            playerCount > window.GAME_CONFIG.MAX_PLAYERS
+        ) {
             throw new Error(
                 `createDeck(): playerCount must be ${window.GAME_CONFIG.MIN_PLAYERS}-${window.GAME_CONFIG.MAX_PLAYERS}, got ${playerCount}`
             );
         }
 
-        window.debug(`[Module 2] Creating 56-card deck for ${playerCount} players...`);
+        const ekCount = playerCount - 1;
+        const expectedDeckSize = 52 + ekCount; // 46 non-EK/Defuse + 6 Defuse + ekCount EKs
+
+        window.debug(
+            `[Module 2] Creating ${expectedDeckSize}-card deck for ${playerCount} players (${ekCount} Exploding Kittens)...`
+        );
 
         try {
-            // Generate all 56 card instances
+            // Generate all 56 card instances (includes 4 EKs)
             let deck = generateCardInstances();
             window.debug(`[Module 2] Generated ${deck.length} card instances`);
 
-            if (deck.length !== 56) {
-                throw new Error(`Expected 56 cards, generated ${deck.length}`);
+            // Adjust Exploding Kitten count to playerCount - 1
+            // generateCardInstances always produces 4 EKs; keep only ekCount
+            const ekResult = removeExplodingKittens(deck);
+            deck = ekResult.cleanDeck.concat(ekResult.removedKittens.slice(0, ekCount));
+
+            if (deck.length !== expectedDeckSize) {
+                throw new Error(`Expected ${expectedDeckSize} cards, generated ${deck.length}`);
             }
 
-            // Shuffle the complete deck
+            // Shuffle the deck
             deck = shuffle(deck);
-            window.debug(`[Module 2] Shuffled 56-card deck`);
+            window.debug(`[Module 2] Shuffled ${expectedDeckSize}-card deck`);
 
             // Validate composition
             const summary = getDeckSummary(deck);
             const expectedCounts = {
-                'exploding_kitten': 4,
-                'defuse': 6,
-                'nope': 5,
-                'attack': 4,
-                'skip': 4,
-                'favor': 4,
-                'shuffle': 4,
-                'see_the_future': 5,
-                'tacocat': 4,
-                'cattermelon': 4,
-                'hairy_potato_cat': 4,
-                'beard_cat': 4,
-                'rainbow_cat': 4
+                exploding_kitten: ekCount,
+                defuse: 6,
+                nope: 5,
+                attack: 4,
+                skip: 4,
+                favor: 4,
+                shuffle: 4,
+                see_the_future: 5,
+                tacocat: 4,
+                cattermelon: 4,
+                hairy_potato_cat: 4,
+                beard_cat: 4,
+                rainbow_cat: 4
             };
 
             let compositionValid = true;
             Object.entries(expectedCounts).forEach(([type, expected]) => {
                 if (summary[type] !== expected) {
-                    console.warn(`[Module 2] Warning: ${type} count is ${summary[type]}, expected ${expected}`);
+                    console.warn(
+                        `[Module 2] Warning: ${type} count is ${summary[type]}, expected ${expected}`
+                    );
                     compositionValid = false;
                 }
             });
 
-            window.debug(`[Module 2] ✓ Deck created successfully (56 cards, ready for gameplay)`);
+            window.debug(
+                `[Module 2] ✓ Deck created successfully (${expectedDeckSize} cards, ${ekCount} Exploding Kittens, ready for gameplay)`
+            );
 
             return deck;
         } catch (error) {
@@ -302,14 +320,14 @@
     /**
      * Get deck composition summary for debugging
      * Useful for verifying deck creation results
-     * 
+     *
      * @param {Array} deck - Deck to analyze
      * @returns {Object} Composition breakdown by card type
      */
     function getDeckSummary(deck) {
         const summary = {};
 
-        deck.forEach(card => {
+        deck.forEach((card) => {
             if (!summary[card.type]) {
                 summary[card.type] = 0;
             }

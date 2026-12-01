@@ -3,7 +3,7 @@
  * Tests card definitions and deck creation
  */
 
-(function() {
+(function () {
     'use strict';
 
     console.log('\n' + '='.repeat(60));
@@ -25,12 +25,22 @@
 
     // Test 1.2: Check card type metadata
     const expectedTypes = [
-        'exploding_kitten', 'defuse', 'nope', 'attack', 'skip',
-        'favor', 'shuffle', 'see_the_future',
-        'tacocat', 'cattermelon', 'hairy_potato_cat', 'beard_cat', 'rainbow_cat'
+        'exploding_kitten',
+        'defuse',
+        'nope',
+        'attack',
+        'skip',
+        'favor',
+        'shuffle',
+        'see_the_future',
+        'tacocat',
+        'cattermelon',
+        'hairy_potato_cat',
+        'beard_cat',
+        'rainbow_cat'
     ];
     let allTypesPresent = true;
-    expectedTypes.forEach(type => {
+    expectedTypes.forEach((type) => {
         if (!window.CARD_TYPES[type]) {
             console.error(`❌ Missing card type: ${type}`);
             allTypesPresent = false;
@@ -44,7 +54,9 @@
     if (Array.isArray(window.DECK_COMPOSITION)) {
         const total = window.DECK_COMPOSITION.reduce((sum, item) => sum + item.count, 0);
         if (total === 56) {
-            console.log(`✅ DECK_COMPOSITION: ${window.DECK_COMPOSITION.length} entries, 56 total cards`);
+            console.log(
+                `✅ DECK_COMPOSITION: ${window.DECK_COMPOSITION.length} entries, 56 total cards`
+            );
         } else {
             console.error(`❌ DECK_COMPOSITION total is ${total}, expected 56`);
         }
@@ -110,14 +122,14 @@
         process.exit(1);
     }
 
-    // Test 2.4: createDeck(4) produces 56 cards
+    // Test 2.4: createDeck(4) produces 55 cards (4 players → 3 EKs)
     console.log('\n🎴 Creating test deck for 4 players...');
     const testDeck = window.createDeck(4);
-    
-    if (testDeck.length === 56) {
-        console.log(`✅ Deck has correct size: 56 cards`);
+
+    if (testDeck.length === 55) {
+        console.log(`✅ Deck has correct size: 55 cards`);
     } else {
-        console.error(`❌ Deck has wrong size: ${testDeck.length}, expected 56`);
+        console.error(`❌ Deck has wrong size: ${testDeck.length}, expected 55`);
     }
 
     // Test 2.5: Verify deck composition
@@ -132,19 +144,19 @@
 
     // Verify expected counts
     const expectedComposition = {
-        'exploding_kitten': 3,  // 4 - 1 for 4 players
-        'defuse': 2,            // 6 - 4 (1 per player)
-        'nope': 5,
-        'attack': 4,
-        'skip': 4,
-        'favor': 4,
-        'shuffle': 4,
-        'see_the_future': 5,
-        'tacocat': 4,
-        'cattermelon': 4,
-        'hairy_potato_cat': 4,
-        'beard_cat': 4,
-        'rainbow_cat': 4
+        exploding_kitten: 3, // 4 - 1 for 4 players
+        defuse: 2, // 6 - 4 (1 per player)
+        nope: 5,
+        attack: 4,
+        skip: 4,
+        favor: 4,
+        shuffle: 4,
+        see_the_future: 5,
+        tacocat: 4,
+        cattermelon: 4,
+        hairy_potato_cat: 4,
+        beard_cat: 4,
+        rainbow_cat: 4
     };
 
     let compositionCorrect = true;
@@ -161,25 +173,29 @@
 
     // Test 2.6: Test different player counts
     console.log('\n🎮 Testing deck creation for different player counts:');
-    [2, 3, 4, 5].forEach(playerCount => {
+    [2, 3, 4, 5].forEach((playerCount) => {
         const deck = window.createDeck(playerCount);
         const summary = window.getDeckSummary(deck);
-        
+
         // For N players:
         // - Exploding Kittens: 4 - N + 1 = 5 - N (we removed 1 initially)
         // - Actually: we have N-1 EKs in deck (1 removed for each player)
-        // Wait, let me reconsider: 
+        // Wait, let me reconsider:
         // - Start with 4 EKs
         // - Remove all 4, then add back (N-1)
         // - So we should have N-1 EKs
-        
+
         const expectedEK = playerCount - 1;
         const expectedDefuse = 6 - playerCount;
-        
+
         if (summary['exploding_kitten'] === expectedEK && summary['defuse'] === expectedDefuse) {
-            console.log(`   ✅ ${playerCount} players: ${expectedEK} EK, ${expectedDefuse} Defuses`);
+            console.log(
+                `   ✅ ${playerCount} players: ${expectedEK} EK, ${expectedDefuse} Defuses`
+            );
         } else {
-            console.log(`   ❌ ${playerCount} players: got ${summary['exploding_kitten']} EK and ${summary['defuse']} Defuses`);
+            console.log(
+                `   ❌ ${playerCount} players: got ${summary['exploding_kitten']} EK and ${summary['defuse']} Defuses`
+            );
         }
     });
 
@@ -204,8 +220,8 @@
     const sampleCard = testDeck[0];
     const requiredProps = ['instanceId', 'type', 'cornerIcon', 'emoji', 'name'];
     let allPropsPresent = true;
-    
-    requiredProps.forEach(prop => {
+
+    requiredProps.forEach((prop) => {
         if (!(prop in sampleCard)) {
             console.error(`   ❌ Missing property: ${prop}`);
             allPropsPresent = false;
