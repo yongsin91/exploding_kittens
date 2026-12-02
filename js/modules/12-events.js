@@ -172,7 +172,7 @@
 
         if (result.requiresNopeResolution) {
             // Open nope window with resolver
-            const resolver = function () {
+            const resolver = () => {
                 // Effect proceeds — handle UI modals
                 handleEffectUI(result, player.id);
 
@@ -375,7 +375,7 @@
                 playerId,
                 targetPlayerId
             );
-            const resolver = function () {
+            const resolver = () => {
                 // After nope resolves, open favor-give modal
                 window.GameState.setState({
                     activeModal: 'favor-give-modal',
@@ -634,7 +634,7 @@
         if (comboInfo.comboType === 'five_different') {
             const state = window.GameState.getState();
             const discardPile = state.discardPile;
-            const resolver = function () {
+            const resolver = () => {
                 // After nope resolves, open discard browser modal
                 window.GameState.setState({
                     activeModal: 'discard-browser-modal',
