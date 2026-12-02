@@ -329,7 +329,7 @@
         if (!effectResult || !effectResult.success) return;
 
         if (effectResult.requiresNopeResolution) {
-            const resolver = function () {
+            const resolver = () => {
                 if (window.AIController) {
                     window.AIController.handleEffectPost(effectResult, playerId);
                 } else {

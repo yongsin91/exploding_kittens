@@ -15,6 +15,7 @@
         "eqeqeq": "error",
         "no-console": ["warn", {"allow": ["error", "warn"]}],
         "no-unused-vars": "warn",
-        "no-undef": "warn"
+        "no-undef": "warn",
+        "func-style": ["error", "declaration", {"allowArrowFunctions": true}]
     }
 }
