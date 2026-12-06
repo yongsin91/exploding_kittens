@@ -18,11 +18,11 @@ A browser-based card game where players draw cards and try to avoid the Explodin
 
 ## Prerequisites
 
-| Requirement | Version | Notes |
-|-------------|---------|-------|
-| Node.js | 18+ | Required for Playwright E2E tests |
-| npm | 9+ | Comes with Node.js |
-| Browser | Chrome/Edge 90+, Firefox 88+, Safari 14+ | For manual testing |
+| Requirement | Version                                  | Notes                             |
+| ----------- | ---------------------------------------- | --------------------------------- |
+| Node.js     | 18+                                      | Required for Playwright E2E tests |
+| npm         | 9+                                       | Comes with Node.js                |
+| Browser     | Chrome/Edge 90+, Firefox 88+, Safari 14+ | For manual testing                |
 
 No other dependencies. The game itself runs entirely in the browser with zero install.
 
@@ -45,7 +45,19 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-If all 148 tests pass, your environment is ready.
+If all 152 tests pass, your environment is ready.
+
+### Coder Profile (Hermes Agent)
+
+If running inside the Hermes coder profile, Playwright browsers are pre-installed — skip step 3.
+The `.bashrc` sets `PLAYWRIGHT_BROWSERS_PATH` to the profile's browser cache.
+
+**E2E suite takes ~5 minutes (152 tests).** The default 300s terminal timeout is too short.
+Always use `timeout=600` or `background=true` when running tests:
+
+```bash
+npx playwright test --reporter=line 2>&1 | tail -5
+```
 
 ### Manual Testing (No Server Needed)
 
@@ -94,7 +106,7 @@ exploding_kittens/
 │       ├── 12-events.js        # User input handlers
 │       ├── 13-flow.js          # Game lifecycle — init, turns, win, restart
 │       └── 14-ai-controller.js # AI turn execution
-├── e2e/                    # Playwright E2E tests (148 tests, 11 spec files)
+├── e2e/                    # Playwright E2E tests (152 tests, 11 spec files)
 │   ├── helpers.js          # Shared test utilities
 │   └── *.spec.js           # Test specs (00-smoke through 10-corrected-mechanics)
 ├── test/                   # Node.js unit tests
@@ -104,7 +116,7 @@ exploding_kittens/
 └── package.json            # Scripts: test:unit, test:e2e, test:e2e:headed
 ```
 
-**Stats:** ~7,350 lines of source + ~3,600 lines of E2E tests. 148 tests.
+**Stats:** ~7,350 lines of source + ~3,600 lines of E2E tests. 152 tests.
 
 ---
 
@@ -121,7 +133,7 @@ Modules load via `<script>` tags in `index.html` in strict dependency order. **D
 Each module is an IIFE that attaches a frozen API to `window`:
 
 ```javascript
-window.ModuleName = Object.freeze({ methodA, methodB });
+window.ModuleName = Object.freeze({methodA, methodB});
 ```
 
 ---
@@ -130,12 +142,12 @@ window.ModuleName = Object.freeze({ methodA, methodB });
 
 ### Commands
 
-| Command | Purpose |
-|---------|---------|
-| `npm run test:unit` | Node.js unit tests (`test/run-test.js`) |
-| `npm run test:e2e` | Playwright E2E suite (148 tests, headless Chromium) |
-| `npm run test:e2e:headed` | Same suite, visible browser window |
-| `npm run test:e2e:report` | Open last HTML test report |
+| Command                   | Purpose                                             |
+| ------------------------- | --------------------------------------------------- |
+| `npm run test:unit`       | Node.js unit tests (`test/run-test.js`)             |
+| `npm run test:e2e`        | Playwright E2E suite (152 tests, headless Chromium) |
+| `npm run test:e2e:headed` | Same suite, visible browser window                  |
+| `npm run test:e2e:report` | Open last HTML test report                          |
 
 ### Test Configuration
 
@@ -181,11 +193,11 @@ window.ModuleName = Object.freeze({ methodA, methodB });
 Open DevTools console on the game page:
 
 ```javascript
-window.GameState.getState()           // Full state object
-window.GameState.getStateSummary()    // Compact summary
-window.Nope.getNopeSummary()          // Nope system state
-window.TurnEngine.getTurnSummary()    // Turn state
-window.AI.getPeekMemory(1)            // AI player 1's peek memory
+window.GameState.getState(); // Full state object
+window.GameState.getStateSummary(); // Compact summary
+window.Nope.getNopeSummary(); // Nope system state
+window.TurnEngine.getTurnSummary(); // Turn state
+window.AI.getPeekMemory(1); // AI player 1's peek memory
 ```
 
 ---
@@ -198,19 +210,19 @@ The game is deployed via GitHub Pages from the `main` branch. Pushing to `main` 
 
 ## Common Tasks for Agents
 
-| Task | How |
-|------|-----|
+| Task                | How                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Add a new card type | Define in `01-constants.js` → add handler in `06-card-effects.js` → add UI in `10-ui-renderer.js` → write E2E test |
-| Fix a game mechanic | Identify module → fix → run `npm run test:e2e` → verify all 148 tests pass |
-| Add a new test | Create `e2e/NN-name.spec.js` → use helpers from `e2e/helpers.js` → run `npm run test:e2e` |
-| Change UI/styling | Edit `styles/main.css` and/or `10-ui-renderer.js` only |
-| Debug AI behavior | Enable `GAME_CONFIG.DEBUG = true` → check `window.AI.getPeekMemory()` in console |
+| Fix a game mechanic | Identify module → fix → run `npm run test:e2e` → verify all 152 tests pass                                         |
+| Add a new test      | Create `e2e/NN-name.spec.js` → use helpers from `e2e/helpers.js` → run `npm run test:e2e`                          |
+| Change UI/styling   | Edit `styles/main.css` and/or `10-ui-renderer.js` only                                                             |
+| Debug AI behavior   | Enable `GAME_CONFIG.DEBUG = true` → check `window.AI.getPeekMemory()` in console                                   |
 
 ---
 
 ## Before You Commit
 
-- [ ] `npm run test:e2e` passes (all 148 tests)
+- [ ] `npm run test:e2e` passes (all 152 tests)
 - [ ] `npm run test:unit` passes
 - [ ] No `var` introduced — only `const`/`let`
 - [ ] No DOM manipulation outside `10-ui-renderer.js` and `app.js`
