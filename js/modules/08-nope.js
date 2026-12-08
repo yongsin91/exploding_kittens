@@ -1,6 +1,6 @@
 /**
  * Module 8: Nope / Counter-Play System
- * 
+ *
  * Manages Nope card resolution and action cancellation:
  * - Opens Nope window when a nopeable action is played
  * - Allows other players to counter with Nope cards
@@ -8,22 +8,22 @@
  * - Resolves based on odd/even Nope count
  * - Handles AI Nope decisions (from Module 9)
  * - Handles hot-seat Nope prompts (from Module 11)
- * 
+ *
  * Nope Stack Rules:
  * - Odd number of Nopes → action CANCELLED
  * - Even number of Nopes (including 0) → action PROCEEDS
- * 
+ *
  * Resolver Callback Pattern:
  * - When openNopeWindow is called, a `resolver` function is stored in pendingAction
  * - When the nope window closes and the action proceeds, `resolver()` is called
  * - If the action is cancelled, the resolver is NOT called; cards go to discard
- * 
+ *
  * @module Nope
  * @requires Modules 1, 3, 4, 5 (Constants, GameState, Player, TurnEngine)
  * @exports {Object} window.Nope with nope resolution methods
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 8: Nope / Counter-Play System] Loading...');
@@ -61,7 +61,7 @@
     /**
      * Open a Nope window for a pending action.
      * Other alive players (not the original actor) can play Nope cards.
-     * 
+     *
      * @param {Object} action - The action to potentially nope
      * @param {Function} action.resolver - Callback to execute if action proceeds (not noped)
      * @param {string} action.type - 'card' or 'combo'
@@ -102,9 +102,14 @@
 
             nopeStack = [];
 
-            const cardForWindow = action.cards && action.cards.length > 0
-                ? action.cards[0]
-                : { type: action.cardType || 'combo', emoji: '🃏', name: action.description || 'Action' };
+            const cardForWindow =
+                action.cards && action.cards.length > 0
+                    ? action.cards[0]
+                    : {
+                          type: action.cardType || 'combo',
+                          emoji: '🃏',
+                          name: action.description || 'Action'
+                      };
 
             window.TurnEngine.openNopeWindow(cardForWindow);
             window.TurnEngine.setTurnPhase('nope-window');
@@ -139,7 +144,7 @@
     /**
      * A player plays a Nope card to counter the pending action.
      * The original player (or any other alive player) can then counter-nope.
-     * 
+     *
      * @param {number} playerId - Player playing the Nope
      * @returns {boolean} Success status
      */
@@ -190,7 +195,9 @@
             // Remove Nope card from hand
             const removedCard = window.Player.removeCardFromHand(playerId, nopeCard.instanceId);
             if (!removedCard) {
-                console.error(`[Module 8] playNope: Failed to remove Nope card from ${player.name}`);
+                console.error(
+                    `[Module 8] playNope: Failed to remove Nope card from ${player.name}`
+                );
                 return false;
             }
 
@@ -205,7 +212,7 @@
             // Update player stats
             const statePlayer = window.Player.getPlayerById(playerId);
             if (statePlayer) {
-                window.GameState.mutate(function(state) {
+                window.GameState.mutate(function (state) {
                     const p = state.players[playerId];
                     if (p) {
                         p.stats.nopesPlayed = (p.stats.nopesPlayed || 0) + 1;
@@ -233,7 +240,7 @@
                         playerId: pendingAction.playerId,
                         targetId: pendingAction.targetId
                     },
-                    nopeStack: nopeStack.map(n => ({
+                    nopeStack: nopeStack.map((n) => ({
                         playerId: n.playerId,
                         playerName: n.playerName
                     })),
@@ -241,7 +248,9 @@
                 }
             });
 
-            window.debug(`[Module 8] ${player.name} played Nope! Stack: ${nopeStack.length} (${isActionNoped() ? 'CANCELLED' : 'PROCEEDS'})`);
+            window.debug(
+                `[Module 8] ${player.name} played Nope! Stack: ${nopeStack.length} (${isActionNoped() ? 'CANCELLED' : 'PROCEEDS'})`
+            );
 
             // No timeout reset — nope modal stays open for counter-noping
             scheduleAINopeChecks();
@@ -257,13 +266,13 @@
      * Close the Nope window and resolve the pending action.
      * - Odd number of Nopes → action CANCELLED (cards to discard, resolver NOT called)
      * - Even number of Nopes → action PROCEEDS (resolver called)
-     * 
+     *
      * @returns {Object} Resolution result: { cancelled, executed, nopeCount, action }
      */
     function closeNopeWindow() {
         if (!pendingAction) {
             console.warn('[Module 8] closeNopeWindow: No pending action');
-            return { cancelled: false, executed: false, error: 'No pending action' };
+            return {cancelled: false, executed: false, error: 'No pending action'};
         }
 
         try {
@@ -279,14 +288,14 @@
 
             // Move all Nope cards to discard pile
             const stack = nopeStack.slice();
-            window.GameState.mutate(function(state) {
-                stack.forEach(nope => {
+            window.GameState.mutate(function (state) {
+                stack.forEach((nope) => {
                     state.discardPile.push(nope.card);
                 });
 
                 // Move original action cards to discard pile
                 if (action.cards && action.cards.length > 0) {
-                    action.cards.forEach(card => {
+                    action.cards.forEach((card) => {
                         state.discardPile.push(card);
                     });
                 }
@@ -307,7 +316,9 @@
             let result;
 
             if (noped) {
-                window.debug(`[Module 8] Action CANCELLED by ${stack.length} nope(s): ${action.description}`);
+                window.debug(
+                    `[Module 8] Action CANCELLED by ${stack.length} nope(s): ${action.description}`
+                );
 
                 window.GameState.logAction({
                     type: 'NOPE_RESOLVED',
@@ -323,15 +334,18 @@
                     action: action.description
                 };
             } else {
-                window.debug(`[Module 8] Action PROCEEDS (${stack.length} nope(s)): ${action.description}`);
+                window.debug(
+                    `[Module 8] Action PROCEEDS (${stack.length} nope(s)): ${action.description}`
+                );
 
                 window.GameState.logAction({
                     type: 'NOPE_RESOLVED',
                     result: 'executed',
                     nopeCount: stack.length,
-                    description: stack.length === 0
-                        ? `No one noped — action proceeds: ${action.description}`
-                        : `Action proceeds after ${stack.length} nope${stack.length === 1 ? '' : 's'} (even = yup!): ${action.description}`
+                    description:
+                        stack.length === 0
+                            ? `No one noped — action proceeds: ${action.description}`
+                            : `Action proceeds after ${stack.length} nope${stack.length === 1 ? '' : 's'} (even = yup!): ${action.description}`
                 });
 
                 try {
@@ -363,7 +377,7 @@
             return result;
         } catch (error) {
             console.error('[Module 8] closeNopeWindow error:', error);
-            return { cancelled: false, executed: false, error: error.message };
+            return {cancelled: false, executed: false, error: error.message};
         }
     }
 
@@ -382,7 +396,7 @@
      * @returns {Array} Array of nope entries (copies)
      */
     function getNopeStack() {
-        return nopeStack.map(n => ({ ...n }));
+        return nopeStack.map((n) => ({...n}));
     }
 
     /**
@@ -391,7 +405,7 @@
      */
     function getPendingAction() {
         if (!pendingAction) return null;
-        const { resolver, ...safe } = pendingAction;
+        const {resolver, ...safe} = pendingAction;
         return safe;
     }
 
@@ -438,8 +452,8 @@
 
         const alivePlayers = window.Player.getAlivePlayers();
         return alivePlayers
-            .filter(p => canPlayerNope(p.id))
-            .map(p => ({ id: p.id, name: p.name }));
+            .filter((p) => canPlayerNope(p.id))
+            .map((p) => ({id: p.id, name: p.name}));
     }
 
     /**
@@ -463,7 +477,7 @@
             nopeCount: nopeStack.length,
             isActionNoped: isActionNoped(),
             eligiblePlayers: getEligibleNopePlayers(),
-            nopeStack: nopeStack.map(n => ({
+            nopeStack: nopeStack.map((n) => ({
                 playerId: n.playerId,
                 playerName: n.playerName
             }))
@@ -483,14 +497,28 @@
             return;
         }
 
+        // Guard: skip AI scheduling entirely if no alive AI players exist.
+        // In hot-seat mode (all human players), the HotSeat module manages the
+        // nope window lifecycle. Running AI scheduling here would set unnecessary
+        // auto-close timeouts that can race with HotSeat's pass-screen flow.
+        // (Issue #31)
+        const alivePlayers = window.Player.getAlivePlayers();
+        const hasAliveAI = alivePlayers.some(function (p) {
+            return p.isAI;
+        });
+        if (!hasAliveAI) {
+            return;
+        }
+
         if (autoCloseTimeout) {
             clearTimeout(autoCloseTimeout);
         }
 
-        const aiAvailable = typeof window.AI !== 'undefined' && typeof window.AI.getAINopeDecision === 'function';
+        const aiAvailable =
+            typeof window.AI !== 'undefined' && typeof window.AI.getAINopeDecision === 'function';
 
         if (aiAvailable) {
-            const eligibleAI = getEligibleNopePlayers().filter(p => {
+            const eligibleAI = getEligibleNopePlayers().filter((p) => {
                 const player = window.Player.getPlayerById(p.id);
                 return player && player.isAI;
             });
@@ -500,7 +528,7 @@
                     processAINopeDecisions();
                 }, 1000);
             } else {
-                const eligibleHumans = getEligibleNopePlayers().filter(p => {
+                const eligibleHumans = getEligibleNopePlayers().filter((p) => {
                     const player = window.Player.getPlayerById(p.id);
                     return player && !player.isAI;
                 });
@@ -537,7 +565,7 @@
             return;
         }
 
-        const eligibleAI = getEligibleNopePlayers().filter(p => {
+        const eligibleAI = getEligibleNopePlayers().filter((p) => {
             const player = window.Player.getPlayerById(p.id);
             return player && player.isAI;
         });
@@ -569,7 +597,7 @@
         }
 
         // No AI wants to nope — check if human players can still nope
-        const eligibleHumans = getEligibleNopePlayers().filter(p => {
+        const eligibleHumans = getEligibleNopePlayers().filter((p) => {
             const player = window.Player.getPlayerById(p.id);
             return player && !player.isAI;
         });
@@ -585,7 +613,7 @@
     /**
      * Handle a human player's nope response from the UI.
      * Called when a player clicks "Nope" or "Don't Nope" in the nope modal.
-     * 
+     *
      * @param {boolean} wantNope - Whether the player wants to nope
      * @param {number} playerId - Player ID responding
      * @returns {boolean} Success status
@@ -600,7 +628,7 @@
         } else {
             window.debug(`[Module 8] Player ${playerId} declined to nope`);
 
-            const eligible = getEligibleNopePlayers().filter(p => p.id !== playerId);
+            const eligible = getEligibleNopePlayers().filter((p) => p.id !== playerId);
 
             if (eligible.length === 0) {
                 closeNopeWindow();
