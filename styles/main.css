@@ -1341,6 +1341,7 @@ input::placeholder {
     border-radius: var(--card-border-radius);
     background-color: var(--color-bg-medium);
     min-width: 120px;
+    transition: opacity var(--transition-normal);
 }
 
 .opponent-panel--dead {
@@ -1568,4 +1569,63 @@ input::placeholder {
     flex-direction: column;
     gap: var(--spacing-sm);
     padding: var(--spacing-md);
+}
+
+/* ========== CARD PLAY/DRAW ANIMATIONS (Issue #23) ========== */
+
+/* Slide-to-discard: card slides from hand area into the discard pile */
+@keyframes slideToDiscard {
+    0% {
+        transform: translateY(-60px) scale(0.8) rotate(-5deg);
+        opacity: 0;
+    }
+    60% {
+        transform: translateY(5px) scale(1.05) rotate(2deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-discard {
+    animation: slideToDiscard 0.4s ease-out;
+}
+
+/* Slide-to-hand: card slides from the deck area into the player's hand */
+@keyframes slideToHand {
+    0% {
+        transform: translateX(120px) scale(0.7);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-hand {
+    animation: slideToHand 0.35s ease-out;
+}
+
+/* Eliminated player fade-out */
+.opponent-panel--eliminated {
+    opacity: 0.3;
+    transition: opacity var(--transition-slow);
+}
+
+/* Draw button pulse when it's the player's turn */
+@keyframes drawBtnPulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.3);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
+    }
+}
+
+.draw-btn--pulse {
+    animation: drawBtnPulse 1.8s ease-in-out infinite;
 }
