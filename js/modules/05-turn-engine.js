@@ -70,12 +70,12 @@
             const player = window.Player.getPlayerById(playerId);
 
             if (!player) {
-                console.error(`[Module 5] startTurn: Player ${playerId} not found`);
+                window.debug(`[Module 5] startTurn: Player ${playerId} not found`);
                 return false;
             }
 
             if (!player.isAlive) {
-                console.warn(`[Module 5] startTurn: Player ${playerId} is not alive`);
+                window.debug(`[Module 5] startTurn: Player ${playerId} is not alive`);
                 return false;
             }
 
@@ -122,7 +122,7 @@
             const currentPlayer = window.Player.getActivePlayer();
 
             if (!currentPlayer) {
-                console.error('[Module 5] endTurn: No active player');
+                window.debug('[Module 5] endTurn: No active player');
                 return false;
             }
 
@@ -152,7 +152,7 @@
             const nextIndex = window.Player.getNextAlivePlayerIndex();
 
             if (nextIndex === -1) {
-                console.error('[Module 5] advanceToNextPlayer: No alive players');
+                window.debug('[Module 5] advanceToNextPlayer: No alive players');
                 return false;
             }
 
@@ -190,7 +190,7 @@
             const player = window.Player.getPlayerById(playerId);
 
             if (!player) {
-                console.error(`[Module 5] drawCard: Player ${playerId} not found`);
+                window.debug(`[Module 5] drawCard: Player ${playerId} not found`);
                 return {
                     success: false,
                     card: null,
@@ -210,7 +210,7 @@
             });
 
             if (!drawnCard) {
-                console.error('[Module 5] drawCard: Draw pile is empty');
+                window.debug('[Module 5] drawCard: Draw pile is empty');
                 return {success: false, card: null, error: 'drawCard: Draw pile is empty'};
             }
 
