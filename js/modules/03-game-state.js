@@ -1,22 +1,22 @@
 /**
  * Module 3: Game State Manager
- * 
+ *
  * Manages the complete game state with observer pattern for reactive updates.
  * All game data flows through this module for consistency and debugging.
- * 
+ *
  * Features:
  * - Single source of truth for game state
  * - Observer/subscription pattern for reactive state changes
  * - State validation and normalization
  * - Complete state snapshots for debugging
  * - Transaction-based updates for consistency
- * 
+ *
  * @module GameState
  * @requires Module 1 (Constants)
  * @exports {Object} window.GameState with methods: getState, setState, subscribe, logAction, reset
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 3: Game State Manager] Loading...');
@@ -36,34 +36,36 @@
         return {
             // Game metadata
             gamePhase: window.GAME_CONFIG.PHASES.SETUP,
-            
+
             // Players
             players: [], // Array of player objects (populated by Module 4)
             currentPlayerIndex: 0,
-            
+
             // Deck and discard
             drawPile: [], // Array of card instances
             discardPile: [], // Array of card instances
-            
+
             // Current turn state
             turnPhase: 'action', // draw, play, resolve
             cardsPlayed: [], // Cards played this turn
-            attackTurnsRemaining: 0,  // 0 = no attack, >0 = turns remaining for current player
-            pendingAttackForNext: 0,    // Turns to pass to next player when their turn starts
-            
+            lastPlayedCardId: null, // Instance ID of the most recently played card (for animation)
+            lastDrawnCardId: null, // Instance ID of the most recently drawn card (for animation)
+            attackTurnsRemaining: 0, // 0 = no attack, >0 = turns remaining for current player
+            pendingAttackForNext: 0, // Turns to pass to next player when their turn starts
+
             // Nope window state
             nopeWindowActive: false,
             nopeWindowCard: null, // The card being noped
             nopeWindowExpires: null, // Timestamp when nope window closes
-            
+
             // Modal/dialog state
             activeModal: null, // Which modal is open (peek, defuse, etc.)
             modalData: {}, // Data for the active modal
-            
+
             // Game events
             actionLog: [], // History of game actions
             lastAction: null, // Most recent action
-            
+
             // Game metadata
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
@@ -80,7 +82,7 @@
     /**
      * Subscribe to state changes
      * Callback receives (newState, changes) when state updates
-     * 
+     *
      * @param {Function} callback - Function called on state changes
      * @returns {Function} Unsubscribe function
      */
@@ -107,7 +109,7 @@
      * @private
      */
     function notifyObservers(changes) {
-        observers.forEach(callback => {
+        observers.forEach((callback) => {
             try {
                 callback(gameState, changes);
             } catch (error) {
@@ -122,7 +124,7 @@
      * Get the live game state object (NOT a copy).
      * For read-only access, this is safe and efficient.
      * For modifications, use mutate() to ensure observers are notified.
-     * 
+     *
      * @returns {Object} Live game state object
      */
     function getState() {
@@ -133,7 +135,7 @@
      * Mutate game state atomically.
      * Calls fn(state) with the live state object, then notifies observers.
      * Use this for read-modify-write patterns instead of getState()+setState().
-     * 
+     *
      * @param {Function} fn - Mutator function receiving live state
      * @returns {boolean} Whether mutation was successful
      */
@@ -146,7 +148,7 @@
         try {
             fn(gameState);
             gameState.updatedAt = new Date().toISOString();
-            notifyObservers({ _mutate: true });
+            notifyObservers({_mutate: true});
             return true;
         } catch (error) {
             console.error('[Module 3] mutate error:', error);
@@ -181,7 +183,7 @@
     /**
      * Update game state with new values
      * Validates changes and notifies observers
-     * 
+     *
      * @param {Object} updates - Object with properties to update
      * @returns {boolean} Whether update was successful
      */
@@ -260,7 +262,7 @@
 
             // Notify observers
             const changes = {};
-            changes[path] = { old: oldValue, new: value };
+            changes[path] = {old: oldValue, new: value};
             notifyObservers(changes);
 
             return true;
@@ -281,7 +283,7 @@
         window.debug('[Module 3] Game state reset');
 
         // Notify observers of reset
-        notifyObservers({ _reset: true });
+        notifyObservers({_reset: true});
     }
 
     /**
@@ -304,9 +306,9 @@
         gameState.updatedAt = new Date().toISOString();
 
         notifyObservers({
-            actionLog: { 
+            actionLog: {
                 old: gameState.actionLog.length - 1,
-                new: gameState.actionLog.length 
+                new: gameState.actionLog.length
             }
         });
     }

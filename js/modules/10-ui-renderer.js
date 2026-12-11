@@ -306,6 +306,12 @@
         if (state.discardPile.length > 0) {
             const topCard = state.discardPile[state.discardPile.length - 1];
             const cardEl = renderCard(topCard, {disabled: true});
+
+            // Trigger slide-to-discard animation on the most recently played card
+            if (state.lastPlayedCardId && topCard.instanceId === state.lastPlayedCardId) {
+                cardEl.classList.add('card--slide-to-discard');
+            }
+
             dom.discardPile.appendChild(cardEl);
         } else {
             const empty = document.createElement('span');
@@ -336,6 +342,7 @@
 
             if (!player.isAlive) {
                 panel.classList.add('opponent-panel--dead');
+                panel.classList.add('opponent-panel--eliminated');
             }
 
             // Player name
@@ -425,6 +432,11 @@
                     : 0;
             cardEl.style.transform = 'rotate(' + rotation + 'deg)';
 
+            // Trigger slide-to-hand animation on the most recently drawn card
+            if (state.lastDrawnCardId && card.instanceId === state.lastDrawnCardId) {
+                cardEl.classList.add('card--slide-to-hand');
+            }
+
             dom.playerHand.appendChild(cardEl);
         });
 
@@ -489,6 +501,13 @@
             const canDraw =
                 isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
             dom.drawBtn.disabled = !canDraw;
+
+            // Pulse animation when it's the human player's turn and drawing is available
+            if (canDraw) {
+                dom.drawBtn.classList.add('draw-btn--pulse');
+            } else {
+                dom.drawBtn.classList.remove('draw-btn--pulse');
+            }
         }
 
         // End turn button: enabled during draw or play phase

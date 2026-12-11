@@ -165,6 +165,7 @@
         // Add to discard pile
         window.GameState.mutate(function (state) {
             state.discardPile.push(card);
+            state.lastPlayedCardId = card.instanceId;
         });
 
         // Resolve card effect
@@ -267,6 +268,13 @@
             return;
         }
 
+        // Track the drawn card for the slide-to-hand animation
+        if (result.card && result.card.instanceId) {
+            window.GameState.mutate(function (state) {
+                state.lastDrawnCardId = result.card.instanceId;
+            });
+        }
+
         const state = window.GameState.getState();
 
         // If defuse modal is open (drew EK, has defuse) — wait for defuse placement
@@ -282,10 +290,12 @@
             return;
         }
 
-        // Normal draw — end turn
-        if (window.GameFlow && typeof window.GameFlow.handleTurnEnd === 'function') {
-            window.GameFlow.handleTurnEnd();
-        }
+        // Normal draw — defer turn end so the draw animation is visible
+        requestAnimationFrame(function () {
+            if (window.GameFlow && typeof window.GameFlow.handleTurnEnd === 'function') {
+                window.GameFlow.handleTurnEnd();
+            }
+        });
     }
 
     // ========== END TURN BUTTON ==========
