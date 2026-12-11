@@ -42,6 +42,7 @@
             // Game header
             deckCount: document.getElementById('deck-count'),
             currentPlayerName: document.getElementById('current-player-name'),
+            attackTurnCounter: document.getElementById('attack-turn-counter'),
             discardPile: document.getElementById('discard-pile'),
 
             // Game board
@@ -231,6 +232,7 @@
         renderLog(state);
         updateActionButtons(state);
         updateCurrentPlayerName(state);
+        renderAttackTurnCounter(state);
     }
 
     /**
@@ -241,6 +243,44 @@
         if (dom.currentPlayerName) {
             const player = state.players[state.currentPlayerIndex];
             dom.currentPlayerName.textContent = player ? player.name + "'s Turn" : 'Waiting...';
+        }
+    }
+
+    /**
+     * Render the attack turn counter indicator.
+     * Shows "⚔️ N turns remaining" when attackTurnsRemaining > 0,
+     * color-coded: red for 3+, yellow for 2, green for 1.
+     * Hidden when attackTurnsRemaining is 0.
+     * @private
+     */
+    function renderAttackTurnCounter(state) {
+        if (!dom.attackTurnCounter) return;
+
+        const turns = state.attackTurnsRemaining;
+
+        if (turns > 0) {
+            dom.attackTurnCounter.textContent =
+                '⚔️ ' + turns + ' turn' + (turns > 1 ? 's' : '') + ' remaining';
+            dom.attackTurnCounter.classList.remove('hidden');
+            dom.attackTurnCounter.classList.remove(
+                'attack-turn-counter--red',
+                'attack-turn-counter--yellow',
+                'attack-turn-counter--green'
+            );
+            if (turns >= 3) {
+                dom.attackTurnCounter.classList.add('attack-turn-counter--red');
+            } else if (turns === 2) {
+                dom.attackTurnCounter.classList.add('attack-turn-counter--yellow');
+            } else {
+                dom.attackTurnCounter.classList.add('attack-turn-counter--green');
+            }
+        } else {
+            dom.attackTurnCounter.classList.add('hidden');
+            dom.attackTurnCounter.classList.remove(
+                'attack-turn-counter--red',
+                'attack-turn-counter--yellow',
+                'attack-turn-counter--green'
+            );
         }
     }
 

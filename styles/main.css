@@ -50,7 +50,8 @@
     --spacing-2xl: 3rem;
 
     /* ===== Typography ===== */
-    --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --font-family:
+        -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.875rem;
     --font-size-base: 1rem;
@@ -276,7 +277,9 @@ input::placeholder {
     background: var(--color-primary);
     cursor: pointer;
     box-shadow: var(--shadow-md);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    transition:
+        background-color var(--transition-fast),
+        transform var(--transition-fast);
     border: 2px solid var(--color-bg-darker);
 }
 
@@ -297,7 +300,9 @@ input::placeholder {
     cursor: pointer;
     box-shadow: var(--shadow-md);
     border: 2px solid var(--color-bg-darker);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    transition:
+        background-color var(--transition-fast),
+        transform var(--transition-fast);
 }
 
 .slider::-moz-range-thumb:hover {
@@ -765,6 +770,31 @@ input::placeholder {
     font-weight: var(--font-weight-bold);
     color: var(--color-primary);
     animation: pulse 2s infinite;
+}
+
+.attack-turn-counter {
+    display: block;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    margin-top: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: 4px;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.attack-turn-counter--red {
+    color: var(--color-danger);
+    background-color: rgba(255, 68, 68, 0.15);
+}
+
+.attack-turn-counter--yellow {
+    color: var(--color-warning);
+    background-color: rgba(255, 170, 0, 0.15);
+}
+
+.attack-turn-counter--green {
+    color: var(--color-success);
+    background-color: rgba(68, 170, 68, 0.15);
 }
 
 .game-board {
@@ -1280,8 +1310,13 @@ input::placeholder {
 }
 
 @keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
 }
 
 .pass-screen-title {
@@ -1375,10 +1410,21 @@ input::placeholder {
 
 /* ========== EXPLOSION ANIMATION ========== */
 @keyframes explode {
-    0% { transform: scale(1); opacity: 1; }
-    30% { transform: scale(1.3) rotate(10deg); }
-    60% { transform: scale(1.5) rotate(-10deg); opacity: 0.7; }
-    100% { transform: scale(0) rotate(180deg); opacity: 0; }
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    30% {
+        transform: scale(1.3) rotate(10deg);
+    }
+    60% {
+        transform: scale(1.5) rotate(-10deg);
+        opacity: 0.7;
+    }
+    100% {
+        transform: scale(0) rotate(180deg);
+        opacity: 0;
+    }
 }
 
 .explosion-animation {
@@ -1386,9 +1432,23 @@ input::placeholder {
 }
 
 @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-    20%, 40%, 60%, 80% { transform: translateX(5px); }
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-5px);
+    }
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(5px);
+    }
 }
 
 .shake-animation {
@@ -1401,15 +1461,27 @@ input::placeholder {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
 /* ========== CARD PLAY ANIMATION ========== */
 @keyframes cardPlay {
-    0% { transform: translateY(0) scale(1); opacity: 1; }
-    50% { transform: translateY(-20px) scale(1.1); }
-    100% { transform: translateY(-100px) scale(0.5); opacity: 0; }
+    0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: translateY(-20px) scale(1.1);
+    }
+    100% {
+        transform: translateY(-100px) scale(0.5);
+        opacity: 0;
+    }
 }
 
 .card--playing {
@@ -1418,8 +1490,13 @@ input::placeholder {
 
 /* ========== TURN INDICATOR ========== */
 @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.6; }
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
 }
 
 .current-player {
