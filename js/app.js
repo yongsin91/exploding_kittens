@@ -19,7 +19,8 @@
         MAX_PLAYERS: 5,
         DEFAULT_PLAYER_COUNT: 2,
         DEFAULT_GAME_MODE: 'ai',
-        DEFAULT_AI_DIFFICULTY: 'medium'
+        DEFAULT_AI_DIFFICULTY: 'medium',
+        STORAGE_KEY: 'explodingKittens_settings'
     };
 
     // ========== SETUP STATE ==========
@@ -45,6 +46,7 @@
         playerNamesContainer: document.getElementById('player-names-container'),
         aiDifficultySelect: document.getElementById('ai-difficulty'),
         startBtn: document.getElementById('start-btn'),
+        resetDefaultsBtn: document.getElementById('reset-defaults-btn'),
 
         // Mode Toggle Buttons
         modeToggles: document.querySelectorAll('[data-mode]'),
@@ -129,6 +131,114 @@
         return isAI ? `AI-${index}` : `Player ${index + 1}`;
     }
 
+    // ========== SETTINGS PERSISTENCE ==========
+
+    /**
+     * Save current setup state to localStorage.
+     * Called on form submit so the last-used configuration persists.
+     */
+    function saveSettings() {
+        try {
+            const settings = {
+                playerCount: setupState.playerCount,
+                gameMode: setupState.gameMode,
+                aiDifficulty: setupState.aiDifficulty,
+                playerNames: setupState.playerNames
+            };
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(settings));
+            log('Settings saved to localStorage');
+        } catch (error) {
+            log(`Failed to save settings: ${error.message}`, 'warn');
+        }
+    }
+
+    /**
+     * Restore setup state from localStorage.
+     * Updates both setupState and DOM elements to match saved values.
+     * @returns {boolean} True if settings were restored, false otherwise
+     */
+    function restoreSettings() {
+        try {
+            const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (!raw) return false;
+
+            const saved = JSON.parse(raw);
+
+            // Validate player count
+            const playerCount = parseInt(saved.playerCount, 10);
+            if (
+                isNaN(playerCount) ||
+                playerCount < CONFIG.MIN_PLAYERS ||
+                playerCount > CONFIG.MAX_PLAYERS
+            ) {
+                return false;
+            }
+
+            // Validate game mode
+            const validModes = ['ai', 'hotseat'];
+            const gameMode = validModes.includes(saved.gameMode)
+                ? saved.gameMode
+                : CONFIG.DEFAULT_GAME_MODE;
+
+            // Validate AI difficulty
+            const validDifficulties = ['easy', 'medium', 'hard'];
+            const aiDifficulty = validDifficulties.includes(saved.aiDifficulty)
+                ? saved.aiDifficulty
+                : CONFIG.DEFAULT_AI_DIFFICULTY;
+
+            // Validate player names
+            const playerNames = Array.isArray(saved.playerNames) ? saved.playerNames : [];
+
+            // Apply to state
+            updateSetupState({playerCount, gameMode, aiDifficulty, playerNames});
+
+            // Sync DOM elements
+            DOM.playerCountSlider.value = String(playerCount);
+            DOM.playerCountDisplay.textContent = String(playerCount);
+            DOM.aiDifficultySelect.value = aiDifficulty;
+
+            // Refresh dependent UI
+            updateModeToggleUI();
+            updateDifficultyVisibility();
+
+            log('Settings restored from localStorage');
+            return true;
+        } catch (error) {
+            log(`Failed to restore settings: ${error.message}`, 'warn');
+            return false;
+        }
+    }
+
+    /**
+     * Clear saved settings from localStorage and reset to defaults.
+     * Bound to the "Reset to Defaults" button on the setup screen.
+     */
+    function handleResetDefaults() {
+        try {
+            localStorage.removeItem(CONFIG.STORAGE_KEY);
+        } catch (error) {
+            log(`Failed to clear settings: ${error.message}`, 'warn');
+        }
+
+        updateSetupState({
+            playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
+            gameMode: CONFIG.DEFAULT_GAME_MODE,
+            aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+            playerNames: []
+        });
+
+        // Reset form elements
+        DOM.playerCountSlider.value = String(CONFIG.DEFAULT_PLAYER_COUNT);
+        DOM.playerCountDisplay.textContent = String(CONFIG.DEFAULT_PLAYER_COUNT);
+        DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
+
+        // Update UI
+        updateModeToggleUI();
+        updateDifficultyVisibility();
+
+        log('Settings reset to defaults');
+    }
+
     // ========== SETUP SCREEN HANDLERS ==========
 
     /**
@@ -183,6 +293,9 @@
 
         log(`Setup valid - Starting game with config:`, 'info');
         log(JSON.stringify(setupState), 'info');
+
+        // Persist settings so they survive page reloads
+        saveSettings();
 
         // Initialize game
         startGame();
@@ -390,22 +503,25 @@
      * Reset setup screen to initial state
      */
     function resetToSetupScreen() {
-        updateSetupState({
-            playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
-            gameMode: CONFIG.DEFAULT_GAME_MODE,
-            aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
-            playerNames: []
-        });
+        // Restore saved settings if available, otherwise use defaults
+        const restored = restoreSettings();
+        if (!restored) {
+            updateSetupState({
+                playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
+                gameMode: CONFIG.DEFAULT_GAME_MODE,
+                aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+                playerNames: []
+            });
 
-        // Reset form elements
-        DOM.playerCountSlider.value = CONFIG.DEFAULT_PLAYER_COUNT;
-        DOM.playerCountDisplay.textContent = CONFIG.DEFAULT_PLAYER_COUNT;
-        DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
+            // Reset form elements
+            DOM.playerCountSlider.value = String(CONFIG.DEFAULT_PLAYER_COUNT);
+            DOM.playerCountDisplay.textContent = String(CONFIG.DEFAULT_PLAYER_COUNT);
+            DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
 
-        // Update UI
-        updatePlayerNameInputs();
-        updateModeToggleUI();
-        updateDifficultyVisibility();
+            // Update UI
+            updateModeToggleUI();
+            updateDifficultyVisibility();
+        }
 
         // Show setup screen
         showScreen('setup-screen');
@@ -434,6 +550,11 @@
         // Form submission
         DOM.setupForm.addEventListener('submit', handleFormSubmit);
 
+        // Reset to defaults button
+        if (DOM.resetDefaultsBtn) {
+            DOM.resetDefaultsBtn.addEventListener('click', handleResetDefaults);
+        }
+
         // Play again button
         DOM.playAgainBtn.addEventListener('click', resetToSetupScreen);
 
@@ -456,11 +577,13 @@
             // Setup event listeners
             setupEventListeners();
 
-            // Initialize player name inputs
-            updatePlayerNameInputs();
-
-            // Initialize difficulty visibility
-            updateDifficultyVisibility();
+            // Restore saved settings (updates DOM if found)
+            const restored = restoreSettings();
+            if (!restored) {
+                // No saved settings — initialize with defaults
+                updatePlayerNameInputs();
+                updateDifficultyVisibility();
+            }
 
             // Initialize game event handlers
             if (window.Events && typeof window.Events.init === 'function') {
