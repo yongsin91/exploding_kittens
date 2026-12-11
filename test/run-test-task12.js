@@ -299,7 +299,7 @@ test('Edge: Empty Hand Draw', function () {
     global.window.TurnEngine.startTurn(0);
     // Drawing should still work
     const result = global.window.TurnEngine.drawCard(0);
-    assert(result.success !== false, 'Draw with empty hand should not fail');
+    assert(result.success === true, 'Draw with empty hand should not fail');
 });
 
 // === Edge Case: Nope chain 1 (cancelled) ===

@@ -14,7 +14,7 @@ require('../js/modules/02-deck.js');
 require('../js/modules/05-turn-engine.js');
 require('../js/modules/06-card-effects.js');
 
-(function() {
+(function () {
     'use strict';
 
     console.log('\n' + '='.repeat(60));
@@ -26,13 +26,13 @@ require('../js/modules/06-card-effects.js');
     const player2 = window.Player.createPlayer(1, 'Bob', true);
     const player3 = window.Player.createPlayer(2, 'Charlie', false);
 
-    window.GameState.setState({ players: [player1, player2, player3] });
+    window.GameState.setState({players: [player1, player2, player3]});
 
     // Add cards to players for testing
     const testCards = [
-        { instanceId: 'attack-1', type: 'attack', emoji: '⚔️', name: 'Attack', cornerIcon: null },
-        { instanceId: 'skip-1', type: 'skip', emoji: '⏭️', name: 'Skip', cornerIcon: null },
-        { instanceId: 'tacocat-1', type: 'tacocat', emoji: '🌮', name: 'Tacocat', cornerIcon: 'taco' }
+        {instanceId: 'attack-1', type: 'attack', emoji: '⚔️', name: 'Attack', cornerIcon: null},
+        {instanceId: 'skip-1', type: 'skip', emoji: '⏭️', name: 'Skip', cornerIcon: null},
+        {instanceId: 'tacocat-1', type: 'tacocat', emoji: '🌮', name: 'Tacocat', cornerIcon: 'taco'}
     ];
 
     window.Player.addCardToHand(0, testCards[0]); // Alice has Attack
@@ -41,7 +41,7 @@ require('../js/modules/06-card-effects.js');
 
     // Create deck
     const deck = window.createDeck(3);
-    window.GameState.setState({ drawPile: deck, discardPile: [] });
+    window.GameState.setState({drawPile: deck, discardPile: []});
 
     // ========== MODULE 5: TURN ENGINE TESTS ==========
 
@@ -115,11 +115,11 @@ require('../js/modules/06-card-effects.js');
     // Test 5.8: drawCard()
     window.TurnEngine.setTurnPhase('draw');
     const initialHandSize = window.Player.getHandSize(0);
-    const drawnCard = window.TurnEngine.drawCard(0);
+    const drawResult = window.TurnEngine.drawCard(0);
     const newHandSize = window.Player.getHandSize(0);
 
-    if (drawnCard && newHandSize > initialHandSize) {
-        console.log(`✅ drawCard() draws card (${drawnCard.emoji} ${drawnCard.name})`);
+    if (drawResult.success && drawResult.card && newHandSize > initialHandSize) {
+        console.log(`✅ drawCard() draws card (${drawResult.card.emoji} ${drawResult.card.name})`);
     } else {
         console.error('❌ drawCard() failed');
     }
@@ -137,8 +137,8 @@ require('../js/modules/06-card-effects.js');
 
     // Test 5.10: openNopeWindow() and closeNopeWindow()
     window.TurnEngine.setTurnPhase('play');
-    const testCard = { type: 'attack', emoji: '⚔️', name: 'Attack' };
-    
+    const testCard = {type: 'attack', emoji: '⚔️', name: 'Attack'};
+
     const nopeOpenResult = window.TurnEngine.openNopeWindow(testCard);
     if (nopeOpenResult && window.TurnEngine.isNopeWindowActive()) {
         console.log('✅ openNopeWindow() activates nope window');
@@ -231,7 +231,7 @@ require('../js/modules/06-card-effects.js');
     // Test 6.9: canBeNoped()
     const canNope1 = window.CardEffects.canBeNoped('attack');
     const canNope2 = window.CardEffects.canBeNoped('tacocat');
-    
+
     if (canNope1 && !canNope2) {
         console.log('✅ canBeNoped() correctly identifies nopeable cards');
     } else {
@@ -241,7 +241,7 @@ require('../js/modules/06-card-effects.js');
     // Test 6.10: getEffectDescription()
     const desc1 = window.CardEffects.getEffectDescription('attack');
     const desc2 = window.CardEffects.getEffectDescription('skip');
-    
+
     if (desc1 && desc1.includes('turn') && desc2 && desc2.includes('End')) {
         console.log('✅ getEffectDescription() provides descriptions');
         console.log(`   - Attack: ${desc1.substring(0, 40)}...`);
@@ -268,5 +268,4 @@ require('../js/modules/06-card-effects.js');
     console.log('   - All card types handled');
     console.log('   - Nope resolution support built in');
     console.log('   - UI integration points established\n');
-
 })();

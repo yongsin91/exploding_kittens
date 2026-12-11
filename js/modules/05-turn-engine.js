@@ -177,12 +177,13 @@
      * Handles Exploding Kitten draw and defuse placement
      *
      * @param {number} playerId - Player ID
-     * @returns {Object|null} Drawn card or null if failed
+     * @returns {Object} Result object with shape:
+     *   { success: boolean, card: Object|null, error: string|null }
      */
     function drawCard(playerId) {
         if (!Number.isInteger(playerId)) {
             console.error('[Module 5] drawCard: playerId must be integer');
-            return null;
+            return {success: false, card: null, error: 'drawCard: playerId must be integer'};
         }
 
         try {
@@ -190,11 +191,14 @@
 
             if (!player) {
                 console.error(`[Module 5] drawCard: Player ${playerId} not found`);
-                return null;
+                return {
+                    success: false,
+                    card: null,
+                    error: `drawCard: Player ${playerId} not found`
+                };
             }
 
             let drawnCard = null;
-            const isExplodingKitten = false;
 
             // Draw top card via mutate
             window.GameState.mutate(function (state) {
@@ -207,7 +211,7 @@
 
             if (!drawnCard) {
                 console.error('[Module 5] drawCard: Draw pile is empty');
-                return null;
+                return {success: false, card: null, error: 'drawCard: Draw pile is empty'};
             }
 
             // Log action — hide card details for non-EK draws (private information)
@@ -271,10 +275,10 @@
                 window.Player.addCardToHand(playerId, drawnCard);
             }
 
-            return {success: true, card: drawnCard};
+            return {success: true, card: drawnCard, error: null};
         } catch (error) {
             console.error('[Module 5] drawCard error:', error);
-            return {success: false, error: error.message, card: null};
+            return {success: false, card: null, error: error.message};
         }
     }
 
