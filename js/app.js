@@ -1,16 +1,16 @@
 /**
  * Exploding Kittens - Main Application Controller
- * 
+ *
  * Manages:
  * - Setup screen interaction and validation
  * - Screen navigation and state management
  * - Form input handling
  * - Game initialization flow
- * 
+ *
  * @namespace GameApp
  */
 
-(function() {
+(function () {
     'use strict';
 
     // ========== CONFIGURATION ==========
@@ -19,7 +19,8 @@
         MAX_PLAYERS: 5,
         DEFAULT_PLAYER_COUNT: 2,
         DEFAULT_GAME_MODE: 'ai',
-        DEFAULT_AI_DIFFICULTY: 'medium'
+        DEFAULT_AI_DIFFICULTY: 'medium',
+        STORAGE_KEY: 'explodingKittens_settings'
     };
 
     // ========== SETUP STATE ==========
@@ -45,6 +46,7 @@
         playerNamesContainer: document.getElementById('player-names-container'),
         aiDifficultySelect: document.getElementById('ai-difficulty'),
         startBtn: document.getElementById('start-btn'),
+        resetDefaultsBtn: document.getElementById('reset-defaults-btn'),
 
         // Mode Toggle Buttons
         modeToggles: document.querySelectorAll('[data-mode]'),
@@ -69,7 +71,11 @@
     function log(message, level = 'info') {
         const prefix = '[GameApp]';
         // Always log errors and warnings; gate info/debug behind DEBUG flag
-        if (level === 'error' || level === 'warn' || (window.GAME_CONFIG && window.GAME_CONFIG.DEBUG)) {
+        if (
+            level === 'error' ||
+            level === 'warn' ||
+            (window.GAME_CONFIG && window.GAME_CONFIG.DEBUG)
+        ) {
             console[level](`${prefix} ${message}`);
         }
     }
@@ -81,8 +87,13 @@
     function validateSetup() {
         const errors = [];
 
-        if (setupState.playerCount < CONFIG.MIN_PLAYERS || setupState.playerCount > CONFIG.MAX_PLAYERS) {
-            errors.push(`Player count must be between ${CONFIG.MIN_PLAYERS} and ${CONFIG.MAX_PLAYERS}`);
+        if (
+            setupState.playerCount < CONFIG.MIN_PLAYERS ||
+            setupState.playerCount > CONFIG.MAX_PLAYERS
+        ) {
+            errors.push(
+                `Player count must be between ${CONFIG.MIN_PLAYERS} and ${CONFIG.MAX_PLAYERS}`
+            );
         }
 
         if (!setupState.gameMode) {
@@ -120,6 +131,114 @@
         return isAI ? `AI-${index}` : `Player ${index + 1}`;
     }
 
+    // ========== SETTINGS PERSISTENCE ==========
+
+    /**
+     * Save current setup state to localStorage.
+     * Called on form submit so the last-used configuration persists.
+     */
+    function saveSettings() {
+        try {
+            const settings = {
+                playerCount: setupState.playerCount,
+                gameMode: setupState.gameMode,
+                aiDifficulty: setupState.aiDifficulty,
+                playerNames: setupState.playerNames
+            };
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(settings));
+            log('Settings saved to localStorage');
+        } catch (error) {
+            log(`Failed to save settings: ${error.message}`, 'warn');
+        }
+    }
+
+    /**
+     * Restore setup state from localStorage.
+     * Updates both setupState and DOM elements to match saved values.
+     * @returns {boolean} True if settings were restored, false otherwise
+     */
+    function restoreSettings() {
+        try {
+            const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (!raw) return false;
+
+            const saved = JSON.parse(raw);
+
+            // Validate player count
+            const playerCount = parseInt(saved.playerCount, 10);
+            if (
+                isNaN(playerCount) ||
+                playerCount < CONFIG.MIN_PLAYERS ||
+                playerCount > CONFIG.MAX_PLAYERS
+            ) {
+                return false;
+            }
+
+            // Validate game mode
+            const validModes = ['ai', 'hotseat'];
+            const gameMode = validModes.includes(saved.gameMode)
+                ? saved.gameMode
+                : CONFIG.DEFAULT_GAME_MODE;
+
+            // Validate AI difficulty
+            const validDifficulties = ['easy', 'medium', 'hard'];
+            const aiDifficulty = validDifficulties.includes(saved.aiDifficulty)
+                ? saved.aiDifficulty
+                : CONFIG.DEFAULT_AI_DIFFICULTY;
+
+            // Validate player names
+            const playerNames = Array.isArray(saved.playerNames) ? saved.playerNames : [];
+
+            // Apply to state
+            updateSetupState({playerCount, gameMode, aiDifficulty, playerNames});
+
+            // Sync DOM elements
+            DOM.playerCountSlider.value = String(playerCount);
+            DOM.playerCountDisplay.textContent = String(playerCount);
+            DOM.aiDifficultySelect.value = aiDifficulty;
+
+            // Refresh dependent UI
+            updateModeToggleUI();
+            updateDifficultyVisibility();
+
+            log('Settings restored from localStorage');
+            return true;
+        } catch (error) {
+            log(`Failed to restore settings: ${error.message}`, 'warn');
+            return false;
+        }
+    }
+
+    /**
+     * Clear saved settings from localStorage and reset to defaults.
+     * Bound to the "Reset to Defaults" button on the setup screen.
+     */
+    function handleResetDefaults() {
+        try {
+            localStorage.removeItem(CONFIG.STORAGE_KEY);
+        } catch (error) {
+            log(`Failed to clear settings: ${error.message}`, 'warn');
+        }
+
+        updateSetupState({
+            playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
+            gameMode: CONFIG.DEFAULT_GAME_MODE,
+            aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+            playerNames: []
+        });
+
+        // Reset form elements
+        DOM.playerCountSlider.value = String(CONFIG.DEFAULT_PLAYER_COUNT);
+        DOM.playerCountDisplay.textContent = String(CONFIG.DEFAULT_PLAYER_COUNT);
+        DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
+
+        // Update UI
+        updateModeToggleUI();
+        updateDifficultyVisibility();
+
+        log('Settings reset to defaults');
+    }
+
     // ========== SETUP SCREEN HANDLERS ==========
 
     /**
@@ -128,7 +247,7 @@
      */
     function handlePlayerCountChange(event) {
         const newCount = parseInt(event.target.value, 10);
-        updateSetupState({ playerCount: newCount });
+        updateSetupState({playerCount: newCount});
         DOM.playerCountDisplay.textContent = newCount;
         updatePlayerNameInputs();
         log(`Player count changed to ${newCount}`);
@@ -140,7 +259,7 @@
      */
     function handleModeToggle(event) {
         const mode = event.currentTarget.dataset.mode;
-        updateSetupState({ gameMode: mode });
+        updateSetupState({gameMode: mode});
         updateModeToggleUI();
         updateDifficultyVisibility();
         log(`Game mode changed to ${mode}`);
@@ -151,7 +270,7 @@
      * @param {Event} event - Change event from select
      */
     function handleDifficultyChange(event) {
-        updateSetupState({ aiDifficulty: event.target.value });
+        updateSetupState({aiDifficulty: event.target.value});
         log(`AI difficulty changed to ${event.target.value}`);
     }
 
@@ -168,12 +287,15 @@
         // Validate setup
         const validation = validateSetup();
         if (!validation.valid) {
-            validation.errors.forEach(error => log(error, 'warn'));
+            validation.errors.forEach((error) => log(error, 'warn'));
             return;
         }
 
         log(`Setup valid - Starting game with config:`, 'info');
         log(JSON.stringify(setupState), 'info');
+
+        // Persist settings so they survive page reloads
+        saveSettings();
 
         // Initialize game
         startGame();
@@ -251,7 +373,7 @@
      * Updates visual state and aria-pressed attributes
      */
     function updateModeToggleUI() {
-        DOM.modeToggles.forEach(button => {
+        DOM.modeToggles.forEach((button) => {
             const isActive = button.dataset.mode === setupState.gameMode;
             button.classList.toggle('toggle-btn--active', isActive);
             button.setAttribute('aria-pressed', isActive);
@@ -270,9 +392,7 @@
 
         const label = DOM.difficultyGroup.querySelector('.form-label');
         if (label) {
-            label.style.color = isAIMode
-                ? 'var(--color-text-light)'
-                : 'var(--color-text-muted)';
+            label.style.color = isAIMode ? 'var(--color-text-light)' : 'var(--color-text-muted)';
         }
     }
 
@@ -284,7 +404,7 @@
      */
     function showScreen(screenId) {
         const screens = document.querySelectorAll('.screen');
-        screens.forEach(screen => {
+        screens.forEach((screen) => {
             screen.classList.remove('screen--active');
         });
 
@@ -307,12 +427,16 @@
      */
     function closeModal(modalId) {
         // Clear combo selection when closing combo modal
-        if (modalId === 'combo-modal' && window.Events && typeof window.Events.clearComboSelection === 'function') {
+        if (
+            modalId === 'combo-modal' &&
+            window.Events &&
+            typeof window.Events.clearComboSelection === 'function'
+        ) {
             window.Events.clearComboSelection();
         }
         // Update state — UIRenderer.renderModals() will handle DOM changes
         if (window.GameState) {
-            window.GameState.setState({ activeModal: null, modalData: {} });
+            window.GameState.setState({activeModal: null, modalData: {}});
         }
     }
 
@@ -321,7 +445,7 @@
      */
     function setupModalListeners() {
         // Modal close buttons
-        DOM.modalCloseButtons.forEach(button => {
+        DOM.modalCloseButtons.forEach((button) => {
             button.addEventListener('click', (e) => {
                 const modalId = e.currentTarget.dataset.modalClose;
                 if (modalId) {
@@ -331,7 +455,7 @@
         });
 
         // Modal overlay clicks (close on backdrop click)
-        DOM.modalOverlays.forEach(overlay => {
+        DOM.modalOverlays.forEach((overlay) => {
             overlay.addEventListener('click', (e) => {
                 if (e.target === overlay) {
                     const modal = overlay.closest('.modal');
@@ -379,22 +503,25 @@
      * Reset setup screen to initial state
      */
     function resetToSetupScreen() {
-        updateSetupState({
-            playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
-            gameMode: CONFIG.DEFAULT_GAME_MODE,
-            aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
-            playerNames: []
-        });
+        // Restore saved settings if available, otherwise use defaults
+        const restored = restoreSettings();
+        if (!restored) {
+            updateSetupState({
+                playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
+                gameMode: CONFIG.DEFAULT_GAME_MODE,
+                aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+                playerNames: []
+            });
 
-        // Reset form elements
-        DOM.playerCountSlider.value = CONFIG.DEFAULT_PLAYER_COUNT;
-        DOM.playerCountDisplay.textContent = CONFIG.DEFAULT_PLAYER_COUNT;
-        DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
+            // Reset form elements
+            DOM.playerCountSlider.value = String(CONFIG.DEFAULT_PLAYER_COUNT);
+            DOM.playerCountDisplay.textContent = String(CONFIG.DEFAULT_PLAYER_COUNT);
+            DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
 
-        // Update UI
-        updatePlayerNameInputs();
-        updateModeToggleUI();
-        updateDifficultyVisibility();
+            // Update UI
+            updateModeToggleUI();
+            updateDifficultyVisibility();
+        }
 
         // Show setup screen
         showScreen('setup-screen');
@@ -413,7 +540,7 @@
         DOM.playerCountSlider.addEventListener('input', handlePlayerCountChange);
 
         // Mode toggle buttons
-        DOM.modeToggles.forEach(button => {
+        DOM.modeToggles.forEach((button) => {
             button.addEventListener('click', handleModeToggle);
         });
 
@@ -422,6 +549,11 @@
 
         // Form submission
         DOM.setupForm.addEventListener('submit', handleFormSubmit);
+
+        // Reset to defaults button
+        if (DOM.resetDefaultsBtn) {
+            DOM.resetDefaultsBtn.addEventListener('click', handleResetDefaults);
+        }
 
         // Play again button
         DOM.playAgainBtn.addEventListener('click', resetToSetupScreen);
@@ -445,11 +577,13 @@
             // Setup event listeners
             setupEventListeners();
 
-            // Initialize player name inputs
-            updatePlayerNameInputs();
-
-            // Initialize difficulty visibility
-            updateDifficultyVisibility();
+            // Restore saved settings (updates DOM if found)
+            const restored = restoreSettings();
+            if (!restored) {
+                // No saved settings — initialize with defaults
+                updatePlayerNameInputs();
+                updateDifficultyVisibility();
+            }
 
             // Initialize game event handlers
             if (window.Events && typeof window.Events.init === 'function') {
