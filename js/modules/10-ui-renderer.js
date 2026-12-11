@@ -44,6 +44,7 @@
             currentPlayerName: document.getElementById('current-player-name'),
             attackTurnCounter: document.getElementById('attack-turn-counter'),
             discardPile: document.getElementById('discard-pile'),
+            discardLabel: document.getElementById('discard-label'),
 
             // Game board
             opponentsArea: document.getElementById('opponents-area'),
@@ -300,6 +301,11 @@
      */
     function renderDiscardPile(state) {
         if (!dom.discardPile) return;
+
+        // Update discard label with count badge
+        if (dom.discardLabel) {
+            dom.discardLabel.textContent = 'Discard (' + state.discardPile.length + ')';
+        }
 
         dom.discardPile.innerHTML = '';
 
