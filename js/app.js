@@ -1,16 +1,16 @@
 /**
  * Exploding Kittens - Main Application Controller
- * 
+ *
  * Manages:
  * - Setup screen interaction and validation
  * - Screen navigation and state management
  * - Form input handling
  * - Game initialization flow
- * 
+ *
  * @namespace GameApp
  */
 
-(function() {
+(function () {
     'use strict';
 
     // ========== CONFIGURATION ==========
@@ -69,7 +69,11 @@
     function log(message, level = 'info') {
         const prefix = '[GameApp]';
         // Always log errors and warnings; gate info/debug behind DEBUG flag
-        if (level === 'error' || level === 'warn' || (window.GAME_CONFIG && window.GAME_CONFIG.DEBUG)) {
+        if (
+            level === 'error' ||
+            level === 'warn' ||
+            (window.GAME_CONFIG && window.GAME_CONFIG.DEBUG)
+        ) {
             console[level](`${prefix} ${message}`);
         }
     }
@@ -81,8 +85,13 @@
     function validateSetup() {
         const errors = [];
 
-        if (setupState.playerCount < CONFIG.MIN_PLAYERS || setupState.playerCount > CONFIG.MAX_PLAYERS) {
-            errors.push(`Player count must be between ${CONFIG.MIN_PLAYERS} and ${CONFIG.MAX_PLAYERS}`);
+        if (
+            setupState.playerCount < CONFIG.MIN_PLAYERS ||
+            setupState.playerCount > CONFIG.MAX_PLAYERS
+        ) {
+            errors.push(
+                `Player count must be between ${CONFIG.MIN_PLAYERS} and ${CONFIG.MAX_PLAYERS}`
+            );
         }
 
         if (!setupState.gameMode) {
@@ -128,7 +137,7 @@
      */
     function handlePlayerCountChange(event) {
         const newCount = parseInt(event.target.value, 10);
-        updateSetupState({ playerCount: newCount });
+        updateSetupState({playerCount: newCount});
         DOM.playerCountDisplay.textContent = newCount;
         updatePlayerNameInputs();
         log(`Player count changed to ${newCount}`);
@@ -140,7 +149,7 @@
      */
     function handleModeToggle(event) {
         const mode = event.currentTarget.dataset.mode;
-        updateSetupState({ gameMode: mode });
+        updateSetupState({gameMode: mode});
         updateModeToggleUI();
         updateDifficultyVisibility();
         log(`Game mode changed to ${mode}`);
@@ -151,7 +160,7 @@
      * @param {Event} event - Change event from select
      */
     function handleDifficultyChange(event) {
-        updateSetupState({ aiDifficulty: event.target.value });
+        updateSetupState({aiDifficulty: event.target.value});
         log(`AI difficulty changed to ${event.target.value}`);
     }
 
@@ -168,7 +177,7 @@
         // Validate setup
         const validation = validateSetup();
         if (!validation.valid) {
-            validation.errors.forEach(error => log(error, 'warn'));
+            validation.errors.forEach((error) => log(error, 'warn'));
             return;
         }
 
@@ -251,7 +260,7 @@
      * Updates visual state and aria-pressed attributes
      */
     function updateModeToggleUI() {
-        DOM.modeToggles.forEach(button => {
+        DOM.modeToggles.forEach((button) => {
             const isActive = button.dataset.mode === setupState.gameMode;
             button.classList.toggle('toggle-btn--active', isActive);
             button.setAttribute('aria-pressed', isActive);
@@ -270,9 +279,7 @@
 
         const label = DOM.difficultyGroup.querySelector('.form-label');
         if (label) {
-            label.style.color = isAIMode
-                ? 'var(--color-text-light)'
-                : 'var(--color-text-muted)';
+            label.style.color = isAIMode ? 'var(--color-text-light)' : 'var(--color-text-muted)';
         }
     }
 
@@ -284,7 +291,7 @@
      */
     function showScreen(screenId) {
         const screens = document.querySelectorAll('.screen');
-        screens.forEach(screen => {
+        screens.forEach((screen) => {
             screen.classList.remove('screen--active');
         });
 
@@ -307,12 +314,16 @@
      */
     function closeModal(modalId) {
         // Clear combo selection when closing combo modal
-        if (modalId === 'combo-modal' && window.Events && typeof window.Events.clearComboSelection === 'function') {
+        if (
+            modalId === 'combo-modal' &&
+            window.Events &&
+            typeof window.Events.clearComboSelection === 'function'
+        ) {
             window.Events.clearComboSelection();
         }
         // Update state — UIRenderer.renderModals() will handle DOM changes
         if (window.GameState) {
-            window.GameState.setState({ activeModal: null, modalData: {} });
+            window.GameState.setState({activeModal: null, modalData: {}});
         }
     }
 
@@ -321,7 +332,7 @@
      */
     function setupModalListeners() {
         // Modal close buttons
-        DOM.modalCloseButtons.forEach(button => {
+        DOM.modalCloseButtons.forEach((button) => {
             button.addEventListener('click', (e) => {
                 const modalId = e.currentTarget.dataset.modalClose;
                 if (modalId) {
@@ -331,7 +342,7 @@
         });
 
         // Modal overlay clicks (close on backdrop click)
-        DOM.modalOverlays.forEach(overlay => {
+        DOM.modalOverlays.forEach((overlay) => {
             overlay.addEventListener('click', (e) => {
                 if (e.target === overlay) {
                     const modal = overlay.closest('.modal');
@@ -413,7 +424,7 @@
         DOM.playerCountSlider.addEventListener('input', handlePlayerCountChange);
 
         // Mode toggle buttons
-        DOM.modeToggles.forEach(button => {
+        DOM.modeToggles.forEach((button) => {
             button.addEventListener('click', handleModeToggle);
         });
 
