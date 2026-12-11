@@ -438,7 +438,7 @@
     }
 
     /**
-     * Render action log (last 20 entries).
+     * Render action log (last 50 entries).
      * @private
      */
     function renderLog(state) {
@@ -447,7 +447,7 @@
         dom.actionLog.innerHTML = '';
 
         const log = state.actionLog || [];
-        const recentEntries = log.slice(-20);
+        const recentEntries = log.slice(-50);
 
         recentEntries.forEach(function (entry) {
             const logEl = document.createElement('div');
