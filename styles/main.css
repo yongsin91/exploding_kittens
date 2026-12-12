@@ -545,6 +545,16 @@ input::placeholder {
     font-size: var(--font-size-sm);
 }
 
+.nope-countdown {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-card-nope);
+    text-align: center;
+    margin-bottom: var(--spacing-md);
+    min-height: 1.5em;
+    font-variant-numeric: tabular-nums;
+}
+
 .modal-actions {
     display: flex;
     gap: var(--spacing-md);

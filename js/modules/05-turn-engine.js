@@ -361,7 +361,7 @@
         return window.GameState.setState({
             nopeWindowActive: true,
             nopeWindowCard: card,
-            nopeWindowExpires: null // No expiration — stays open until user responds
+            nopeWindowExpires: Date.now() + window.GAME_CONFIG.NOPE_WINDOW_DURATION_MS
         });
     }
 
@@ -388,7 +388,8 @@
             return false;
         }
 
-        // No expiration check — nope modal stays open until user responds
+        // Expiry timeout is managed by the Nope module (08-nope.js) via
+        // windowExpiryTimeout — it calls closeNopeWindow() when expired.
         return true;
     }
 

@@ -54,7 +54,19 @@
      */
     let autoCloseTimeout = null;
 
-    // windowExpiryTimeout removed — nope modal stays open until user responds
+    /**
+     * Timeout ID for the hard window expiry (auto-close with "Let It Happen").
+     * When this fires, the nope window auto-closes and the action proceeds.
+     * Only started in AI mode (when alive AI players exist).
+     * @private
+     */
+    let windowExpiryTimeout = null;
+
+    /**
+     * Interval ID for the visual countdown timer in the nope modal.
+     * @private
+     */
+    let countdownInterval = null;
 
     // ========== NOPE WINDOW MANAGEMENT ==========
 
@@ -132,8 +144,18 @@
 
             scheduleAINopeChecks();
 
-            // No hard timeout — the nope modal stays open until the human
-            // clicks 'Nope!' or 'Let It Happen', or until no one is eligible
+            // Start hard window expiry timeout in AI mode.
+            // After NOPE_WINDOW_DURATION_MS, auto-closes with "Let It Happen"
+            // (action proceeds). In hot-seat mode, the HotSeat module manages
+            // the nope window lifecycle via pass-screen flow.
+            const alivePlayersExpiry = window.Player.getAlivePlayers();
+            const hasAliveAIExpiry = alivePlayersExpiry.some(function (p) {
+                return p.isAI;
+            });
+            if (hasAliveAIExpiry) {
+                startNopeWindowExpiry();
+            }
+
             return true;
         } catch (error) {
             console.error('[Module 8] openNopeWindow error:', error);
@@ -255,6 +277,11 @@
             // No timeout reset — nope modal stays open for counter-noping
             scheduleAINopeChecks();
 
+            // Reset window expiry timeout to give time for counter-noping
+            if (windowExpiryTimeout) {
+                startNopeWindowExpiry();
+            }
+
             return true;
         } catch (error) {
             console.error('[Module 8] playNope error:', error);
@@ -281,7 +308,7 @@
                 autoCloseTimeout = null;
             }
 
-            // autoCloseTimeout is cleared below — no windowExpiryTimeout to clear
+            clearNopeWindowExpiry();
 
             const noped = isActionNoped();
             const action = pendingAction;
@@ -606,6 +633,63 @@
             closeNopeWindow();
         }
         // If human players are eligible, wait for their input via UI
+    }
+
+    // ========== WINDOW EXPIRY TIMEOUT ==========
+
+    /**
+     * Start the nope window expiry timeout.
+     * After NOPE_WINDOW_DURATION_MS, auto-closes with "Let It Happen" (action proceeds).
+     * Also starts a visual countdown timer that updates modalData.nopeCountdown.
+     * @private
+     */
+    function startNopeWindowExpiry() {
+        clearNopeWindowExpiry();
+
+        const duration = window.GAME_CONFIG.NOPE_WINDOW_DURATION_MS;
+        const startTime = Date.now();
+
+        // Hard timeout — auto-close with "Let It Happen"
+        windowExpiryTimeout = setTimeout(function () {
+            if (pendingAction) {
+                window.debug('[Module 8] Nope window expired — auto-closing with Let It Happen');
+                closeNopeWindow();
+            }
+        }, duration);
+
+        // Visual countdown — update modalData.nopeCountdown periodically
+        function updateCountdown() {
+            if (!pendingAction) {
+                clearNopeWindowExpiry();
+                return;
+            }
+            const elapsed = Date.now() - startTime;
+            const remaining = Math.max(0, Math.ceil((duration - elapsed) / 1000));
+            window.GameState.mutate(function (state) {
+                if (state.modalData) {
+                    state.modalData.nopeCountdown = remaining;
+                }
+            });
+        }
+
+        // Set initial countdown value immediately, then update periodically
+        updateCountdown();
+        countdownInterval = setInterval(updateCountdown, 500);
+    }
+
+    /**
+     * Clear the nope window expiry timeout and countdown interval.
+     * @private
+     */
+    function clearNopeWindowExpiry() {
+        if (windowExpiryTimeout) {
+            clearTimeout(windowExpiryTimeout);
+            windowExpiryTimeout = null;
+        }
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
     }
 
     // ========== HOT-SEAT / UI INTEGRATION ==========

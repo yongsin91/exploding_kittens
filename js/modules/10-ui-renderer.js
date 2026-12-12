@@ -941,6 +941,19 @@
                 ? 'Action: ' + pendingAction.description
                 : 'Another player played a card. Do you want to cancel it?';
         }
+
+        // Update visual countdown timer
+        const countdownEl = document.getElementById('nope-countdown');
+        if (countdownEl) {
+            const countdown = data.nopeCountdown;
+            if (countdown !== null && countdown !== undefined) {
+                countdownEl.textContent = countdown + 's';
+                countdownEl.style.display = 'block';
+            } else {
+                countdownEl.textContent = '';
+                countdownEl.style.display = 'none';
+            }
+        }
     }
 
     /**
