@@ -194,13 +194,12 @@ test.describe('Player Stats Display (Issue #21)', () => {
         await waitForHumanTurn(page);
 
         // The opponent panel should contain a stats summary element
-        // After game start, each player has drawn 5 cards (4 + 1 defuse)
+        // After game start, cardsDrawn is 0 — initial deal is not a "draw"
+        // (Issue #5: cardsDrawn only counts actual deck draws via drawCard)
         const statsEl = page.locator('.opponent-panel .opponent-stats');
         await expect(statsEl).toHaveCount(1, {timeout: 5000});
         const statsText = await statsEl.textContent();
-        // Cards drawn should be 5 (4 dealt + 1 defuse)
-        expect(statsText).toContain('5');
-        // Cards played should be 0 at game start
+        // Cards drawn should be 0 at game start (initial deal does not count)
         expect(statsText).toContain('0');
     });
 });

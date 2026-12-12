@@ -207,6 +207,10 @@
                     return;
                 }
                 drawnCard = drawPile.pop();
+
+                // Record draw stat — only actual deck draws count,
+                // not card transfers (favor, combo steals, five-different picks)
+                state.players[playerId].stats.cardsDrawn++;
             });
 
             if (!drawnCard) {

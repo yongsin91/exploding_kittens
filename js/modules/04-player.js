@@ -106,7 +106,6 @@
                     return;
                 }
                 player.hand.push(card);
-                player.stats.cardsDrawn++;
             });
         } catch (error) {
             console.error('[Module 4] addCardToHand error:', error);
