@@ -1,6 +1,6 @@
 /**
  * Module 6: Card Effect Resolver
- * 
+ *
  * Resolves individual card effects:
  * - Attack: pass multiple turns
  * - Skip: end turn without drawing (can counter Attack)
@@ -10,13 +10,13 @@
  * - Defuse: place Exploding Kitten back in deck
  * - Exploding Kitten: only via draw (handled by Turn Engine)
  * - Cat Cards: no individual effect (handled by Combo Resolver)
- * 
+ *
  * @module CardEffects
  * @requires Modules 1, 3, 4, 5 (Constants, GameState, Player, TurnEngine)
  * @exports {Object} window.CardEffects with effect resolution methods
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 6: Card Effect Resolver] Loading...');
@@ -31,7 +31,7 @@
     /**
      * Resolve a card's effect
      * Routes to specific effect handler based on card type
-     * 
+     *
      * @param {string} cardType - Type of card being played
      * @param {number} playerId - Player playing the card
      * @param {number} targetId - Target player (if applicable)
@@ -69,7 +69,7 @@
                 return handleDefuse(playerId);
             case 'nope':
                 return handleNope(playerId);
-            
+
             // Cat cards have no individual effect
             case 'tacocat':
             case 'cattermelon':
@@ -81,7 +81,7 @@
                     effectType: 'cat_card',
                     description: `${cardDef.name} played (check for combos)`
                 };
-            
+
             // Exploding Kitten is drawn only
             case 'exploding_kitten':
                 return {
@@ -107,7 +107,7 @@
         try {
             const player = window.Player.getPlayerById(playerId);
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             // Calculate turns to pass to next player
@@ -137,7 +137,7 @@
             };
         } catch (error) {
             console.error('[Module 6] handleAttack error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
@@ -150,11 +150,11 @@
         try {
             const player = window.Player.getPlayerById(playerId);
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             const wasUnderAttack = window.TurnEngine.isUnderAttack();
-            
+
             if (wasUnderAttack) {
                 // Skip ends one attack turn, remaining turns are still owed
                 // handleTurnEnd() will decrement attackTurnsRemaining and same player goes again if > 1
@@ -191,7 +191,7 @@
             }
         } catch (error) {
             console.error('[Module 6] handleSkip error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
@@ -205,11 +205,11 @@
             const target = targetId !== null ? window.Player.getPlayerById(targetId) : null;
 
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             if (targetId !== null && !target) {
-                return { success: false, error: 'Target player not found' };
+                return {success: false, error: 'Target player not found'};
             }
 
             window.GameState.logAction({
@@ -230,7 +230,7 @@
             };
         } catch (error) {
             console.error('[Module 6] handleFavor error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
@@ -242,11 +242,11 @@
         try {
             const player = window.Player.getPlayerById(playerId);
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             const state = window.GameState.getState();
-            
+
             // Shuffle would be done by Module 2's shuffle function
             // For now, we just mark it in the log
             window.GameState.logAction({
@@ -265,32 +265,32 @@
             };
         } catch (error) {
             console.error('[Module 6] handleShuffle error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
     /**
      * See the Future effect: Peek top 3 cards of the draw pile.
-     * 
+     *
      * IMPORTANT: The draw pile uses pop() to draw cards, meaning the LAST element
-     * in the array (drawPile[drawPile.length - 1]) is the TOP of the deck 
+     * in the array (drawPile[drawPile.length - 1]) is the TOP of the deck
      * (the next card to be drawn).
-     * 
+     *
      * To get the top 3 cards in draw order (top first):
      * - slice(-3) returns [3rd-from-top, 2nd-from-top, top]
      * - .reverse() returns [top, 2nd-from-top, 3rd-from-top]
-     * 
+     *
      * So peekedCards[0] = next card to be drawn (top of deck)
      *    peekedCards[1] = second card to be drawn
      *    peekedCards[2] = third card to be drawn
-     * 
+     *
      * @private
      */
     function handleSeeTheFuture(playerId) {
         try {
             const player = window.Player.getPlayerById(playerId);
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             const state = window.GameState.getState();
@@ -300,20 +300,17 @@
             // .reverse() = [top, 2nd, 3rd] — correct draw order for display
             const topCards = state.drawPile.slice(-peekCount).reverse();
 
-            window.GameState.setState({
-                activeModal: 'peek-modal',
-                modalData: {
-                    playerId,
-                    peekedCards: topCards
-                }
-            });
+            // Do NOT open the peek modal here — the action may be noped.
+            // The peek modal is opened in the nope resolver callback
+            // (12-events.js) only after nope resolution succeeds.
+            // peekedCards is returned in the effect result for the resolver to use.
 
             window.GameState.logAction({
                 type: 'CARD_PLAYED',
                 cardType: 'see_the_future',
                 playerId,
                 playerName: player.name,
-                description: `${player.name} played See the Future and peeked at the top ${peekCount} cards!`
+                description: `${player.name} played See the Future!`
             });
 
             return {
@@ -326,7 +323,7 @@
             };
         } catch (error) {
             console.error('[Module 6] handleSeeTheFuture error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
@@ -339,14 +336,14 @@
         try {
             const player = window.Player.getPlayerById(playerId);
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             const state = window.GameState.getState();
             const ekCard = state.modalData.ekCard;
 
             if (!ekCard || ekCard.type !== 'exploding_kitten') {
-                return { success: false, error: 'No Exploding Kitten to defuse' };
+                return {success: false, error: 'No Exploding Kitten to defuse'};
             }
 
             window.GameState.logAction({
@@ -366,7 +363,7 @@
             };
         } catch (error) {
             console.error('[Module 6] handleDefuse error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
@@ -379,7 +376,7 @@
         try {
             const player = window.Player.getPlayerById(playerId);
             if (!player) {
-                return { success: false, error: 'Player not found' };
+                return {success: false, error: 'Player not found'};
             }
 
             window.GameState.logAction({
@@ -398,7 +395,7 @@
             };
         } catch (error) {
             console.error('[Module 6] handleNope error:', error);
-            return { success: false, error: error.message };
+            return {success: false, error: error.message};
         }
     }
 
@@ -410,9 +407,7 @@
      * @returns {boolean} True if Nope can be played
      */
     function canBeNoped(cardType) {
-        const nopeableCards = [
-            'attack', 'skip', 'favor', 'shuffle', 'see_the_future', 'nope'
-        ];
+        const nopeableCards = ['attack', 'skip', 'favor', 'shuffle', 'see_the_future', 'nope'];
         return nopeableCards.includes(cardType);
     }
 
@@ -423,25 +418,25 @@
      */
     function getEffectDescription(cardType) {
         const cardDef = window.CARD_TYPES[cardType];
-        
+
         if (!cardDef) {
             return 'Unknown card';
         }
 
         const descriptions = {
-            'attack': 'Pass your turn to the next player. They take 2 turns.',
-            'skip': 'End your turn without drawing a card.',
-            'favor': 'Force any player to give you 1 card. They choose which card to give.',
-            'shuffle': 'Shuffle the deck.',
-            'see_the_future': 'Peek at the top 3 cards of the deck.',
-            'defuse': 'When you draw an Exploding Kitten, you can play this to put it back.',
-            'nope': 'Cancel an action (Attack, Skip, Favor, Shuffle, or See the Future).',
-            'exploding_kitten': 'If you draw this and have no Defuse, you\'re out!',
-            'tacocat': 'No effect. Used for Combos.',
-            'cattermelon': 'No effect. Used for Combos.',
-            'hairy_potato_cat': 'No effect. Used for Combos.',
-            'beard_cat': 'No effect. Used for Combos.',
-            'rainbow_cat': 'No effect. Used for Combos.'
+            attack: 'Pass your turn to the next player. They take 2 turns.',
+            skip: 'End your turn without drawing a card.',
+            favor: 'Force any player to give you 1 card. They choose which card to give.',
+            shuffle: 'Shuffle the deck.',
+            see_the_future: 'Peek at the top 3 cards of the deck.',
+            defuse: 'When you draw an Exploding Kitten, you can play this to put it back.',
+            nope: 'Cancel an action (Attack, Skip, Favor, Shuffle, or See the Future).',
+            exploding_kitten: "If you draw this and have no Defuse, you're out!",
+            tacocat: 'No effect. Used for Combos.',
+            cattermelon: 'No effect. Used for Combos.',
+            hairy_potato_cat: 'No effect. Used for Combos.',
+            beard_cat: 'No effect. Used for Combos.',
+            rainbow_cat: 'No effect. Used for Combos.'
         };
 
         return descriptions[cardType] || 'No description available';
