@@ -886,6 +886,78 @@ input::placeholder {
     margin: var(--spacing-md) 0;
 }
 
+/* ========== PLAYER STATS (GAME OVER) ========== */
+.stats-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-md);
+    max-width: 800px;
+    width: 100%;
+}
+
+.stats-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--card-border-radius);
+    background-color: var(--color-bg-medium);
+    min-width: 180px;
+}
+
+.stats-card--winner {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+}
+
+.stats-card__header {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-lighter);
+    text-align: center;
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.stats-card__name {
+    display: block;
+}
+
+.stats-card__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.stats-card__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: var(--spacing-xs);
+    border-radius: 4px;
+    background-color: var(--color-bg-dark);
+}
+
+.stats-card__icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.stats-card__value {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-primary);
+}
+
+.stats-card__label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
 /* ========== HELPER CLASSES ========== */
 .text-center {
     text-align: center;
@@ -1341,12 +1413,20 @@ input::placeholder {
     border-radius: var(--card-border-radius);
     background-color: var(--color-bg-medium);
     min-width: 120px;
-    transition: opacity var(--transition-normal);
+    transition:
+        opacity 0.6s ease-out,
+        transform 0.6s ease-out,
+        border-color 0.6s ease-out;
 }
 
 .opponent-panel--dead {
     opacity: 0.5;
+    transform: scale(0.95);
     border-color: var(--color-danger);
+}
+
+.opponent-panel--eliminated {
+    animation: playerFadeOut 0.6s ease-out forwards;
 }
 
 .opponent-name {
@@ -1380,6 +1460,12 @@ input::placeholder {
 
 .opponent-status--dead {
     color: var(--color-danger);
+}
+
+.opponent-stats {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-subtle);
+    line-height: 1.4;
 }
 
 /* ========== HAND EMPTY MESSAGE ========== */
@@ -1561,6 +1647,66 @@ input::placeholder {
     padding: var(--spacing-md);
     max-height: 400px;
     overflow-y: auto;
+}
+
+/* ========== CARD ANIMATIONS (Issue #23) ========== */
+@keyframes cardToDiscard {
+    0% {
+        transform: translateY(80px) scale(0.8);
+        opacity: 0;
+    }
+    60% {
+        transform: translateY(-8px) scale(1.08);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-discard {
+    animation: cardToDiscard 0.4s ease-out forwards;
+}
+
+@keyframes cardToHand {
+    0% {
+        transform: translateY(-180px) scale(0.6);
+        opacity: 0;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-hand {
+    animation: cardToHand 0.4s ease-out;
+}
+
+@keyframes playerFadeOut {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
+}
+
+@keyframes drawBtnPulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(0, 212, 255, 0);
+    }
+}
+
+.draw-btn--pulse {
+    animation: drawBtnPulse 2s ease-in-out infinite;
 }
 
 /* ========== TARGET LIST ========== */

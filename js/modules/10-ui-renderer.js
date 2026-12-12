@@ -28,6 +28,14 @@
 
     let dom = {};
 
+    // ========== ANIMATION TRACKING ==========
+    // Track state between renders to detect new cards and preserve animated elements
+    let lastDiscardTopInstanceId = null;
+    let lastHandKey = '';
+    let lastHandPlayerIndex = -1;
+    let lastHandInstanceIds = new Set();
+    let lastOpponentSignature = '';
+
     /**
      * Cache DOM element references for performance.
      * @private
@@ -57,6 +65,7 @@
 
             // Game over
             winnerText: document.getElementById('winner-text'),
+            statsContainer: document.getElementById('stats-container'),
 
             // Modals
             peekModal: document.getElementById('peek-modal'),
@@ -297,6 +306,8 @@
 
     /**
      * Render discard pile (top card).
+     * Skips re-render when the top card hasn't changed, preserving any running
+     * CSS animation on the existing element.
      * @private
      */
     function renderDiscardPile(state) {
@@ -307,10 +318,18 @@
             dom.discardLabel.textContent = 'Discard (' + state.discardPile.length + ')';
         }
 
+        const topCard =
+            state.discardPile.length > 0 ? state.discardPile[state.discardPile.length - 1] : null;
+
+        // Skip card re-render if the top card hasn't changed
+        if (topCard && topCard.instanceId === lastDiscardTopInstanceId) {
+            return;
+        }
+
+        // Top card changed (or pile emptied) — full re-render
         dom.discardPile.innerHTML = '';
 
-        if (state.discardPile.length > 0) {
-            const topCard = state.discardPile[state.discardPile.length - 1];
+        if (topCard) {
             const cardEl = renderCard(topCard, {disabled: true});
 
             // Trigger slide-to-discard animation on the most recently played card
@@ -318,8 +337,12 @@
                 cardEl.classList.add('card--slide-to-discard');
             }
 
+            // Animate the card sliding into the discard pile
+            cardEl.classList.add('card--slide-to-discard');
+            lastDiscardTopInstanceId = topCard.instanceId;
             dom.discardPile.appendChild(cardEl);
         } else {
+            lastDiscardTopInstanceId = null;
             const empty = document.createElement('span');
             empty.className = 'discard-empty';
             empty.textContent = 'Empty';
@@ -328,89 +351,215 @@
     }
 
     /**
+     * Populate an opponent panel's inner content (name, card count, status).
+     * @private
+     * @param {HTMLElement} panel - The panel element to populate
+     * @param {Object} player - Player object
+     */
+    function populateOpponentPanel(panel, player) {
+        panel.innerHTML = '';
+
+        // Player name
+        const nameEl = document.createElement('div');
+        nameEl.className = 'opponent-name';
+        nameEl.textContent = player.name + (player.isAI ? ' 🤖' : '');
+        if (!player.isAlive) {
+            nameEl.textContent += ' 💀';
+        }
+        panel.appendChild(nameEl);
+
+        // Card count (face-down cards)
+        const cardCountEl = document.createElement('div');
+        cardCountEl.className = 'opponent-card-count';
+        cardCountEl.textContent = player.hand.length + ' cards';
+
+        // Mini card backs
+        const cardsVisual = document.createElement('div');
+        cardsVisual.className = 'opponent-cards-visual';
+        const maxVisible = Math.min(player.hand.length, 5);
+        for (let i = 0; i < maxVisible; i++) {
+            const back = document.createElement('span');
+            back.className = 'card-back-mini';
+            back.textContent = '🂠';
+            cardsVisual.appendChild(back);
+        }
+        cardCountEl.appendChild(cardsVisual);
+        panel.appendChild(cardCountEl);
+
+        // Status indicator
+        if (!player.isAlive) {
+            const status = document.createElement('div');
+            status.className = 'opponent-status opponent-status--dead';
+            status.textContent = 'Exploded';
+            panel.appendChild(status);
+        }
+
+        // Brief stats summary
+        const stats = player.stats || {};
+        const statsEl = document.createElement('div');
+        statsEl.className = 'opponent-stats';
+        statsEl.textContent =
+            '🎴 ' +
+            (stats.cardsPlayed || 0) +
+            '  🃏 ' +
+            (stats.cardsDrawn || 0) +
+            '  🚫 ' +
+            (stats.nopesPlayed || 0);
+        panel.appendChild(statsEl);
+    }
+
+    /**
      * Render opponent panels.
+     * Updates existing panels in-place when the opponent set hasn't changed,
+     * preserving DOM elements so CSS transitions (e.g. fade-out on elimination)
+     * can play. Falls back to full rebuild when the opponent set changes.
      * @private
      */
     function renderOpponents(state) {
         if (!dom.opponentsArea) return;
 
-        dom.opponentsArea.innerHTML = '';
-
         const currentPlayerId = state.currentPlayerIndex;
 
+        // Build list of opponent players (exclude current player)
+        const opponentPlayers = [];
         state.players.forEach(function (player, index) {
-            // Skip current player — they're shown in the hand area
-            if (index === currentPlayerId) return;
-
-            const panel = document.createElement('div');
-            panel.className = 'opponent-panel';
-            panel.dataset.playerId = player.id;
-
-            if (!player.isAlive) {
-                panel.classList.add('opponent-panel--dead');
-                panel.classList.add('opponent-panel--eliminated');
+            if (index !== currentPlayerId) {
+                opponentPlayers.push(player);
             }
-
-            // Player name
-            const nameEl = document.createElement('div');
-            nameEl.className = 'opponent-name';
-            nameEl.textContent = player.name + (player.isAI ? ' 🤖' : '');
-            if (!player.isAlive) {
-                nameEl.textContent += ' 💀';
-            }
-            panel.appendChild(nameEl);
-
-            // Card count (face-down cards)
-            const cardCountEl = document.createElement('div');
-            cardCountEl.className = 'opponent-card-count';
-            cardCountEl.textContent = player.hand.length + ' cards';
-
-            // Mini card backs
-            const cardsVisual = document.createElement('div');
-            cardsVisual.className = 'opponent-cards-visual';
-            const maxVisible = Math.min(player.hand.length, 5);
-            for (let i = 0; i < maxVisible; i++) {
-                const back = document.createElement('span');
-                back.className = 'card-back-mini';
-                back.textContent = '🂠';
-                cardsVisual.appendChild(back);
-            }
-            cardCountEl.appendChild(cardsVisual);
-            panel.appendChild(cardCountEl);
-
-            // Status indicator
-            if (!player.isAlive) {
-                const status = document.createElement('div');
-                status.className = 'opponent-status opponent-status--dead';
-                status.textContent = 'Exploded';
-                panel.appendChild(status);
-            }
-
-            dom.opponentsArea.appendChild(panel);
         });
+
+        // Build a signature to detect changes
+        const signature = opponentPlayers
+            .map(function (p) {
+                return p.id + ':' + p.isAlive + ':' + p.hand.length + ':' + p.name;
+            })
+            .join('|');
+
+        // Skip re-render entirely if nothing changed
+        if (signature === lastOpponentSignature) {
+            return;
+        }
+
+        // Get existing panels keyed by player ID
+        const existingPanels = {};
+        Array.from(dom.opponentsArea.querySelectorAll('.opponent-panel')).forEach(function (panel) {
+            existingPanels[panel.dataset.playerId] = panel;
+        });
+
+        // Check if the set of opponent IDs matches existing panels
+        const currentIds = opponentPlayers.map(function (p) {
+            return String(p.id);
+        });
+        const existingIds = Object.keys(existingPanels);
+        const sameSet =
+            currentIds.length === existingIds.length &&
+            currentIds.every(function (id) {
+                return existingIds.indexOf(id) !== -1;
+            });
+
+        if (sameSet) {
+            // Update in-place — preserve elements for CSS transitions
+            opponentPlayers.forEach(function (player) {
+                const panel = existingPanels[String(player.id)];
+
+                // Update dead/alive classes
+                if (!player.isAlive) {
+                    if (!panel.classList.contains('opponent-panel--dead')) {
+                        panel.classList.add('opponent-panel--dead');
+                        panel.classList.add('opponent-panel--eliminated');
+                    }
+                } else {
+                    panel.classList.remove('opponent-panel--dead');
+                    panel.classList.remove('opponent-panel--eliminated');
+                }
+
+                populateOpponentPanel(panel, player);
+                // Re-append to maintain correct order
+                dom.opponentsArea.appendChild(panel);
+            });
+        } else {
+            // Full rebuild — opponent set changed
+            dom.opponentsArea.innerHTML = '';
+            opponentPlayers.forEach(function (player) {
+                const panel = document.createElement('div');
+                panel.className = 'opponent-panel';
+                panel.dataset.playerId = player.id;
+
+                if (!player.isAlive) {
+                    panel.classList.add('opponent-panel--dead');
+                    panel.classList.add('opponent-panel--eliminated');
+                }
+
+                populateOpponentPanel(panel, player);
+                dom.opponentsArea.appendChild(panel);
+            });
+        }
+
+        lastOpponentSignature = signature;
     }
 
     /**
      * Render current player's hand.
+     * Skips re-render when the hand content hasn't changed, preserving any
+     * running CSS animation on existing card elements. New cards (drawn)
+     * receive the `card--slide-to-hand` animation class.
      * @private
      */
     function renderPlayerHand(state) {
         if (!dom.playerHand) return;
 
-        dom.playerHand.innerHTML = '';
-
         const player = state.players[state.currentPlayerIndex];
-        if (!player || !player.isAlive) return;
+        if (!player || !player.isAlive) {
+            if (dom.playerHand.children.length > 0) {
+                dom.playerHand.innerHTML = '';
+            }
+            lastHandKey = '';
+            lastHandPlayerIndex = -1;
+            lastHandInstanceIds = new Set();
+            return;
+        }
 
         // If current player is AI, don't render their cards face-up
         // Show a waiting message instead
         if (player.isAI) {
+            const existing = dom.playerHand.querySelector('.hand-empty');
+            if (existing && existing.textContent.indexOf('thinking') !== -1) {
+                return; // Already showing AI thinking message
+            }
+            dom.playerHand.innerHTML = '';
             const waitMsg = document.createElement('p');
             waitMsg.className = 'hand-empty';
             waitMsg.textContent = '🤖 ' + player.name + ' is thinking...';
             dom.playerHand.appendChild(waitMsg);
+            lastHandKey = 'ai:' + state.currentPlayerIndex;
+            lastHandPlayerIndex = state.currentPlayerIndex;
+            lastHandInstanceIds = new Set();
             return;
         }
+
+        // Build hand signature for change detection
+        const handIds = player.hand.map(function (c) {
+            return c.instanceId;
+        });
+        const handKey = state.currentPlayerIndex + ':' + handIds.join(',');
+
+        // Skip re-render if hand content hasn't changed
+        if (handKey === lastHandKey) {
+            return;
+        }
+
+        // Determine which cards are newly drawn (same player, new instanceId)
+        const newCardIds = new Set();
+        if (state.currentPlayerIndex === lastHandPlayerIndex) {
+            handIds.forEach(function (id) {
+                if (!lastHandInstanceIds.has(id)) {
+                    newCardIds.add(id);
+                }
+            });
+        }
+
+        // Full re-render
+        dom.playerHand.innerHTML = '';
 
         const turnPhase = state.turnPhase;
         const nopeActive = state.nopeWindowActive;
@@ -443,6 +592,11 @@
                 cardEl.classList.add('card--slide-to-hand');
             }
 
+            // Animate newly drawn card sliding from deck to hand
+            if (newCardIds.has(card.instanceId)) {
+                cardEl.classList.add('card--slide-to-hand');
+            }
+
             dom.playerHand.appendChild(cardEl);
         });
 
@@ -453,6 +607,10 @@
             emptyMsg.textContent = 'No cards in hand — draw to end your turn';
             dom.playerHand.appendChild(emptyMsg);
         }
+
+        lastHandKey = handKey;
+        lastHandPlayerIndex = state.currentPlayerIndex;
+        lastHandInstanceIds = new Set(handIds);
     }
 
     /**
@@ -876,6 +1034,77 @@
                 dom.winnerText.textContent = 'Game Over!';
             }
         }
+
+        // Render per-player stats
+        renderStats(state);
+    }
+
+    /**
+     * Render per-player stats table on the game-over screen.
+     * @private
+     */
+    function renderStats(state) {
+        if (!dom.statsContainer) return;
+        dom.statsContainer.innerHTML = '';
+
+        const players = state.players || [];
+
+        players.forEach(function (player) {
+            const card = document.createElement('div');
+            card.className = 'stats-card';
+            card.dataset.playerId = player.id;
+            if (player.isAlive) {
+                card.classList.add('stats-card--winner');
+            }
+
+            // Header
+            const header = document.createElement('div');
+            header.className = 'stats-card__header';
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'stats-card__name';
+            nameSpan.textContent =
+                player.name + (player.isAI ? ' 🤖' : '') + (player.isAlive ? ' 🏆' : ' 💀');
+            header.appendChild(nameSpan);
+            card.appendChild(header);
+
+            // Stats grid
+            const grid = document.createElement('div');
+            grid.className = 'stats-card__grid';
+
+            const stats = player.stats || {};
+            const statItems = [
+                {label: 'Cards Played', value: stats.cardsPlayed || 0, icon: '🎴'},
+                {label: 'Cards Drawn', value: stats.cardsDrawn || 0, icon: '🃏'},
+                {label: 'Combos Used', value: stats.combosUsed || 0, icon: '⚡'},
+                {label: 'Nopes Played', value: stats.nopesPlayed || 0, icon: '🚫'},
+                {label: 'Eliminated', value: stats.timesEliminated || 0, icon: '💥'}
+            ];
+
+            statItems.forEach(function (item) {
+                const statEl = document.createElement('div');
+                statEl.className = 'stats-card__item';
+
+                const iconEl = document.createElement('span');
+                iconEl.className = 'stats-card__icon';
+                iconEl.textContent = item.icon;
+                statEl.appendChild(iconEl);
+
+                const valueEl = document.createElement('span');
+                valueEl.className = 'stats-card__value';
+                valueEl.textContent = String(item.value);
+                statEl.appendChild(valueEl);
+
+                const labelEl = document.createElement('span');
+                labelEl.className = 'stats-card__label';
+                labelEl.textContent = item.label;
+                statEl.appendChild(labelEl);
+
+                grid.appendChild(statEl);
+            });
+
+            card.appendChild(grid);
+            dom.statsContainer.appendChild(card);
+        });
     }
 
     // ========== PUBLIC API ==========
