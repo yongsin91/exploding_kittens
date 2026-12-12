@@ -613,29 +613,50 @@
         // Remove combo cards from hand and add to discard
         window.Combo.removeComboCards(player.id, cardsToRemove);
 
-        // For three of a kind, need target then naming
+        // For three of a kind, open nope window then target selection + naming
         if (comboInfo.comboType === 'three_of_a_kind') {
-            window.GameState.setState({
-                activeModal: 'favor-target-modal',
-                modalData: {
-                    playerId: player.id,
-                    comboInfo: comboInfo,
-                    comboStage: 'three-kind-target'
-                }
+            const resolver = () => {
+                // After nope resolves, open target selection modal
+                window.GameState.setState({
+                    activeModal: 'favor-target-modal',
+                    modalData: {
+                        playerId: player.id,
+                        comboInfo: comboInfo,
+                        comboStage: 'three-kind-target'
+                    }
+                });
+            };
+            window.Nope.openNopeWindow({
+                type: 'combo',
+                cardType: 'three_of_a_kind',
+                comboInfo: comboInfo,
+                playerId: player.id,
+                description: player.name + ' plays Three of a Kind combo',
+                resolver: resolver
             });
             return;
         }
 
-        // For two of a kind, need target
+        // For two of a kind, open nope window then target selection
         if (comboInfo.comboType === 'two_of_a_kind') {
-            // Open favor-style target modal
-            window.GameState.setState({
-                activeModal: 'favor-target-modal',
-                modalData: {
-                    playerId: player.id,
-                    comboInfo: comboInfo,
-                    comboStage: 'two-of-a-kind-target'
-                }
+            const resolver = () => {
+                // After nope resolves, open target selection modal
+                window.GameState.setState({
+                    activeModal: 'favor-target-modal',
+                    modalData: {
+                        playerId: player.id,
+                        comboInfo: comboInfo,
+                        comboStage: 'two-of-a-kind-target'
+                    }
+                });
+            };
+            window.Nope.openNopeWindow({
+                type: 'combo',
+                cardType: 'two_of_a_kind',
+                comboInfo: comboInfo,
+                playerId: player.id,
+                description: player.name + ' plays Two of a Kind combo',
+                resolver: resolver
             });
             return;
         }
