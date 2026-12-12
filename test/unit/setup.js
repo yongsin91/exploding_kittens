@@ -1,46 +1,50 @@
 /**
  * Unit Test Setup
  *
- * Loads the game's IIFE modules (01-09) into a Node.js environment by
- * simulating the browser `window` global. Modules are read from disk
- * and eval'd in dependency order, exactly as they load in index.html.
+ * Loads the game's ES modules (01-09) into a Node.js environment by
+ * importing them directly and populating global.window with their
+ * exported APIs. This mirrors the window compatibility layer that
+ * app.js sets up in the browser.
  *
- * After requiring this file, all module APIs are available on global.window:
+ * After importing this file, all module APIs are available on global.window:
  *   window.Deck, window.Combo, window.TurnEngine, window.AI, etc.
  */
 
-import {readFileSync} from 'fs';
-import {join, dirname} from 'path';
-import {fileURLToPath} from 'url';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const MODULES_DIR = join(__dirname, '..', '..', 'js', 'modules');
+import {CARD_TYPES, DECK_COMPOSITION, COMBO_TYPES, GAME_CONFIG, debug} from '../../js/modules/01-constants.js';
+import {Deck} from '../../js/modules/02-deck.js';
+import {GameState} from '../../js/modules/03-game-state.js';
+import {Player} from '../../js/modules/04-player.js';
+import {TurnEngine} from '../../js/modules/05-turn-engine.js';
+import {CardEffects} from '../../js/modules/06-card-effects.js';
+import {Combo} from '../../js/modules/07-combo.js';
+import {Nope} from '../../js/modules/08-nope.js';
+import {AI} from '../../js/modules/09-ai.js';
 
 // --- Create a minimal browser-like global ---
 
 global.window = {
-    debug: function () {}
+    debug: debug
 };
 
-// --- Load modules in strict dependency order (01-09) ---
+// --- Populate window with module exports ---
 
-const MODULE_ORDER = [
-    '01-constants.js',
-    '02-deck.js',
-    '03-game-state.js',
-    '04-player.js',
-    '05-turn-engine.js',
-    '06-card-effects.js',
-    '07-combo.js',
-    '08-nope.js',
-    '09-ai.js'
-];
-
-for (const filename of MODULE_ORDER) {
-    const code = readFileSync(join(MODULES_DIR, filename), 'utf-8');
-    // eslint-disable-next-line no-eval
-    eval(code);
-}
+global.window.CARD_TYPES = CARD_TYPES;
+global.window.DECK_COMPOSITION = DECK_COMPOSITION;
+global.window.COMBO_TYPES = COMBO_TYPES;
+global.window.GAME_CONFIG = GAME_CONFIG;
+global.window.Deck = Deck;
+// Spread Deck's frozen properties for tests that destructure individual functions
+global.window.shuffle = Deck.shuffle;
+global.window.createDeck = Deck.createDeck;
+global.window.removeExplodingKittens = Deck.removeExplodingKittens;
+global.window.removeDefuses = Deck.removeDefuses;
+global.window.GameState = GameState;
+global.window.Player = Player;
+global.window.TurnEngine = TurnEngine;
+global.window.CardEffects = CardEffects;
+global.window.Combo = Combo;
+global.window.Nope = Nope;
+global.window.AI = AI;
 
 // --- Test helpers ---
 

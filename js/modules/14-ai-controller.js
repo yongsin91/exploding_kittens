@@ -16,285 +16,277 @@
  *
  * @module AIController
  * @requires Modules 1, 3, 4, 5, 6, 7, 8, 9, 10, 13
- * @exports {Object} window.AIController
+ * @exports {Object} AIController
  */
 
-(function () {
-    'use strict';
+'use strict';
 
-    window.debug('[Module 14: AI Turn Controller] Loading...');
+import {debug} from './01-constants.js';
+import {GameState} from './03-game-state.js';
+import {Player} from './04-player.js';
+import {TurnEngine} from './05-turn-engine.js';
+import {CardEffects} from './06-card-effects.js';
+import {Combo} from './07-combo.js';
+import {Nope} from './08-nope.js';
+import {AI} from './09-ai.js';
+import {UIRenderer} from './10-ui-renderer.js';
+import {GameFlow} from './13-flow.js';
 
-    if (
-        !window.GameState ||
-        !window.Player ||
-        !window.TurnEngine ||
-        !window.CardEffects ||
-        !window.Combo ||
-        !window.Nope ||
-        !window.AI
-    ) {
-        throw new Error('[Module 14] Missing dependencies.');
-    }
+debug('[Module 14: AI Turn Controller] Loading...');
 
-    // ========== CONSTANTS ==========
+// ========== CONSTANTS ==========
 
-    const MAX_PLAYS_PER_TURN = 3;
-    const AI_TURN_DELAY_MS = 1500;
+const MAX_PLAYS_PER_TURN = 3;
+const AI_TURN_DELAY_MS = 1500;
 
-    // ========== AI TURN DISPATCH ==========
+// ========== AI TURN DISPATCH ==========
 
-    /**
-     * Handle AI turn with delay for natural pacing.
-     * @param {number} playerId - AI player ID
-     */
-    function handleAITurn(playerId) {
-        setTimeout(function () {
-            const state = window.GameState.getState();
-            if (state.currentPlayerIndex !== playerId) return;
-            if (state.gamePhase !== 'active') return;
+/**
+ * Handle AI turn with delay for natural pacing.
+ * @param {number} playerId - AI player ID
+ */
+function handleAITurn(playerId) {
+    setTimeout(function () {
+        const state = GameState.getState();
+        if (state.currentPlayerIndex !== playerId) return;
+        if (state.gamePhase !== 'active') return;
 
-            const player = state.players[playerId];
-            if (!player || !player.isAlive) {
-                window.GameFlow.handleTurnEnd();
-                return;
-            }
-
-            const decision = window.AI.aiTakeTurn(playerId);
-
-            if (decision.action === 'play') {
-                executeAIPlay(playerId, decision);
-            } else {
-                executeAIDraw(playerId);
-            }
-        }, AI_TURN_DELAY_MS);
-    }
-
-    // ========== AI CARD PLAY ==========
-
-    /**
-     * Execute AI play decision.
-     * Supports multi-card play: after playing a card, re-evaluates if AI wants to play more.
-     * @param {number} playerId - AI player ID
-     * @param {Object} decision - AI decision from getAIDecision
-     */
-    function executeAIPlay(playerId, decision) {
-        const state = window.GameState.getState();
         const player = state.players[playerId];
-
-        let nopeWindowOpened = false;
-
-        if (decision.combo) {
-            nopeWindowOpened = executeAICombo(playerId, decision, player);
-        } else {
-            nopeWindowOpened = executeAISingleCard(playerId, decision, player);
-        }
-
-        // Only schedule next action if no nope window was opened
-        // (the nope window's onComplete callback handles scheduling)
-        if (!nopeWindowOpened) {
-            scheduleNextAIAction(playerId);
-        }
-    }
-
-    /**
-     * Execute AI combo play.
-     * @private
-     */
-    function executeAICombo(playerId, decision, player) {
-        const cards = decision.comboCards
-            .map(function (id) {
-                return player.hand.find(function (c) {
-                    return c.instanceId === id;
-                });
-            })
-            .filter(Boolean);
-
-        const comboInfo = window.Combo.detectCombo(cards);
-        if (!comboInfo) return false;
-
-        window.Combo.removeComboCards(playerId, decision.comboCards);
-        window.GameState.mutate(function (s) {
-            s.cardsPlayed.push('combo:' + comboInfo.comboType);
-        });
-
-        const result = window.Combo.resolveCombo(
-            comboInfo,
-            playerId,
-            decision.targetId,
-            decision.namedCard
-        );
-        window.debug('[AIController] AI combo result:', result);
-
-        if (result.requiresNopeResolution && window.Nope) {
-            window.Nope.openNopeWindow({
-                type: 'combo',
-                cardType: comboInfo.comboType,
-                comboInfo: comboInfo,
-                playerId: playerId,
-                targetId: decision.targetId,
-                description: player.name + ' plays ' + comboInfo.comboType,
-                resolver: function () {
-                    window.UIRenderer.forceRender();
-                },
-                onComplete: function () {
-                    scheduleNextAIAction(playerId);
-                }
-            });
-            return true; // Nope window was opened
-        }
-        return false; // No nope window
-    }
-
-    /**
-     * Execute AI single card play.
-     * @private
-     */
-    function executeAISingleCard(playerId, decision, player) {
-        const card = player.hand.find(function (c) {
-            return c.instanceId === decision.cardInstanceId;
-        });
-        if (!card) return false;
-
-        window.Player.removeCardFromHand(playerId, decision.cardInstanceId);
-        window.GameState.mutate(function (s) {
-            s.discardPile.push(card);
-            s.cardsPlayed.push(card.instanceId);
-        });
-
-        const effectResult = window.CardEffects.resolveCardEffect(
-            decision.cardType,
-            playerId,
-            decision.targetId
-        );
-        window.debug('[AIController] AI card effect:', effectResult);
-
-        if (effectResult.requiresNopeResolution && window.Nope) {
-            window.Nope.openNopeWindow({
-                type: 'play-card',
-                cardType: card.type,
-                playerId: playerId,
-                targetId: decision.targetId,
-                description: player.name + ' plays ' + (card.name || card.type),
-                resolver: function () {
-                    window.GameFlow.handleEffectPost(effectResult, playerId);
-
-                    if (card.type === 'skip' || card.type === 'attack') {
-                        window.GameFlow.handleTurnEnd();
-                    }
-                },
-                onComplete: function (nopeResult) {
-                    const currentState = window.GameState.getState();
-                    if (currentState.gamePhase !== 'active') return;
-
-                    if (nopeResult.cancelled) {
-                        scheduleNextAIAction(playerId);
-                    } else if (card.type !== 'skip' && card.type !== 'attack') {
-                        scheduleNextAIAction(playerId);
-                    }
-                }
-            });
-            return true; // Nope window was opened
-        } else {
-            // Not nopeable — execute effect directly
-            window.GameFlow.handleEffectPost(effectResult, playerId);
-
-            if (card.type === 'skip' || card.type === 'attack') {
-                window.GameFlow.handleTurnEnd();
-            }
-            return false; // No nope window
-        }
-    }
-
-    // ========== AI MULTI-CARD SCHEDULING ==========
-
-    /**
-     * Schedule the next AI action: play more cards or draw.
-     * @param {number} playerId - AI player ID
-     */
-    function scheduleNextAIAction(playerId) {
-        setTimeout(function () {
-            const state = window.GameState.getState();
-            if (state.gamePhase !== 'active') return;
-            if (state.currentPlayerIndex !== playerId) return;
-
-            const playsThisTurn = state.cardsPlayed ? state.cardsPlayed.length : 0;
-            if (playsThisTurn >= MAX_PLAYS_PER_TURN) {
-                executeAIDraw(playerId);
-                return;
-            }
-
-            const player = state.players[playerId];
-            if (!player || !player.isAlive) {
-                window.GameFlow.handleTurnEnd();
-                return;
-            }
-
-            const decision = window.AI.aiTakeTurn(playerId);
-            if (decision.action === 'play') {
-                executeAIPlay(playerId, decision);
-            } else {
-                executeAIDraw(playerId);
-            }
-        }, AI_TURN_DELAY_MS);
-    }
-
-    // ========== AI DRAW ==========
-
-    /**
-     * Execute AI draw — handles Exploding Kitten encounter.
-     * @param {number} playerId - AI player ID
-     */
-    function executeAIDraw(playerId) {
-        const result = window.TurnEngine.drawCard(playerId);
-        if (!result.success) {
-            window.debug('[AIController] AI draw failed:', result.error);
-            window.GameFlow.handleTurnEnd();
+        if (!player || !player.isAlive) {
+            GameFlow.handleTurnEnd();
             return;
         }
 
-        if (result.card && result.card.type === 'exploding_kitten') {
-            const state = window.GameState.getState();
-            const player = state.players[playerId];
-            const hasDefuse = player.hand.some(function (c) {
-                return c.type === 'defuse';
-            });
+        const decision = AI.aiTakeTurn(playerId);
 
-            if (hasDefuse) {
-                const defuseCard = player.hand.find(function (c) {
-                    return c.type === 'defuse';
-                });
-                window.Player.removeCardFromHand(playerId, defuseCard.instanceId);
-                window.GameState.mutate(function (s) {
-                    s.discardPile.push(defuseCard);
-                });
-
-                const position = window.AI.aiChooseDefusePosition(state.drawPile.length);
-                window.TurnEngine.placeExplodingKitten(result.card, position);
-
-                window.GameState.logAction({
-                    type: 'DEFUSED',
-                    playerId: playerId,
-                    description: player.name + ' defused the Exploding Kitten'
-                });
-
-                window.GameFlow.handleTurnEnd();
-            } else {
-                window.Player.killPlayer(playerId);
-                window.GameFlow.handlePlayerDeath(playerId);
-            }
+        if (decision.action === 'play') {
+            executeAIPlay(playerId, decision);
         } else {
-            window.GameFlow.handleTurnEnd();
+            executeAIDraw(playerId);
         }
+    }, AI_TURN_DELAY_MS);
+}
+
+// ========== AI CARD PLAY ==========
+
+/**
+ * Execute AI play decision.
+ * Supports multi-card play: after playing a card, re-evaluates if AI wants to play more.
+ * @param {number} playerId - AI player ID
+ * @param {Object} decision - AI decision from getAIDecision
+ */
+function executeAIPlay(playerId, decision) {
+    const state = GameState.getState();
+    const player = state.players[playerId];
+
+    let nopeWindowOpened = false;
+
+    if (decision.combo) {
+        nopeWindowOpened = executeAICombo(playerId, decision, player);
+    } else {
+        nopeWindowOpened = executeAISingleCard(playerId, decision, player);
     }
 
-    // ========== PUBLIC API ==========
+    // Only schedule next action if no nope window was opened
+    // (the nope window's onComplete callback handles scheduling)
+    if (!nopeWindowOpened) {
+        scheduleNextAIAction(playerId);
+    }
+}
 
-    window.AIController = Object.freeze({
-        handleAITurn: handleAITurn,
-        executeAIPlay: executeAIPlay,
-        executeAIDraw: executeAIDraw,
-        scheduleNextAIAction: scheduleNextAIAction
+/**
+ * Execute AI combo play.
+ * @private
+ */
+function executeAICombo(playerId, decision, player) {
+    const cards = decision.comboCards
+        .map(function (id) {
+            return player.hand.find(function (c) {
+                return c.instanceId === id;
+            });
+        })
+        .filter(Boolean);
+
+    const comboInfo = Combo.detectCombo(cards);
+    if (!comboInfo) return false;
+
+    Combo.removeComboCards(playerId, decision.comboCards);
+    GameState.mutate(function (s) {
+        s.cardsPlayed.push('combo:' + comboInfo.comboType);
     });
 
-    window.debug('[Module 14: AI Turn Controller] Loaded ✓');
-})();
+    const result = Combo.resolveCombo(comboInfo, playerId, decision.targetId, decision.namedCard);
+    debug('[AIController] AI combo result:', result);
+
+    if (result.requiresNopeResolution && Nope) {
+        Nope.openNopeWindow({
+            type: 'combo',
+            cardType: comboInfo.comboType,
+            comboInfo: comboInfo,
+            playerId: playerId,
+            targetId: decision.targetId,
+            description: player.name + ' plays ' + comboInfo.comboType,
+            resolver: function () {
+                UIRenderer.forceRender();
+            },
+            onComplete: function () {
+                scheduleNextAIAction(playerId);
+            }
+        });
+        return true; // Nope window was opened
+    }
+    return false; // No nope window
+}
+
+/**
+ * Execute AI single card play.
+ * @private
+ */
+function executeAISingleCard(playerId, decision, player) {
+    const card = player.hand.find(function (c) {
+        return c.instanceId === decision.cardInstanceId;
+    });
+    if (!card) return false;
+
+    Player.removeCardFromHand(playerId, decision.cardInstanceId);
+    GameState.mutate(function (s) {
+        s.discardPile.push(card);
+        s.cardsPlayed.push(card.instanceId);
+    });
+
+    const effectResult = CardEffects.resolveCardEffect(
+        decision.cardType,
+        playerId,
+        decision.targetId
+    );
+    debug('[AIController] AI card effect:', effectResult);
+
+    if (effectResult.requiresNopeResolution && Nope) {
+        Nope.openNopeWindow({
+            type: 'play-card',
+            cardType: card.type,
+            playerId: playerId,
+            targetId: decision.targetId,
+            description: player.name + ' plays ' + (card.name || card.type),
+            resolver: function () {
+                GameFlow.handleEffectPost(effectResult, playerId);
+
+                if (card.type === 'skip' || card.type === 'attack') {
+                    GameFlow.handleTurnEnd();
+                }
+            },
+            onComplete: function (nopeResult) {
+                const currentState = GameState.getState();
+                if (currentState.gamePhase !== 'active') return;
+
+                if (nopeResult.cancelled) {
+                    scheduleNextAIAction(playerId);
+                } else if (card.type !== 'skip' && card.type !== 'attack') {
+                    scheduleNextAIAction(playerId);
+                }
+            }
+        });
+        return true; // Nope window was opened
+    } else {
+        // Not nopeable — execute effect directly
+        GameFlow.handleEffectPost(effectResult, playerId);
+
+        if (card.type === 'skip' || card.type === 'attack') {
+            GameFlow.handleTurnEnd();
+        }
+        return false; // No nope window
+    }
+}
+
+// ========== AI MULTI-CARD SCHEDULING ==========
+
+/**
+ * Schedule the next AI action: play more cards or draw.
+ * @param {number} playerId - AI player ID
+ */
+function scheduleNextAIAction(playerId) {
+    setTimeout(function () {
+        const state = GameState.getState();
+        if (state.gamePhase !== 'active') return;
+        if (state.currentPlayerIndex !== playerId) return;
+
+        const playsThisTurn = state.cardsPlayed ? state.cardsPlayed.length : 0;
+        if (playsThisTurn >= MAX_PLAYS_PER_TURN) {
+            executeAIDraw(playerId);
+            return;
+        }
+
+        const player = state.players[playerId];
+        if (!player || !player.isAlive) {
+            GameFlow.handleTurnEnd();
+            return;
+        }
+
+        const decision = AI.aiTakeTurn(playerId);
+        if (decision.action === 'play') {
+            executeAIPlay(playerId, decision);
+        } else {
+            executeAIDraw(playerId);
+        }
+    }, AI_TURN_DELAY_MS);
+}
+
+// ========== AI DRAW ==========
+
+/**
+ * Execute AI draw — handles Exploding Kitten encounter.
+ * @param {number} playerId - AI player ID
+ */
+function executeAIDraw(playerId) {
+    const result = TurnEngine.drawCard(playerId);
+    if (!result.success) {
+        debug('[AIController] AI draw failed:', result.error);
+        GameFlow.handleTurnEnd();
+        return;
+    }
+
+    if (result.card && result.card.type === 'exploding_kitten') {
+        const state = GameState.getState();
+        const player = state.players[playerId];
+        const hasDefuse = player.hand.some(function (c) {
+            return c.type === 'defuse';
+        });
+
+        if (hasDefuse) {
+            const defuseCard = player.hand.find(function (c) {
+                return c.type === 'defuse';
+            });
+            Player.removeCardFromHand(playerId, defuseCard.instanceId);
+            GameState.mutate(function (s) {
+                s.discardPile.push(defuseCard);
+            });
+
+            const position = AI.aiChooseDefusePosition(state.drawPile.length);
+            TurnEngine.placeExplodingKitten(result.card, position);
+
+            GameState.logAction({
+                type: 'DEFUSED',
+                playerId: playerId,
+                description: player.name + ' defused the Exploding Kitten'
+            });
+
+            GameFlow.handleTurnEnd();
+        } else {
+            Player.killPlayer(playerId);
+            GameFlow.handlePlayerDeath(playerId);
+        }
+    } else {
+        GameFlow.handleTurnEnd();
+    }
+}
+
+// ========== PUBLIC API ==========
+
+const AIController = Object.freeze({
+    handleAITurn: handleAITurn,
+    executeAIPlay: executeAIPlay,
+    executeAIDraw: executeAIDraw,
+    scheduleNextAIAction: scheduleNextAIAction
+});
+
+export {AIController};
