@@ -199,13 +199,8 @@
                     }
                 }
 
-                // Shuffle card actually shuffles the draw pile
-                if (card.type === 'shuffle') {
-                    window.GameState.mutate(function (state) {
-                        state.drawPile = window.shuffle(state.drawPile);
-                    });
-                    window.UIRenderer.forceRender();
-                }
+                // Shuffle effect is handled by handleEffectUI → handleEffectPost
+                // → CardEffects.executeShuffle() above; no inline logic needed here.
             };
             window.Nope.openNopeWindow({
                 type: 'play-card',
