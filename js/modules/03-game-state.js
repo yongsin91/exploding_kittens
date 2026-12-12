@@ -121,13 +121,55 @@
     // ========== STATE GETTERS AND SETTERS ==========
 
     /**
-     * Get the live game state object (NOT a copy).
-     * For read-only access, this is safe and efficient.
-     * For modifications, use mutate() to ensure observers are notified.
+     * Deep-clone a plain object/array (no functions, Dates, etc. in game state).
+     * Uses structuredClone when available; falls back to JSON round-trip.
+     * @private
+     * @param {*} obj - Value to clone
+     * @returns {*} Deep clone
+     */
+    function deepClone(obj) {
+        if (typeof structuredClone === 'function') {
+            return structuredClone(obj);
+        }
+        return JSON.parse(JSON.stringify(obj));
+    }
+
+    /**
+     * Recursively freeze an object and all nested objects/arrays.
+     * @private
+     * @param {*} obj - Value to freeze
+     * @returns {*} The frozen value (same reference, now frozen)
+     */
+    function deepFreeze(obj) {
+        if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
+            Object.freeze(obj);
+            const keys = Object.keys(obj);
+            for (let i = 0; i < keys.length; i++) {
+                deepFreeze(obj[keys[i]]);
+            }
+        }
+        return obj;
+    }
+
+    /**
+     * Get the game state object.
      *
-     * @returns {Object} Live game state object
+     * In production (GAME_CONFIG.DEBUG === false) the live object is returned
+     * directly — zero overhead, but callers MUST NOT mutate it outside mutate().
+     *
+     * In dev mode (GAME_CONFIG.DEBUG === true) a deep-frozen **clone** is
+     * returned. This prevents accidental direct mutation while keeping the
+     * internal live object mutable for mutate(). Any attempt to set a property
+     * on the returned object throws in strict mode (silently fails otherwise).
+     *
+     * For modifications, always use mutate() to ensure observers are notified.
+     *
+     * @returns {Object} Game state object (frozen clone in dev mode, live in prod)
      */
     function getState() {
+        if (window.GAME_CONFIG.DEBUG) {
+            return deepFreeze(deepClone(gameState));
+        }
         return gameState;
     }
 
