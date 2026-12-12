@@ -334,10 +334,7 @@
         if (!effectResult || !effectResult.success) return;
 
         if (effectResult.effectType === 'shuffle') {
-            window.GameState.mutate(function (state) {
-                state.drawPile = window.shuffle(state.drawPile);
-            });
-            window.UIRenderer.forceRender();
+            window.CardEffects.executeShuffle();
         }
 
         if (effectResult.effectType === 'see_future' && window.AI) {

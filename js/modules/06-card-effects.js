@@ -235,8 +235,29 @@
     }
 
     /**
-     * Shuffle effect: Shuffle the draw pile
-     * @private
+     * Execute the shuffle effect: shuffle the draw pile and re-render.
+     * This is the single shared implementation called by both the human
+     * player path (12-events.js via handleEffectPost) and the AI path
+     * (14-ai-controller.js handleEffectPost).
+     * @returns {boolean} true if shuffle succeeded
+     */
+    function executeShuffle() {
+        try {
+            window.GameState.mutate(function (state) {
+                state.drawPile = window.shuffle(state.drawPile);
+            });
+            window.UIRenderer.forceRender();
+            return true;
+        } catch (error) {
+            console.error('[Module 6] executeShuffle error:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Handle Shuffle card effect.
+     * Logs the action and returns the effect result. The actual shuffle
+     * is performed by executeShuffle() after nope resolution completes.
      */
     function handleShuffle(playerId) {
         try {
@@ -245,10 +266,8 @@
                 return {success: false, error: 'Player not found'};
             }
 
-            const state = window.GameState.getState();
-
-            // Shuffle would be done by Module 2's shuffle function
-            // For now, we just mark it in the log
+            // Log the action; actual shuffle is deferred to executeShuffle()
+            // which is called after nope resolution by the event/AI controllers.
             window.GameState.logAction({
                 type: 'CARD_PLAYED',
                 cardType: 'shuffle',
@@ -446,7 +465,8 @@
 
     window.CardEffects = Object.freeze({
         resolveCardEffect,
-        getEffectDescription
+        getEffectDescription,
+        executeShuffle
     });
 
     window.debug('[Module 6: Card Effect Resolver] Loaded ✓');
