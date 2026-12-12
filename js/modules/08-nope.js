@@ -155,7 +155,7 @@
         }
 
         if (!pendingAction) {
-            console.error('[Module 8] playNope: No pending action to nope');
+            window.debug('[Module 8] playNope: No pending action to nope');
             return false;
         }
 
@@ -163,32 +163,32 @@
             const player = window.Player.getPlayerById(playerId);
 
             if (!player) {
-                console.error(`[Module 8] playNope: Player ${playerId} not found`);
+                window.debug(`[Module 8] playNope: Player ${playerId} not found`);
                 return false;
             }
 
             if (!player.isAlive) {
-                console.warn(`[Module 8] playNope: Player ${playerId} is not alive`);
+                window.debug(`[Module 8] playNope: Player ${playerId} is not alive`);
                 return false;
             }
 
             // Can't nope your own nope
             const lastNope = nopeStack[nopeStack.length - 1];
             if (lastNope && lastNope.playerId === playerId) {
-                console.warn(`[Module 8] playNope: ${player.name} cannot nope their own nope`);
+                window.debug(`[Module 8] playNope: ${player.name} cannot nope their own nope`);
                 return false;
             }
 
             // Before the first nope, the original actor cannot nope their own action
             if (nopeStack.length === 0 && playerId === pendingAction.playerId) {
-                console.warn(`[Module 8] playNope: ${player.name} cannot nope their own action`);
+                window.debug(`[Module 8] playNope: ${player.name} cannot nope their own action`);
                 return false;
             }
 
             // Check player has a Nope card
             const nopeCard = window.Player.findCardInHand(playerId, 'nope');
             if (!nopeCard) {
-                console.warn(`[Module 8] playNope: ${player.name} has no Nope card`);
+                window.debug(`[Module 8] playNope: ${player.name} has no Nope card`);
                 return false;
             }
 
@@ -271,7 +271,7 @@
      */
     function closeNopeWindow() {
         if (!pendingAction) {
-            console.warn('[Module 8] closeNopeWindow: No pending action');
+            window.debug('[Module 8] closeNopeWindow: No pending action');
             return {cancelled: false, executed: false, error: 'No pending action'};
         }
 

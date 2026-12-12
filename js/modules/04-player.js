@@ -1,20 +1,20 @@
 /**
  * Module 4: Player Manager
- * 
+ *
  * Manages player data and operations:
  * - Player creation and initialization
  * - Hand management (add/remove/search cards)
  * - Player alive/dead status
  * - Turn counting and Attack mechanics
  * - Player elimination and filtering
- * 
+ *
  * @module Player
  * @requires Module 1 (Constants)
  * @requires Module 3 (GameState)
  * @exports {Object} window.Player with methods for player management
  */
 
-(function() {
+(function () {
     'use strict';
 
     window.debug('[Module 4: Player Manager] Loading...');
@@ -50,23 +50,23 @@
             name,
             isAI,
             isHuman: !isAI,
-            
+
             // Status
             isAlive: true,
             isEliminated: false,
-            
+
             // Hand and cards
             hand: [], // Array of card instances
-            
+
             // Turn mechanics
             turnCount: 0, // Number of turns taken
             consecutiveAttackTurns: 0, // Turns remaining in attack
             hasTakenTurn: false, // Whether player has acted this turn
-            
+
             // Metadata
             joinedAt: new Date().toISOString(),
             lastCardPlayedAt: null,
-            
+
             // Statistics (for future use)
             stats: {
                 cardsPlayed: 0,
@@ -83,7 +83,7 @@
     /**
      * Add a card to a player's hand
      * Updates game state if needed
-     * 
+     *
      * @param {number} playerId - Player ID
      * @param {Object} card - Card instance to add
      * @returns {boolean} Whether operation was successful
@@ -99,10 +99,10 @@
         }
 
         try {
-            return window.GameState.mutate(function(state) {
+            return window.GameState.mutate(function (state) {
                 const player = state.players[playerId];
                 if (!player) {
-                    console.error(`[Module 4] addCardToHand: Player ${playerId} not found`);
+                    window.debug(`[Module 4] addCardToHand: Player ${playerId} not found`);
                     return;
                 }
                 player.hand.push(card);
@@ -132,18 +132,20 @@
 
         try {
             let removedCard = null;
-            const success = window.GameState.mutate(function(state) {
+            const success = window.GameState.mutate(function (state) {
                 const player = state.players[playerId];
 
                 if (!player) {
-                    console.error(`[Module 4] removeCardFromHand: Player ${playerId} not found`);
+                    window.debug(`[Module 4] removeCardFromHand: Player ${playerId} not found`);
                     return;
                 }
 
-                const cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
-                
+                const cardIndex = player.hand.findIndex((c) => c.instanceId === cardInstanceId);
+
                 if (cardIndex === -1) {
-                    console.warn(`[Module 4] removeCardFromHand: Card ${cardInstanceId} not in hand`);
+                    window.debug(
+                        `[Module 4] removeCardFromHand: Card ${cardInstanceId} not in hand`
+                    );
                     return;
                 }
 
@@ -179,7 +181,7 @@
                 return null;
             }
 
-            return player.hand.find(c => c.type === cardType) || null;
+            return player.hand.find((c) => c.type === cardType) || null;
         } catch (error) {
             console.error('[Module 4] findCardInHand error:', error);
             return null;
@@ -208,7 +210,7 @@
                 return 0;
             }
 
-            return player.hand.filter(c => c.type === cardType).length;
+            return player.hand.filter((c) => c.type === cardType).length;
         } catch (error) {
             console.error('[Module 4] getCardCountByType error:', error);
             return 0;
@@ -248,11 +250,11 @@
         }
 
         try {
-            window.GameState.mutate(function(state) {
+            window.GameState.mutate(function (state) {
                 const player = state.players[playerId];
 
                 if (!player) {
-                    console.error(`[Module 4] killPlayer: Player ${playerId} not found`);
+                    window.debug(`[Module 4] killPlayer: Player ${playerId} not found`);
                     return;
                 }
 
@@ -288,11 +290,11 @@
         }
 
         try {
-            window.GameState.mutate(function(state) {
+            window.GameState.mutate(function (state) {
                 const player = state.players[playerId];
 
                 if (!player) {
-                    console.error(`[Module 4] revivePlayer: Player ${playerId} not found`);
+                    window.debug(`[Module 4] revivePlayer: Player ${playerId} not found`);
                     return;
                 }
 
@@ -339,7 +341,7 @@
     /**
      * Get the next alive player (after current)
      * Handles elimination by skipping dead players
-     * 
+     *
      * @returns {number} Index of next alive player
      */
     function getNextAlivePlayerIndex() {
@@ -374,7 +376,7 @@
     /**
      * Get the next alive player after a specific player.
      * Handles elimination by skipping dead players.
-     * 
+     *
      * @param {number} afterPlayerId - Find next alive player after this ID
      * @returns {Object|null} Next alive player object or null
      */
@@ -410,7 +412,7 @@
     function getAlivePlayers() {
         try {
             const state = window.GameState.getState();
-            return state.players.filter(p => p.isAlive);
+            return state.players.filter((p) => p.isAlive);
         } catch (error) {
             console.error('[Module 4] getAlivePlayers error:', error);
             return [];
@@ -429,7 +431,7 @@
 
         try {
             const state = window.GameState.getState();
-            return state.players.filter(p => p.isAlive && p.id !== excludeId);
+            return state.players.filter((p) => p.isAlive && p.id !== excludeId);
         } catch (error) {
             console.error('[Module 4] getOtherAlivePlayers error:', error);
             return [];
@@ -463,13 +465,13 @@
         try {
             const state = window.GameState.getState();
             const total = state.players.length;
-            const alive = state.players.filter(p => p.isAlive).length;
+            const alive = state.players.filter((p) => p.isAlive).length;
             const dead = total - alive;
 
-            return { total, alive, dead };
+            return {total, alive, dead};
         } catch (error) {
             console.error('[Module 4] getPlayerCountSummary error:', error);
-            return { total: 0, alive: 0, dead: 0 };
+            return {total: 0, alive: 0, dead: 0};
         }
     }
 
