@@ -7,7 +7,9 @@
  * - AI combo play with nope window integration
  * - AI multi-card play (up to 3 per turn)
  * - AI draw and defuse/explode handling
- * - Post-effect handling (shuffle, see the future)
+ *
+ * Post-effect handling (shuffle, see the future) is now handled by
+ * GameFlow.handleEffectPost (Module 13), shared by both human and AI paths.
  *
  * Extracted from Module 13 (Game Flow) to separate AI concerns from
  * general game lifecycle management.
@@ -174,7 +176,7 @@
                 targetId: decision.targetId,
                 description: player.name + ' plays ' + (card.name || card.type),
                 resolver: function () {
-                    handleEffectPost(effectResult, playerId);
+                    window.GameFlow.handleEffectPost(effectResult, playerId);
 
                     if (card.type === 'skip' || card.type === 'attack') {
                         window.GameFlow.handleTurnEnd();
@@ -194,7 +196,7 @@
             return true; // Nope window was opened
         } else {
             // Not nopeable — execute effect directly
-            handleEffectPost(effectResult, playerId);
+            window.GameFlow.handleEffectPost(effectResult, playerId);
 
             if (card.type === 'skip' || card.type === 'attack') {
                 window.GameFlow.handleTurnEnd();
@@ -285,42 +287,13 @@
         }
     }
 
-    // ========== POST-EFFECT HANDLING ==========
-
-    /**
-     * Handle post-resolution effects for AI card plays.
-     * This is the consolidated version that handles:
-     * - Shuffle: actually shuffle the draw pile
-     * - See the Future: store peek cards in AI memory
-     *
-     * @param {Object} effectResult - Result from CardEffects.resolveCardEffect
-     * @param {number} playerId - AI player ID
-     */
-    function handleEffectPost(effectResult, playerId) {
-        if (!effectResult || !effectResult.success) return;
-
-        if (effectResult.effectType === 'shuffle') {
-            window.GameState.mutate(function (state) {
-                state.drawPile = window.shuffle(state.drawPile);
-            });
-            window.UIRenderer.forceRender();
-        }
-
-        if (effectResult.effectType === 'see_future' && window.AI) {
-            const state = window.GameState.getState();
-            const peekedCards = state.drawPile.slice(-3).reverse();
-            window.AI.rememberPeekedCards(playerId, peekedCards);
-        }
-    }
-
     // ========== PUBLIC API ==========
 
     window.AIController = Object.freeze({
         handleAITurn: handleAITurn,
         executeAIPlay: executeAIPlay,
         executeAIDraw: executeAIDraw,
-        scheduleNextAIAction: scheduleNextAIAction,
-        handleEffectPost: handleEffectPost
+        scheduleNextAIAction: scheduleNextAIAction
     });
 
     window.debug('[Module 14: AI Turn Controller] Loaded ✓');

@@ -237,8 +237,8 @@
         }
 
         // Use shared post-effect handler for shuffle/see_future
-        if (window.AIController) {
-            window.AIController.handleEffectPost(effectResult, playerId);
+        if (window.GameFlow && typeof window.GameFlow.handleEffectPost === 'function') {
+            window.GameFlow.handleEffectPost(effectResult, playerId);
         }
 
         // If effect sets a modal, it will be handled by UIRenderer
