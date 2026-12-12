@@ -85,7 +85,6 @@
      */
     function generateCardInstances() {
         const cards = [];
-        let instanceCounter = 0;
 
         window.DECK_COMPOSITION.forEach(({type, count}) => {
             const cardType = window.CARD_TYPES[type];
@@ -103,7 +102,6 @@
                     emoji: cardType.emoji,
                     name: cardType.name
                 });
-                instanceCounter++;
             }
         });
 
