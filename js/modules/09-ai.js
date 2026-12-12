@@ -98,6 +98,21 @@
     }
 
     /**
+     * Get the total number of cards of a given type in the full deck.
+     * DECK_COMPOSITION is an array of {type, count} objects, so we must
+     * search it rather than index by type string.
+     * @private
+     */
+    function getTotalDeckCount(type) {
+        for (let i = 0; i < window.DECK_COMPOSITION.length; i++) {
+            if (window.DECK_COMPOSITION[i].type === type) {
+                return window.DECK_COMPOSITION[i].count;
+            }
+        }
+        return 0;
+    }
+
+    /**
      * Get all cat cards from hand.
      * @private
      */
@@ -570,23 +585,34 @@
         // Hard: Check discard pile to know what's been played
         if (difficulty === 'hard') {
             const discardCounts = countCardsByType(state.discardPile);
-            // Choose a card type that hasn't been fully depleted
+            // Choose the highest-priority card type that hasn't been fully depleted
             for (let i = 0; i < priorities.length; i++) {
                 const type = priorities[i];
-                const totalInDeck = window.DECK_COMPOSITION[type] || 0;
+                const totalInDeck = getTotalDeckCount(type);
                 const inDiscard = discardCounts[type] || 0;
                 if (inDiscard < totalInDeck) {
                     return type;
                 }
             }
+            // All priorities depleted — fall through to medium fallback
         }
 
-        // Medium: Just use priority list
-        for (let j = 0; j < priorities.length; j++) {
-            return priorities[0]; // Return highest priority
+        // Medium: Check discard pile to avoid naming cards that are fully
+        // depleted (all copies in discard → none in opponents' hands), then
+        // randomize among the top candidates for unpredictability.
+        const discardCounts = countCardsByType(state.discardPile);
+        const candidates = priorities.filter(function (type) {
+            return (discardCounts[type] || 0) < getTotalDeckCount(type);
+        });
+
+        if (candidates.length > 0) {
+            // Randomize among the top 3 non-depleted priorities
+            const top = candidates.slice(0, 3);
+            return randomPick(top);
         }
 
-        return 'defuse';
+        // Fallback: all priorities depleted — randomize among full list
+        return randomPick(priorities);
     }
 
     // ========== AI TURN EXECUTION ==========
