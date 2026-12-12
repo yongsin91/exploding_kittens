@@ -4,8 +4,8 @@
  * Manages all deck operations:
  * - Deck creation with unique card instances
  * - Fisher-Yates shuffle algorithm
- * - Exploding Kitten insertion/removal
- * - Defuse card insertion/removal
+ * - Exploding Kitten removal
+ * - Defuse card removal
  * - Full setup sequence orchestration
  *
  * Input: CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG (from Module 1)
@@ -14,9 +14,7 @@
  * - window.createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
  * - window.shuffle(array) → shuffled copy of array
  * - window.removeExplodingKittens(deck) → { cleanDeck, removedKittens }
- * - window.insertExplodingKittens(deck, count) → deck with kittens inserted and shuffled
  * - window.removeDefuses(deck) → { cleanDeck, removedDefuses }
- * - window.insertDefuses(deck, count) → deck with defuses inserted and shuffled
  *
  * Dependencies: Module 1 (CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG)
  *
@@ -150,71 +148,6 @@
         });
 
         return {cleanDeck, removedDefuses};
-    }
-
-    /**
-     * Insert Exploding Kittens back into deck
-     * Shuffles deck after insertion
-     *
-     * @param {Array} deck - Deck array
-     * @param {number} count - Number of EKs to insert
-     * @returns {Array} Deck with EKs inserted and shuffled
-     */
-    function insertExplodingKittens(deck, count) {
-        if (count < 0) {
-            console.warn(
-                `[Module 2] insertExplodingKittens() called with negative count: ${count}`
-            );
-            return deck;
-        }
-
-        // Get EKs (they should be available from removal step)
-        // Create new ones if needed
-        const kittens = [];
-        for (let i = 0; i < count; i++) {
-            kittens.push({
-                instanceId: `exploding_kitten-new-${i + 1}`,
-                type: 'exploding_kitten',
-                cornerIcon: null,
-                emoji: '💥',
-                name: 'Exploding Kitten'
-            });
-        }
-
-        // Combine and shuffle
-        const combined = [...deck, ...kittens];
-        return shuffle(combined);
-    }
-
-    /**
-     * Insert Defuse cards back into deck
-     * Shuffles deck after insertion
-     *
-     * @param {Array} deck - Deck array
-     * @param {number} count - Number of Defuses to insert
-     * @returns {Array} Deck with Defuses inserted and shuffled
-     */
-    function insertDefuses(deck, count) {
-        if (count < 0) {
-            console.warn(`[Module 2] insertDefuses() called with negative count: ${count}`);
-            return deck;
-        }
-
-        // Create defuses if needed
-        const defuses = [];
-        for (let i = 0; i < count; i++) {
-            defuses.push({
-                instanceId: `defuse-new-${i + 1}`,
-                type: 'defuse',
-                cornerIcon: null,
-                emoji: '🔧',
-                name: 'Defuse'
-            });
-        }
-
-        // Combine and shuffle
-        const combined = [...deck, ...defuses];
-        return shuffle(combined);
     }
 
     // ========== MAIN DECK CREATION ==========
