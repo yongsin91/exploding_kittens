@@ -11,10 +11,10 @@
  * Input: CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG (from Module 1)
  *
  * Output:
- * - window.createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
- * - window.shuffle(array) → shuffled copy of array
- * - window.removeExplodingKittens(deck) → { cleanDeck, removedKittens }
- * - window.removeDefuses(deck) → { cleanDeck, removedDefuses }
+ * - window.Deck.createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
+ * - window.Deck.shuffle(array) → shuffled copy of array
+ * - window.Deck.removeExplodingKittens(deck) → { cleanDeck, removedKittens }
+ * - window.Deck.removeDefuses(deck) → { cleanDeck, removedDefuses }
  *
  * Dependencies: Module 1 (CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG)
  *
@@ -274,10 +274,7 @@
         validateDependencies();
 
         // Export public functions
-        window.shuffle = shuffle;
-        window.createDeck = createDeck;
-        window.removeExplodingKittens = removeExplodingKittens;
-        window.removeDefuses = removeDefuses;
+        window.Deck = Object.freeze({shuffle, createDeck, removeExplodingKittens, removeDefuses});
 
         window.debug('[Module 2: Deck & Shuffle] Loaded');
     } catch (error) {

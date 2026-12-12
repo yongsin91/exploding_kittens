@@ -77,16 +77,16 @@
         }
 
         // 5. Create deck
-        let deck = window.createDeck(config.playerCount);
+        let deck = window.Deck.createDeck(config.playerCount);
 
         // 6. Remove Exploding Kittens and Defuses for initial dealing
-        const ekResult = window.removeExplodingKittens(deck);
+        const ekResult = window.Deck.removeExplodingKittens(deck);
         deck = ekResult.cleanDeck;
-        const defuseResult = window.removeDefuses(deck);
+        const defuseResult = window.Deck.removeDefuses(deck);
         deck = defuseResult.cleanDeck;
 
         // 7. Shuffle clean deck
-        deck = window.shuffle(deck);
+        deck = window.Deck.shuffle(deck);
 
         // 8. Set initial game state with players (so Player module can find them)
         // In AI mode, always make the human player (index 0) go first for deterministic UX
@@ -133,7 +133,7 @@
         deck = deck.concat(remainingDefuses);
 
         // 12. Shuffle final deck
-        deck = window.shuffle(deck);
+        deck = window.Deck.shuffle(deck);
 
         // 13. Set draw pile in game state
         window.GameState.setState({drawPile: deck});

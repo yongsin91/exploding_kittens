@@ -61,7 +61,7 @@ test.describe('Shuffle Logic Consolidation (Issue #6)', () => {
         expect(typeof sameOrder).toBe('boolean');
     });
 
-    test('playing shuffle card calls window.shuffle exactly once (no double-shuffle)', async ({
+    test('playing shuffle card calls window.Deck.shuffle exactly once (no double-shuffle)', async ({
         page
     }) => {
         await setupControlledGame(page, {
@@ -77,15 +77,18 @@ test.describe('Shuffle Logic Consolidation (Issue #6)', () => {
             ]
         });
 
-        // Instrument window.shuffle to count calls
+        // Instrument window.Deck.shuffle to count calls
+        // window.Deck is frozen, so we replace the whole window.Deck reference
         await page.evaluate(() => {
             window.__shuffleCallCount = 0;
-            const original = window.shuffle;
-            window.__originalShuffle = original;
-            window.shuffle = function (arr) {
-                window.__shuffleCallCount++;
-                return original(arr);
-            };
+            const originalShuffle = window.Deck.shuffle;
+            window.__originalDeck = window.Deck;
+            window.Deck = Object.assign({}, window.Deck, {
+                shuffle: function (arr) {
+                    window.__shuffleCallCount++;
+                    return originalShuffle(arr);
+                }
+            });
         });
 
         // Play shuffle card
@@ -100,8 +103,8 @@ test.describe('Shuffle Logic Consolidation (Issue #6)', () => {
 
         // Restore original
         await page.evaluate(() => {
-            if (window.__originalShuffle) {
-                window.shuffle = window.__originalShuffle;
+            if (window.__originalDeck) {
+                window.Deck = window.__originalDeck;
             }
         });
 
