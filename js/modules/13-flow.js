@@ -321,6 +321,33 @@
     // ========== EFFECT EXECUTION ==========
 
     /**
+     * Handle post-resolution effects for card plays.
+     * Shared by both human (Events) and AI (AIController) paths.
+     * Handles:
+     * - Shuffle: actually shuffle the draw pile
+     * - See the Future: store peek cards in AI memory (if AI module present)
+     *
+     * @param {Object} effectResult - Result from CardEffects.resolveCardEffect
+     * @param {number} playerId - Player who played the card
+     */
+    function handleEffectPost(effectResult, playerId) {
+        if (!effectResult || !effectResult.success) return;
+
+        if (effectResult.effectType === 'shuffle') {
+            window.GameState.mutate(function (state) {
+                state.drawPile = window.shuffle(state.drawPile);
+            });
+            window.UIRenderer.forceRender();
+        }
+
+        if (effectResult.effectType === 'see_future' && window.AI) {
+            const state = window.GameState.getState();
+            const peekedCards = state.drawPile.slice(-3).reverse();
+            window.AI.rememberPeekedCards(playerId, peekedCards);
+        }
+    }
+
+    /**
      * Central effect executor — checks nope resolution and executes.
      * @param {Object} effectResult - Result from CardEffects.resolveCardEffect
      * @param {number} playerId
@@ -330,11 +357,7 @@
 
         if (effectResult.requiresNopeResolution) {
             const resolver = () => {
-                if (window.AIController) {
-                    window.AIController.handleEffectPost(effectResult, playerId);
-                } else {
-                    window.UIRenderer.forceRender();
-                }
+                handleEffectPost(effectResult, playerId);
             };
 
             window.Nope.openNopeWindow({
@@ -345,11 +368,7 @@
                 resolver: resolver
             });
         } else {
-            if (window.AIController) {
-                window.AIController.handleEffectPost(effectResult, playerId);
-            } else {
-                window.UIRenderer.forceRender();
-            }
+            handleEffectPost(effectResult, playerId);
         }
     }
 
@@ -376,6 +395,7 @@
         endGame: endGame,
         restartGame: restartGame,
         executeEffect: executeEffect,
+        handleEffectPost: handleEffectPost,
         handleHotSeatTransition: handleHotSeatTransition
     });
 
