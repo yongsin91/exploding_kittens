@@ -421,16 +421,6 @@
     // ========== UTILITY FUNCTIONS ==========
 
     /**
-     * Check if card effect requires Nope resolution
-     * @param {string} cardType - Card type
-     * @returns {boolean} True if Nope can be played
-     */
-    function canBeNoped(cardType) {
-        const nopeableCards = ['attack', 'skip', 'favor', 'shuffle', 'see_the_future', 'nope'];
-        return nopeableCards.includes(cardType);
-    }
-
-    /**
      * Get card effect description
      * @param {string} cardType - Card type
      * @returns {string} Effect description
