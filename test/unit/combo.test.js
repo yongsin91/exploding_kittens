@@ -1,0 +1,250 @@
+import {describe, it, expect} from 'vitest';
+import './setup.js';
+import {makeCard, makeCards} from './setup.js';
+
+const {Combo} = window;
+
+describe('Module 07 — Combo Detection', () => {
+    describe('detectCombo()', () => {
+        it('returns null for empty array', () => {
+            expect(Combo.detectCombo([])).toBeNull();
+        });
+
+        it('returns null for non-array input', () => {
+            expect(Combo.detectCombo(null)).toBeNull();
+            expect(Combo.detectCombo(undefined)).toBeNull();
+            expect(Combo.detectCombo('string')).toBeNull();
+        });
+
+        it('returns null for a single card', () => {
+            expect(Combo.detectCombo([makeCard('tacocat')])).toBeNull();
+        });
+
+        it('returns null for two different cat cards (no pair)', () => {
+            const cards = [makeCard('tacocat'), makeCard('cattermelon')];
+            const combo = Combo.detectCombo(cards);
+            expect(combo).toBeNull();
+        });
+
+        it('returns null for non-cat cards (attack, skip, etc.)', () => {
+            const cards = [makeCard('attack', 1), makeCard('attack', 2)];
+            const combo = Combo.detectCombo(cards);
+            expect(combo).toBeNull();
+        });
+    });
+
+    describe('Two of a Kind', () => {
+        it('detects two identical cat cards', () => {
+            const cards = makeCards('tacocat', 2);
+            const combo = Combo.detectCombo(cards);
+            expect(combo).not.toBeNull();
+            expect(combo.type).toBe('two_of_a_kind');
+            expect(combo.comboType).toBe('two_of_a_kind');
+            expect(combo.cards).toHaveLength(2);
+        });
+
+        it('detects two of the same cat type with correct icon', () => {
+            const cards = makeCards('cattermelon', 2);
+            const combo = Combo.detectCombo(cards);
+            expect(combo).not.toBeNull();
+            expect(combo.type).toBe('two_of_a_kind');
+            expect(combo.icon).toBe('melon');
+        });
+
+        it('detects a pair among 3+ cards of the same type', () => {
+            const cards = makeCards('beard_cat', 3);
+            const combo = Combo.detectCombo(cards);
+            // 3 of a kind should be detected as three_of_a_kind (higher priority)
+            expect(combo.type).toBe('three_of_a_kind');
+        });
+
+        it('detects a pair when mixed with other card types', () => {
+            const cards = [makeCard('tacocat', 1), makeCard('skip', 1), makeCard('tacocat', 2)];
+            const combo = Combo.detectCombo(cards);
+            expect(combo).not.toBeNull();
+            expect(combo.type).toBe('two_of_a_kind');
+            expect(combo.icon).toBe('taco');
+        });
+
+        it('has steal_random action', () => {
+            const cards = makeCards('hairy_potato_cat', 2);
+            const combo = Combo.detectCombo(cards);
+            expect(combo.action).toBe('steal_random');
+        });
+
+        it('detects pair for each cat type', () => {
+            const catTypes = ['tacocat', 'cattermelon', 'hairy_potato_cat', 'beard_cat', 'rainbow_cat'];
+            for (const type of catTypes) {
+                const combo = Combo.detectCombo(makeCards(type, 2));
+                expect(combo).not.toBeNull();
+                expect(combo.type).toBe('two_of_a_kind');
+            }
+        });
+    });
+
+    describe('Three of a Kind', () => {
+        it('detects three identical cat cards', () => {
+            const cards = makeCards('tacocat', 3);
+            const combo = Combo.detectCombo(cards);
+            expect(combo).not.toBeNull();
+            expect(combo.type).toBe('three_of_a_kind');
+            expect(combo.cards).toHaveLength(3);
+        });
+
+        it('detects three of the same cat type with correct icon', () => {
+            const cards = makeCards('cattermelon', 3);
+            const combo = Combo.detectCombo(cards);
+            expect(combo.icon).toBe('melon');
+        });
+
+        it('has steal_named action', () => {
+            const cards = makeCards('beard_cat', 3);
+            const combo = Combo.detectCombo(cards);
+            expect(combo.action).toBe('steal_named');
+        });
+
+        it('detects three of a kind among mixed cards', () => {
+            const cards = [
+                makeCard('skip', 1),
+                makeCard('tacocat', 1),
+                makeCard('tacocat', 2),
+                makeCard('tacocat', 3),
+                makeCard('attack', 1)
+            ];
+            const combo = Combo.detectCombo(cards);
+            expect(combo.type).toBe('three_of_a_kind');
+            expect(combo.icon).toBe('taco');
+        });
+
+        it('takes priority over two of a kind when 3+ cards exist', () => {
+            const cards = makeCards('rainbow_cat', 4);
+            const combo = Combo.detectCombo(cards);
+            expect(combo.type).toBe('three_of_a_kind');
+        });
+    });
+
+    describe('Five Different', () => {
+        it('detects five cat cards with all different icons', () => {
+            const cards = [
+                makeCard('tacocat'),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat'),
+                makeCard('rainbow_cat')
+            ];
+            const combo = Combo.detectCombo(cards);
+            expect(combo).not.toBeNull();
+            expect(combo.type).toBe('five_different');
+            expect(combo.cards).toHaveLength(5);
+        });
+
+        it('has pick_from_discard action', () => {
+            const cards = [
+                makeCard('tacocat'),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat'),
+                makeCard('rainbow_cat')
+            ];
+            const combo = Combo.detectCombo(cards);
+            expect(combo.action).toBe('pick_from_discard');
+        });
+
+        it('has five unique icons', () => {
+            const cards = [
+                makeCard('tacocat'),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat'),
+                makeCard('rainbow_cat')
+            ];
+            const combo = Combo.detectCombo(cards);
+            expect(combo.icons).toHaveLength(5);
+            expect(new Set(combo.icons).size).toBe(5);
+        });
+
+        it('takes priority over three of a kind', () => {
+            const cards = [
+                makeCard('tacocat', 1),
+                makeCard('tacocat', 2),
+                makeCard('tacocat', 3),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat'),
+                makeCard('rainbow_cat')
+            ];
+            const combo = Combo.detectCombo(cards);
+            // Five different is checked first
+            expect(combo.type).toBe('five_different');
+        });
+
+        it('returns null for only 4 different cat cards', () => {
+            const cards = [
+                makeCard('tacocat'),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat')
+            ];
+            const combo = Combo.detectCombo(cards);
+            expect(combo).toBeNull();
+        });
+    });
+
+    describe('canComboBeNoped()', () => {
+        it('returns true for two_of_a_kind', () => {
+            const combo = Combo.detectCombo(makeCards('tacocat', 2));
+            expect(Combo.canComboBeNoped(combo)).toBe(true);
+        });
+
+        it('returns true for three_of_a_kind', () => {
+            const combo = Combo.detectCombo(makeCards('tacocat', 3));
+            expect(Combo.canComboBeNoped(combo)).toBe(true);
+        });
+
+        it('returns true for five_different', () => {
+            const combo = Combo.detectCombo([
+                makeCard('tacocat'),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat'),
+                makeCard('rainbow_cat')
+            ]);
+            expect(Combo.canComboBeNoped(combo)).toBe(true);
+        });
+
+        it('returns false for null input', () => {
+            expect(Combo.canComboBeNoped(null)).toBe(false);
+        });
+    });
+
+    describe('getComboDescription()', () => {
+        it('returns description for two_of_a_kind', () => {
+            const combo = Combo.detectCombo(makeCards('tacocat', 2));
+            const desc = Combo.getComboDescription(combo);
+            expect(desc).toContain('Two');
+            expect(desc).toContain('taco');
+        });
+
+        it('returns description for three_of_a_kind', () => {
+            const combo = Combo.detectCombo(makeCards('tacocat', 3));
+            const desc = Combo.getComboDescription(combo);
+            expect(desc).toContain('Three');
+        });
+
+        it('returns description for five_different', () => {
+            const combo = Combo.detectCombo([
+                makeCard('tacocat'),
+                makeCard('cattermelon'),
+                makeCard('hairy_potato_cat'),
+                makeCard('beard_cat'),
+                makeCard('rainbow_cat')
+            ]);
+            const desc = Combo.getComboDescription(combo);
+            expect(desc).toContain('Five Different');
+        });
+
+        it('returns "Unknown combo" for null', () => {
+            expect(Combo.getComboDescription(null)).toBe('Unknown combo');
+        });
+    });
+});
