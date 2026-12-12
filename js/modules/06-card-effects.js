@@ -65,8 +65,6 @@
                 return handleShuffle(playerId);
             case 'see_the_future':
                 return handleSeeTheFuture(playerId);
-            case 'defuse':
-                return handleDefuse(playerId);
             case 'nope':
                 return handleNope(playerId);
 
@@ -342,46 +340,6 @@
             };
         } catch (error) {
             console.error('[Module 6] handleSeeTheFuture error:', error);
-            return {success: false, error: error.message};
-        }
-    }
-
-    /**
-     * Defuse effect: Place drawn Exploding Kitten back in deck
-     * Called when player uses Defuse after drawing EK
-     * @private
-     */
-    function handleDefuse(playerId) {
-        try {
-            const player = window.Player.getPlayerById(playerId);
-            if (!player) {
-                return {success: false, error: 'Player not found'};
-            }
-
-            const state = window.GameState.getState();
-            const ekCard = state.modalData.ekCard;
-
-            if (!ekCard || ekCard.type !== 'exploding_kitten') {
-                return {success: false, error: 'No Exploding Kitten to defuse'};
-            }
-
-            window.GameState.logAction({
-                type: 'CARD_PLAYED',
-                cardType: 'defuse',
-                playerId,
-                playerName: player.name,
-                description: `${player.name} used Defuse to survive the Exploding Kitten!`
-            });
-
-            return {
-                success: true,
-                effectType: 'defuse',
-                description: 'Defuse activated',
-                requiresUI: true, // Show placement modal
-                requiresNopeResolution: false
-            };
-        } catch (error) {
-            console.error('[Module 6] handleDefuse error:', error);
             return {success: false, error: error.message};
         }
     }
