@@ -277,49 +277,6 @@
         }
     }
 
-    /**
-     * Restore a player after using Defuse
-     * @param {number} playerId - Player ID
-     * @returns {boolean} Whether operation was successful
-     */
-    function revivePlayer(playerId) {
-        if (!Number.isInteger(playerId)) {
-            console.error('[Module 4] revivePlayer: playerId must be an integer');
-            return false;
-        }
-
-        try {
-            window.GameState.mutate(function (state) {
-                const player = state.players[playerId];
-
-                if (!player) {
-                    window.debug(`[Module 4] revivePlayer: Player ${playerId} not found`);
-                    return;
-                }
-
-                if (player.isAlive) {
-                    return; // Already alive
-                }
-
-                player.isAlive = true;
-                player.isEliminated = false;
-            });
-
-            const player = window.Player.getPlayerById(playerId);
-            window.GameState.logAction({
-                type: 'PLAYER_REVIVED',
-                playerId,
-                playerName: player ? player.name : 'Unknown',
-                description: `${player ? player.name : 'Player'} used a Defuse card`
-            });
-
-            return true;
-        } catch (error) {
-            console.error('[Module 4] revivePlayer error:', error);
-            return false;
-        }
-    }
-
     // ========== PLAYER QUERIES ==========
 
     /**

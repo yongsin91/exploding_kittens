@@ -14,20 +14,17 @@
     'use strict';
 
     // ========== CONFIGURATION ==========
-    const CONFIG = {
-        MIN_PLAYERS: 2,
-        MAX_PLAYERS: 5,
-        DEFAULT_PLAYER_COUNT: 2,
-        DEFAULT_GAME_MODE: 'ai',
-        DEFAULT_AI_DIFFICULTY: 'medium',
-        STORAGE_KEY: 'explodingKittens_settings'
-    };
+    // MIN_PLAYERS and MAX_PLAYERS come from window.GAME_CONFIG (Module 1)
+    const DEFAULT_PLAYER_COUNT = 2;
+    const DEFAULT_GAME_MODE = 'ai';
+    const DEFAULT_AI_DIFFICULTY = 'medium';
+    const STORAGE_KEY = 'explodingKittens_settings';
 
     // ========== SETUP STATE ==========
     const setupState = {
-        playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
-        gameMode: CONFIG.DEFAULT_GAME_MODE,
-        aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+        playerCount: DEFAULT_PLAYER_COUNT,
+        gameMode: DEFAULT_GAME_MODE,
+        aiDifficulty: DEFAULT_AI_DIFFICULTY,
         playerNames: []
     };
 
@@ -88,11 +85,11 @@
         const errors = [];
 
         if (
-            setupState.playerCount < CONFIG.MIN_PLAYERS ||
-            setupState.playerCount > CONFIG.MAX_PLAYERS
+            setupState.playerCount < window.GAME_CONFIG.MIN_PLAYERS ||
+            setupState.playerCount > window.GAME_CONFIG.MAX_PLAYERS
         ) {
             errors.push(
-                `Player count must be between ${CONFIG.MIN_PLAYERS} and ${CONFIG.MAX_PLAYERS}`
+                `Player count must be between ${window.GAME_CONFIG.MIN_PLAYERS} and ${window.GAME_CONFIG.MAX_PLAYERS}`
             );
         }
 
@@ -145,7 +142,7 @@
                 aiDifficulty: setupState.aiDifficulty,
                 playerNames: setupState.playerNames
             };
-            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(settings));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
             log('Settings saved to localStorage');
         } catch (error) {
             log(`Failed to save settings: ${error.message}`, 'warn');
@@ -159,7 +156,7 @@
      */
     function restoreSettings() {
         try {
-            const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+            const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) return false;
 
             const saved = JSON.parse(raw);
@@ -168,8 +165,8 @@
             const playerCount = parseInt(saved.playerCount, 10);
             if (
                 isNaN(playerCount) ||
-                playerCount < CONFIG.MIN_PLAYERS ||
-                playerCount > CONFIG.MAX_PLAYERS
+                playerCount < window.GAME_CONFIG.MIN_PLAYERS ||
+                playerCount > window.GAME_CONFIG.MAX_PLAYERS
             ) {
                 return false;
             }
@@ -178,13 +175,13 @@
             const validModes = ['ai', 'hotseat'];
             const gameMode = validModes.includes(saved.gameMode)
                 ? saved.gameMode
-                : CONFIG.DEFAULT_GAME_MODE;
+                : DEFAULT_GAME_MODE;
 
             // Validate AI difficulty
             const validDifficulties = ['easy', 'medium', 'hard'];
             const aiDifficulty = validDifficulties.includes(saved.aiDifficulty)
                 ? saved.aiDifficulty
-                : CONFIG.DEFAULT_AI_DIFFICULTY;
+                : DEFAULT_AI_DIFFICULTY;
 
             // Validate player names
             const playerNames = Array.isArray(saved.playerNames) ? saved.playerNames : [];
@@ -215,22 +212,22 @@
      */
     function handleResetDefaults() {
         try {
-            localStorage.removeItem(CONFIG.STORAGE_KEY);
+            localStorage.removeItem(STORAGE_KEY);
         } catch (error) {
             log(`Failed to clear settings: ${error.message}`, 'warn');
         }
 
         updateSetupState({
-            playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
-            gameMode: CONFIG.DEFAULT_GAME_MODE,
-            aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+            playerCount: DEFAULT_PLAYER_COUNT,
+            gameMode: DEFAULT_GAME_MODE,
+            aiDifficulty: DEFAULT_AI_DIFFICULTY,
             playerNames: []
         });
 
         // Reset form elements
-        DOM.playerCountSlider.value = String(CONFIG.DEFAULT_PLAYER_COUNT);
-        DOM.playerCountDisplay.textContent = String(CONFIG.DEFAULT_PLAYER_COUNT);
-        DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
+        DOM.playerCountSlider.value = String(DEFAULT_PLAYER_COUNT);
+        DOM.playerCountDisplay.textContent = String(DEFAULT_PLAYER_COUNT);
+        DOM.aiDifficultySelect.value = DEFAULT_AI_DIFFICULTY;
 
         // Update UI
         updateModeToggleUI();
@@ -507,16 +504,16 @@
         const restored = restoreSettings();
         if (!restored) {
             updateSetupState({
-                playerCount: CONFIG.DEFAULT_PLAYER_COUNT,
-                gameMode: CONFIG.DEFAULT_GAME_MODE,
-                aiDifficulty: CONFIG.DEFAULT_AI_DIFFICULTY,
+                playerCount: DEFAULT_PLAYER_COUNT,
+                gameMode: DEFAULT_GAME_MODE,
+                aiDifficulty: DEFAULT_AI_DIFFICULTY,
                 playerNames: []
             });
 
             // Reset form elements
-            DOM.playerCountSlider.value = String(CONFIG.DEFAULT_PLAYER_COUNT);
-            DOM.playerCountDisplay.textContent = String(CONFIG.DEFAULT_PLAYER_COUNT);
-            DOM.aiDifficultySelect.value = CONFIG.DEFAULT_AI_DIFFICULTY;
+            DOM.playerCountSlider.value = String(DEFAULT_PLAYER_COUNT);
+            DOM.playerCountDisplay.textContent = String(DEFAULT_PLAYER_COUNT);
+            DOM.aiDifficultySelect.value = DEFAULT_AI_DIFFICULTY;
 
             // Update UI
             updateModeToggleUI();
