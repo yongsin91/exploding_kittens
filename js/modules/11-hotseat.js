@@ -14,8 +14,6 @@
  * @exports {Object} HotSeat
  */
 
-'use strict';
-
 import {debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
 import {UIRenderer} from './10-ui-renderer.js';

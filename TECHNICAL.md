@@ -65,7 +65,7 @@ Modules are loaded via `<script>` tags in `index.html` in strict dependency orde
 Each module is an Immediately Invoked Function Expression that attaches a frozen API to `window`:
 
 ```javascript
-(function() {
+(function () {
     'use strict';
 
     // Private state and functions...
@@ -89,6 +89,7 @@ All modules use `const`/`let` (ES6). No `var` anywhere in the codebase.
 Defines all static game data. No dependencies. Loaded first.
 
 **Exports:**
+
 - `window.CARD_TYPES` — 14 card type definitions (id, name, emoji, color, description, count, isCat, cornerIcon)
 - `window.DECK_COMPOSITION` — Array of `{ type, count }` specifying the 56-card deck
 - `window.COMBO_TYPES` — Three combo definitions (two_of_a_kind, three_of_a_kind, five_different)
@@ -96,16 +97,17 @@ Defines all static game data. No dependencies. Loaded first.
 - `window.debug()` — Logging function that only outputs when `GAME_CONFIG.DEBUG === true`
 
 **Key constants:**
+
 ```javascript
 GAME_CONFIG = {
     MIN_PLAYERS: 2,
     MAX_PLAYERS: 5,
-    STARTING_HAND_SIZE: 5,      // 4 cards + 1 Defuse
+    STARTING_HAND_SIZE: 5, // 4 cards + 1 Defuse
     PEEK_CARD_COUNT: 3,
     NOPE_WINDOW_DURATION_MS: 5000,
     DEBUG: false,
-    PHASES: { SETUP, ACTIVE, NOPE_WINDOW, DEFUSE_PLACEMENT, PEEK, GAME_OVER }
-}
+    PHASES: {SETUP, ACTIVE, NOPE_WINDOW, DEFUSE_PLACEMENT, PEEK, GAME_OVER}
+};
 ```
 
 ### Module 2 — Deck (`02-deck.js`)
@@ -113,12 +115,14 @@ GAME_CONFIG = {
 Deck creation and shuffle logic. Depends on Module 1.
 
 **Exports:**
-- `window.shuffle(array)` — Fisher-Yates shuffle, returns new array (non-mutating)
-- `window.createDeck(playerCount)` — Creates 56-card deck with unique instance IDs
-- `window.removeExplodingKittens(deck)` — Separates EKs from deck for setup
-- `window.removeDefuses(deck)` — Separates Defuses for initial dealing
+
+- `window.Deck.shuffle(array)` — Fisher-Yates shuffle, returns new array (non-mutating)
+- `window.Deck.createDeck(playerCount)` — Creates 56-card deck with unique instance IDs
+- `window.Deck.removeExplodingKittens(deck)` — Separates EKs from deck for setup
+- `window.Deck.removeDefuses(deck)` — Separates Defuses for initial dealing
 
 **Card instance format:**
+
 ```javascript
 {
     instanceId: 'tacocat-3',   // Unique per card instance
@@ -134,24 +138,27 @@ Deck creation and shuffle logic. Depends on Module 1.
 Single source of truth for all game data. Observer pattern for reactive UI. Depends on Module 1.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `getState()` | Returns the live state object (not a copy) |
-| `mutate(fn)` | Calls `fn(state)` with live state, then notifies observers |
-| `setState(updates)` | Shallow-merge top-level fields, notifies if changed |
-| `setStateProperty(path, value)` | Set nested property via dot-notation |
-| `getStateProperty(path)` | Get nested property via dot-notation |
-| `subscribe(callback)` | Register observer — called on every state change |
-| `reset()` | Reinitialize state to defaults, keep observers |
-| `logAction(action)` | Append to action log, notify observers |
-| `getStateSummary()` | Debug snapshot of key state fields |
+
+| Method                          | Purpose                                                    |
+| ------------------------------- | ---------------------------------------------------------- |
+| `getState()`                    | Returns the live state object (not a copy)                 |
+| `mutate(fn)`                    | Calls `fn(state)` with live state, then notifies observers |
+| `setState(updates)`             | Shallow-merge top-level fields, notifies if changed        |
+| `setStateProperty(path, value)` | Set nested property via dot-notation                       |
+| `getStateProperty(path)`        | Get nested property via dot-notation                       |
+| `subscribe(callback)`           | Register observer — called on every state change           |
+| `reset()`                       | Reinitialize state to defaults, keep observers             |
+| `logAction(action)`             | Append to action log, notify observers                     |
+| `getStateSummary()`             | Debug snapshot of key state fields                         |
 
 **State management patterns:**
+
 - **`mutate(fn)`** — For read-modify-write patterns. Always notifies observers. Used for hand changes, discard pile, card transfers.
 - **`setState(updates)`** — For simple top-level field updates (e.g., `activeModal`, `turnPhase`). Only notifies if value actually changed.
 - **`getState()`** — Returns the live object. Safe for read-only access. Never call `setState` with values read from `getState` for the same field — use `mutate` instead.
 
 **Game state fields:**
+
 ```javascript
 {
     gamePhase: 'setup',           // 'setup' | 'active' | 'game-over'
@@ -176,23 +183,25 @@ Single source of truth for all game data. Observer pattern for reactive UI. Depe
 Player creation, hand management, and player queries. Depends on Modules 1, 3.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `createPlayer(id, name, isAI)` | Create player object with empty hand |
-| `addCardToHand(playerId, card)` | Push card to player's hand via `mutate()` |
-| `removeCardFromHand(playerId, instanceId)` | Splice card from hand, return removed card |
-| `findCardInHand(playerId, type)` | Find first card of type in hand |
-| `getCardCountByType(playerId, type)` | Count cards of type |
-| `getHandSize(playerId)` | Get hand length |
-| `killPlayer(playerId)` | Set `isAlive = false`, log elimination |
-| `getActivePlayer()` | Get current player object |
-| `getNextAlivePlayerIndex()` | Next alive player after `currentPlayerIndex` |
-| `getNextAlivePlayerAfter(playerId)` | Next alive player after any specific player |
-| `getAlivePlayers()` | Array of alive players |
-| `getOtherAlivePlayers(excludeId)` | Alive players excluding one |
-| `getPlayerById(playerId)` | Get player by index |
+
+| Method                                     | Purpose                                      |
+| ------------------------------------------ | -------------------------------------------- |
+| `createPlayer(id, name, isAI)`             | Create player object with empty hand         |
+| `addCardToHand(playerId, card)`            | Push card to player's hand via `mutate()`    |
+| `removeCardFromHand(playerId, instanceId)` | Splice card from hand, return removed card   |
+| `findCardInHand(playerId, type)`           | Find first card of type in hand              |
+| `getCardCountByType(playerId, type)`       | Count cards of type                          |
+| `getHandSize(playerId)`                    | Get hand length                              |
+| `killPlayer(playerId)`                     | Set `isAlive = false`, log elimination       |
+| `getActivePlayer()`                        | Get current player object                    |
+| `getNextAlivePlayerIndex()`                | Next alive player after `currentPlayerIndex` |
+| `getNextAlivePlayerAfter(playerId)`        | Next alive player after any specific player  |
+| `getAlivePlayers()`                        | Array of alive players                       |
+| `getOtherAlivePlayers(excludeId)`          | Alive players excluding one                  |
+| `getPlayerById(playerId)`                  | Get player by index                          |
 
 **Player object format:**
+
 ```javascript
 {
     id: 0,
@@ -211,18 +220,19 @@ Player creation, hand management, and player queries. Depends on Modules 1, 3.
 Turn lifecycle and card drawing. Depends on Modules 1, 3, 4.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `startTurn(playerId)` | Set current player, apply pending attack, reset turn state |
-| `endTurn()` | Log turn end, advance to next player |
-| `drawCard(playerId)` | Pop from draw pile; if EK, check defuse or kill; else add to hand |
-| `placeExplodingKitten(ekCard, position)` | Insert EK at position in draw pile |
-| `getTurnPhase()` / `setTurnPhase(phase)` | Read/write turn phase |
-| `activateAttack(turns)` | Set `pendingAttackForNext` (applied when next player starts) |
-| `deactivateAttack()` | Reset attack state to 0 |
-| `isUnderAttack()` | Returns `attackTurnsRemaining > 0` |
-| `openNopeWindow(card)` / `closeNopeWindow()` | Set/clear nope window state |
-| `getTurnSummary()` | Debug snapshot of turn state |
+
+| Method                                       | Purpose                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| `startTurn(playerId)`                        | Set current player, apply pending attack, reset turn state        |
+| `endTurn()`                                  | Log turn end, advance to next player                              |
+| `drawCard(playerId)`                         | Pop from draw pile; if EK, check defuse or kill; else add to hand |
+| `placeExplodingKitten(ekCard, position)`     | Insert EK at position in draw pile                                |
+| `getTurnPhase()` / `setTurnPhase(phase)`     | Read/write turn phase                                             |
+| `activateAttack(turns)`                      | Set `pendingAttackForNext` (applied when next player starts)      |
+| `deactivateAttack()`                         | Reset attack state to 0                                           |
+| `isUnderAttack()`                            | Returns `attackTurnsRemaining > 0`                                |
+| `openNopeWindow(card)` / `closeNopeWindow()` | Set/clear nope window state                                       |
+| `getTurnSummary()`                           | Debug snapshot of turn state                                      |
 
 **Draw pile convention:** `drawPile[drawPile.length - 1]` is the **top** of the deck (next to be drawn). `pop()` draws from the top. `slice(-3).reverse()` gives the top 3 in draw order.
 
@@ -231,12 +241,14 @@ Turn lifecycle and card drawing. Depends on Modules 1, 3, 4.
 Routes card plays to effect handlers. Depends on Modules 1, 3, 4, 5.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
+
+| Method                                            | Purpose                                   |
+| ------------------------------------------------- | ----------------------------------------- |
 | `resolveCardEffect(cardType, playerId, targetId)` | Dispatch to handler, return effect result |
-| `getEffectDescription(cardType)` | Human-readable description string |
+| `getEffectDescription(cardType)`                  | Human-readable description string         |
 
 **Effect result format:**
+
 ```javascript
 {
     success: true,
@@ -247,45 +259,51 @@ Routes card plays to effect handlers. Depends on Modules 1, 3, 4, 5.
 }
 ```
 
-**Handlers:** `handleAttack`, `handleSkip`, `handleFavor`, `handleShuffle`, `handleSeeTheFuture`, `handleDefuse`, `handleNope`.
+**Handlers:** `handleAttack`, `handleSkip`, `handleFavor`, `handleShuffle`, `handleSeeTheFuture`, `handleNope`.
+
+> **Note:** Defuse is not a CardEffects handler. When a player draws an Exploding Kitten, the TurnEngine (Module 5) triggers the defuse flow and Events (Module 12) manages the defuse modal/placement UI.
 
 ### Module 7 — Combo (`07-combo.js`)
 
 Combo detection and resolution. Depends on Modules 1, 3, 4.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `detectCombo(cards)` | Check if cards form a valid combo, return combo info |
-| `resolveCombo(comboInfo, playerId, targetId, namedCard)` | Execute combo effect |
-| `removeComboCards(playerId, instanceIds)` | Remove played cards from hand, add to discard |
-| `pickFromDiscard(playerId, instanceId)` | Take card from discard (Five Different) |
-| `canComboBeNoped(comboInfo)` | All combos return `true` (per official rules) |
-| `getComboDescription(comboInfo)` | Human-readable description |
+
+| Method                                                   | Purpose                                              |
+| -------------------------------------------------------- | ---------------------------------------------------- |
+| `detectCombo(cards)`                                     | Check if cards form a valid combo, return combo info |
+| `resolveCombo(comboInfo, playerId, targetId, namedCard)` | Execute combo effect                                 |
+| `removeComboCards(playerId, instanceIds)`                | Remove played cards from hand, add to discard        |
+| `pickFromDiscard(playerId, instanceId)`                  | Take card from discard (Five Different)              |
+| `canComboBeNoped(comboInfo)`                             | All combos return `true` (per official rules)        |
+| `getComboDescription(comboInfo)`                         | Human-readable description                           |
 
 ### Module 8 — Nope (`08-nope.js`)
 
 Nope counter-play system with stacking and auto-close. Depends on Modules 1, 3, 4, 5, 9.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `openNopeWindow(action)` | Start nope resolution with resolver + onComplete callbacks |
-| `playNope(playerId)` | Player plays a Nope card, pushed to nope stack |
-| `closeNopeWindow()` | Resolve: odd nopes = cancelled, even = proceeds (resolver called) |
-| `forceCloseNopeWindow()` | Close without resolution (e.g., restart) |
-| `isActionNoped()` | `nopeStack.length % 2 === 1` |
-| `canPlayerNope(playerId)` | Has Nope card, is alive, not self-noping |
-| `getEligibleNopePlayers()` | Array of `{ id, name }` who can nope |
-| `handleNopeResponse(wantNope, playerId)` | UI callback for human nope decision |
+
+| Method                                   | Purpose                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `openNopeWindow(action)`                 | Start nope resolution with resolver + onComplete callbacks        |
+| `playNope(playerId)`                     | Player plays a Nope card, pushed to nope stack                    |
+| `closeNopeWindow()`                      | Resolve: odd nopes = cancelled, even = proceeds (resolver called) |
+| `forceCloseNopeWindow()`                 | Close without resolution (e.g., restart)                          |
+| `isActionNoped()`                        | `nopeStack.length % 2 === 1`                                      |
+| `canPlayerNope(playerId)`                | Has Nope card, is alive, not self-noping                          |
+| `getEligibleNopePlayers()`               | Array of `{ id, name }` who can nope                              |
+| `handleNopeResponse(wantNope, playerId)` | UI callback for human nope decision                               |
 
 **Internal state:**
+
 - `pendingAction` — The action awaiting resolution (with `resolver` and `onComplete` callbacks)
 - `nopeStack` — Array of played Nope cards
 - `autoCloseTimeout` — AI nope check timer
 - `windowExpiryTimeout` — Hard 5-second timeout fallback
 
 **Flow:**
+
 1. `openNopeWindow({ resolver, onComplete, ... })` stores pending action
 2. `scheduleAINopeChecks()` asks AI players if they want to nope
 3. Human players can click Nope/Let It Happen
@@ -297,19 +315,21 @@ Nope counter-play system with stacking and auto-close. Depends on Modules 1, 3, 
 AI decision-making with three difficulty levels. Depends on Modules 1, 3, 4, 5, 6, 7.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `setDifficulty(level)` | Set 'easy' | 'medium' | 'hard' |
-| `aiTakeTurn(playerId)` | Get decision: `{ action: 'play'|'draw', cardType, ... }` |
-| `getAIDecision(playerId)` | Same as aiTakeTurn (main decision logic) |
-| `getAINopeDecision(playerId, action)` | Returns `true` to nope, `false` to allow |
-| `aiChooseFavorCard(playerId)` | Returns instance ID of least valuable card to give |
-| `aiChooseDefusePosition(deckSize)` | Returns position index for EK placement |
-| `aiNameCardForThreeOfKind(playerId)` | Returns card type to steal |
-| `rememberPeekedCards(playerId, cards)` | Store top-3 in private memory |
-| `clearPeekMemory(playerId)` | Clear memory (on draw, shuffle, or death) |
+
+| Method                                 | Purpose                                            |
+| -------------------------------------- | -------------------------------------------------- |
+| `setDifficulty(level)`                 | Set 'easy'                                         | 'medium'                 | 'hard' |
+| `aiTakeTurn(playerId)`                 | Get decision: `{ action: 'play'                    | 'draw', cardType, ... }` |
+| `getAIDecision(playerId)`              | Same as aiTakeTurn (main decision logic)           |
+| `getAINopeDecision(playerId, action)`  | Returns `true` to nope, `false` to allow           |
+| `aiChooseFavorCard(playerId)`          | Returns instance ID of least valuable card to give |
+| `aiChooseDefusePosition(deckSize)`     | Returns position index for EK placement            |
+| `aiNameCardForThreeOfKind(playerId)`   | Returns card type to steal                         |
+| `rememberPeekedCards(playerId, cards)` | Store top-3 in private memory                      |
+| `clearPeekMemory(playerId)`            | Clear memory (on draw, shuffle, or death)          |
 
 **Decision priorities (Medium):**
+
 1. Survival — if EK is on top, play Skip or Attack
 2. Disruption — Attack when next player has few cards
 3. Info — See the Future when deck is small
@@ -318,6 +338,7 @@ AI decision-making with three difficulty levels. Depends on Modules 1, 3, 4, 5, 
 6. Skip when deck is dangerous
 
 **Hard AI enhancements:**
+
 - Tracks EK probability (remaining EKs / draw pile size)
 - Prioritizes survival when probability > 30%
 - Plays Shuffle when deck is unfavorable
@@ -328,17 +349,19 @@ AI decision-making with three difficulty levels. Depends on Modules 1, 3, 4, 5, 
 Sole place that manipulates game-screen DOM. Subscribes to GameState. Depends on Modules 1, 3.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `init()` | Cache DOM references, subscribe to GameState |
-| `render(state, changes)` | Main render — dispatches to sub-renderers |
-| `renderCard(card, options)` | Create DOM element for a card |
-| `forceRender()` | Trigger a manual re-render |
-| `getDefusePosition()` | Read defuse slider value |
-| `getSelectedComboCards()` | Read combo modal selection |
-| `getSelectedCardName()` | Read three-of-a-kind naming dropdown |
+
+| Method                      | Purpose                                      |
+| --------------------------- | -------------------------------------------- |
+| `init()`                    | Cache DOM references, subscribe to GameState |
+| `render(state, changes)`    | Main render — dispatches to sub-renderers    |
+| `renderCard(card, options)` | Create DOM element for a card                |
+| `forceRender()`             | Trigger a manual re-render                   |
+| `getDefusePosition()`       | Read defuse slider value                     |
+| `getSelectedComboCards()`   | Read combo modal selection                   |
+| `getSelectedCardName()`     | Read three-of-a-kind naming dropdown         |
 
 **Rendering flow:**
+
 ```
 GameState.setState() or GameState.mutate()
     → notifyObservers()
@@ -357,69 +380,74 @@ GameState.setState() or GameState.mutate()
 Pass-the-device multiplayer. Depends on Modules 3, 8, 10.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `setHotSeatMode(enabled)` | Toggle hot-seat mode |
-| `isHotSeatMode()` | Check if hot-seat is active |
-| `onTurnStart(playerId)` | Show pass screen, hide hand |
-| `showPassScreen()` / `hidePassScreen()` | Privacy screen control |
-| `onFavorRequest(targetId, requesterId)` | Show give-card screen for target player |
-| `handleNopeResponse(wantNope)` | Route nope through hot-seat player queue |
-| `reset()` | Clear hot-seat state |
+
+| Method                                  | Purpose                                  |
+| --------------------------------------- | ---------------------------------------- |
+| `setHotSeatMode(enabled)`               | Toggle hot-seat mode                     |
+| `isHotSeatMode()`                       | Check if hot-seat is active              |
+| `onTurnStart(playerId)`                 | Show pass screen, hide hand              |
+| `showPassScreen()` / `hidePassScreen()` | Privacy screen control                   |
+| `onFavorRequest(targetId, requesterId)` | Show give-card screen for target player  |
+| `handleNopeResponse(wantNope)`          | Route nope through hot-seat player queue |
+| `reset()`                               | Clear hot-seat state                     |
 
 ### Module 12 — Events (`12-events.js`)
 
 User input handlers. Depends on most modules. Depends on Modules 3-10, 13, 14.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `init()` | Attach all DOM event listeners |
-| `handleCardClick(instanceId)` | Card in hand clicked — play or open combo modal |
-| `handleDrawClick()` | Draw button — draw card, end turn |
-| `handleEndTurnClick()` | End turn button — draw if no cards played, else end |
-| `handleTargetSelect(targetId)` | Favor/combo target selected |
-| `handleNopeResponse(wantNope, playerId)` | Nope button click |
-| `handleDefusePlace()` | Confirm defuse placement |
-| `handleFavorGive(instanceId)` | Target gives card in favor |
-| `handleComboSubmit()` | Submit combo selection |
-| `handleComboCardToggle(instanceId)` | Toggle card in combo builder |
-| `clearComboSelection()` | Clear combo modal state |
-| `handleThreeKindName()` | Submit named card for three-of-a-kind |
-| `handleDiscardPick(instanceId)` | Pick card from discard (five different) |
-| `handlePlayAgain()` | Restart game |
+
+| Method                                   | Purpose                                             |
+| ---------------------------------------- | --------------------------------------------------- |
+| `init()`                                 | Attach all DOM event listeners                      |
+| `handleCardClick(instanceId)`            | Card in hand clicked — play or open combo modal     |
+| `handleDrawClick()`                      | Draw button — draw card, end turn                   |
+| `handleEndTurnClick()`                   | End turn button — draw if no cards played, else end |
+| `handleTargetSelect(targetId)`           | Favor/combo target selected                         |
+| `handleNopeResponse(wantNope, playerId)` | Nope button click                                   |
+| `handleDefusePlace()`                    | Confirm defuse placement                            |
+| `handleFavorGive(instanceId)`            | Target gives card in favor                          |
+| `handleComboSubmit()`                    | Submit combo selection                              |
+| `handleComboCardToggle(instanceId)`      | Toggle card in combo builder                        |
+| `clearComboSelection()`                  | Clear combo modal state                             |
+| `handleThreeKindName()`                  | Submit named card for three-of-a-kind               |
+| `handleDiscardPick(instanceId)`          | Pick card from discard (five different)             |
+| `handlePlayAgain()`                      | Restart game                                        |
 
 ### Module 13 — Game Flow (`13-flow.js`)
 
 Game lifecycle controller. Depends on most modules. Depends on Modules 1-12, 14.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `initGame(config)` | Full setup: reset, create players, build deck, deal, start |
-| `startTurn(playerId)` | Dispatch to AI controller or wait for human input |
-| `handleTurnEnd()` | Check win, handle attack turns, advance to next player |
-| `handlePlayerDeath(playerId)` | Log, clear peek memory, check win, advance turn |
-| `checkWinCondition()` | If ≤1 alive player, end game |
-| `endGame(winner)` | Set game-over state, render |
-| `restartGame()` | Reset all modules, return to setup |
-| `executeEffect(effectResult, playerId)` | Open nope window or execute effect directly |
-| `handleHotSeatTransition(playerId)` | Delegate to HotSeat module |
+
+| Method                                  | Purpose                                                    |
+| --------------------------------------- | ---------------------------------------------------------- |
+| `initGame(config)`                      | Full setup: reset, create players, build deck, deal, start |
+| `startTurn(playerId)`                   | Dispatch to AI controller or wait for human input          |
+| `handleTurnEnd()`                       | Check win, handle attack turns, advance to next player     |
+| `handlePlayerDeath(playerId)`           | Log, clear peek memory, check win, advance turn            |
+| `checkWinCondition()`                   | If ≤1 alive player, end game                               |
+| `endGame(winner)`                       | Set game-over state, render                                |
+| `restartGame()`                         | Reset all modules, return to setup                         |
+| `executeEffect(effectResult, playerId)` | Open nope window or execute effect directly                |
+| `handleHotSeatTransition(playerId)`     | Delegate to HotSeat module                                 |
 
 ### Module 14 — AI Controller (`14-ai-controller.js`)
 
 AI turn execution. Depends on Modules 1, 3-9, 13.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `handleAITurn(playerId)` | 1.5s delay, get AI decision, dispatch to play or draw |
-| `executeAIPlay(playerId, decision)` | Play card/combo, handle nope window, schedule next |
-| `executeAIDraw(playerId)` | Draw card, handle EK (defuse or explode) |
-| `scheduleNextAIAction(playerId)` | Re-evaluate AI decision — play more or draw (max 3 plays/turn) |
-| `handleEffectPost(effectResult, playerId)` | Post-resolution: shuffle deck, AI peek memory |
+
+| Method                                     | Purpose                                                        |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| `handleAITurn(playerId)`                   | 1.5s delay, get AI decision, dispatch to play or draw          |
+| `executeAIPlay(playerId, decision)`        | Play card/combo, handle nope window, schedule next             |
+| `executeAIDraw(playerId)`                  | Draw card, handle EK (defuse or explode)                       |
+| `scheduleNextAIAction(playerId)`           | Re-evaluate AI decision — play more or draw (max 3 plays/turn) |
+| `handleEffectPost(effectResult, playerId)` | Post-resolution: shuffle deck, AI peek memory                  |
 
 **AI multi-card flow:**
+
 ```
 handleAITurn → 1.5s delay → AI decision
   ├─ play → executeAIPlay → card/combo
@@ -437,13 +465,14 @@ scheduleNextAIAction → 1.5s delay → check max plays → AI decision
 Setup screen controller. Loaded last.
 
 **Exports:**
-| Method | Purpose |
-|--------|---------|
-| `showScreen(screenId)` | Switch between setup/game/game-over screens |
-| `resetToSetupScreen()` | Reset setup state, show setup screen |
-| `closeModal(modalId)` | Close modal via state update (UIRenderer handles DOM) |
-| `getSetupState()` | Returns copy of setup config |
-| `startGame()` | Pass config to GameFlow.initGame() |
+
+| Method                 | Purpose                                               |
+| ---------------------- | ----------------------------------------------------- |
+| `showScreen(screenId)` | Switch between setup/game/game-over screens           |
+| `resetToSetupScreen()` | Reset setup state, show setup screen                  |
+| `closeModal(modalId)`  | Close modal via state update (UIRenderer handles DOM) |
+| `getSetupState()`      | Returns copy of setup config                          |
+| `startGame()`          | Pass config to GameFlow.initGame()                    |
 
 ---
 
@@ -529,11 +558,11 @@ Close (code): GameState.setState({ activeModal: null, modalData: {} })
 
 ### Three Access Patterns
 
-| Pattern | When to use | Notifies? |
-|---------|------------|-----------|
-| `getState()` | Read-only access to live state | No |
-| `mutate(fn)` | Read-modify-write (e.g., push to array, modify nested object) | Always |
-| `setState(updates)` | Simple top-level field replacement | Only if value changed |
+| Pattern             | When to use                                                   | Notifies?             |
+| ------------------- | ------------------------------------------------------------- | --------------------- |
+| `getState()`        | Read-only access to live state                                | No                    |
+| `mutate(fn)`        | Read-modify-write (e.g., push to array, modify nested object) | Always                |
+| `setState(updates)` | Simple top-level field replacement                            | Only if value changed |
 
 ### Observer Pattern
 
@@ -560,8 +589,8 @@ See Module 3 reference above for the full state object. Key design decisions:
 3. `startTurn(B)` applies `pendingAttackForNext` → `attackTurnsRemaining = 2`
 4. B takes a turn (draw or play)
 5. `handleTurnEnd()`:
-   - If `attackTurnsRemaining > 1`: decrement, same player goes again
-   - If `attackTurnsRemaining ≤ 1`: reset to 0, advance to next player
+    - If `attackTurnsRemaining > 1`: decrement, same player goes again
+    - If `attackTurnsRemaining ≤ 1`: reset to 0, advance to next player
 
 ### Skip Under Attack
 
@@ -588,6 +617,7 @@ Playing Skip while under attack ends ONE turn. `handleTurnEnd()` naturally decre
 ### AI Nope Integration
 
 When AI plays a nopeable card:
+
 1. `AIController.executeAIPlay()` opens nope window
 2. Human sees nope modal with "Nope!" / "Let It Happen" buttons
 3. AI nope checks scheduled after 1s delay
@@ -603,17 +633,17 @@ Playwright E2E tests. 148 tests across 11 spec files. Tests run in Chromium.
 
 ### Shared Helpers (`e2e/helpers.js`)
 
-| Helper | Purpose |
-|--------|---------|
-| `gotoGame(page)` | Navigate to game, wait for setup screen |
-| `startGame(page, options)` | Configure and start a game via UI interaction |
-| `waitForHumanTurn(page)` | Wait for draw button to be enabled |
+| Helper                               | Purpose                                        |
+| ------------------------------------ | ---------------------------------------------- |
+| `gotoGame(page)`                     | Navigate to game, wait for setup screen        |
+| `startGame(page, options)`           | Configure and start a game via UI interaction  |
+| `waitForHumanTurn(page)`             | Wait for draw button to be enabled             |
 | `setupControlledGame(page, options)` | Inject specific hand/deck state via `mutate()` |
-| `getGameState(page)` | Snapshot of key state fields |
-| `dismissNopeIfPresent(page)` | Click "Let It Happen" if nope modal appears |
-| `getCurrentPlayerIndex(page)` | Read `currentPlayerIndex` |
-| `getHandCardTypes(page)` | Array of card types in human's hand |
-| `getCurrentPlayerName(page)` | Read player name display |
+| `getGameState(page)`                 | Snapshot of key state fields                   |
+| `dismissNopeIfPresent(page)`         | Click "Let It Happen" if nope modal appears    |
+| `getCurrentPlayerIndex(page)`        | Read `currentPlayerIndex`                      |
+| `getHandCardTypes(page)`             | Array of card types in human's hand            |
+| `getCurrentPlayerName(page)`         | Read player name display                       |
 
 ### Test Strategy
 
@@ -634,11 +664,11 @@ Set `GAME_CONFIG.DEBUG = true` in `js/modules/01-constants.js` before loading th
 Open browser DevTools console and access state directly:
 
 ```javascript
-window.GameState.getState()                    // Full state object
-window.GameState.getStateSummary()              // Compact summary
-window.Nope.getNopeSummary()                    // Nope system state
-window.TurnEngine.getTurnSummary()              // Turn state
-window.AI.getPeekMemory(1)                      // AI player 1's peek memory
+window.GameState.getState(); // Full state object
+window.GameState.getStateSummary(); // Compact summary
+window.Nope.getNopeSummary(); // Nope system state
+window.TurnEngine.getTurnSummary(); // Turn state
+window.AI.getPeekMemory(1); // AI player 1's peek memory
 ```
 
 ---

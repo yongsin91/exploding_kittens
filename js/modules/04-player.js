@@ -14,8 +14,6 @@
  * @exports {Object} Player with methods for player management
  */
 
-'use strict';
-
 import {GAME_CONFIG, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
 
@@ -268,7 +266,6 @@ function killPlayer(playerId) {
         return false;
     }
 }
-
 
 // ========== PLAYER QUERIES ==========
 

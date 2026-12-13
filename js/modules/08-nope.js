@@ -23,8 +23,6 @@
  * @exports {Object} Nope with nope resolution methods
  */
 
-'use strict';
-
 import {GAME_CONFIG, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
 import {Player} from './04-player.js';
