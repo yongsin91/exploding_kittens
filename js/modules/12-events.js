@@ -229,7 +229,7 @@ function handleEffectUI(effectResult, playerId) {
         return;
     }
 
-    // Use shared post-effect handler for shuffle/see_future
+    // Use shared post-effect handler for shuffle/see_the_future
     if (GameFlow && typeof GameFlow.handleEffectPost === 'function') {
         GameFlow.handleEffectPost(effectResult, playerId);
     }

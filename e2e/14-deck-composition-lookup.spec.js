@@ -51,10 +51,8 @@ test.describe('Issue #4: Hard AI DECK_COMPOSITION lookup', () => {
         });
 
         // defuse is depleted (6 in discard >= 6 total), so Hard AI should skip it.
-        // The next matching priority type is 'attack' (count 4, none in discard).
-        // NOTE: 'see_future' in the priorities list does not match 'see_the_future'
-        // in DECK_COMPOSITION — that is a separate pre-existing bug (out of scope for #4).
-        expect(namedType).toBe('attack');
+        // The next priority is see_the_future (count 5, none in discard) — not depleted.
+        expect(namedType).toBe('see_the_future');
     });
 
     test('Hard AI skips multiple depleted types and names next available', async ({page}) => {
@@ -87,10 +85,9 @@ test.describe('Issue #4: Hard AI DECK_COMPOSITION lookup', () => {
             return window.AI.aiNameCardForThreeOfKind(1);
         });
 
-        // defuse and attack are both depleted; see_future has a type-name mismatch
-        // (see_the_future in DECK_COMPOSITION), so it's always treated as depleted.
-        // Next matching priority is skip (count 4, none in discard).
-        expect(namedType).toBe('skip');
+        // defuse and attack are both depleted; see_the_future (count 5, none in
+        // discard) is not depleted, so it is the next available priority.
+        expect(namedType).toBe('see_the_future');
     });
 
     test('DECK_COMPOSITION is an array of {type, count} objects, not keyed by type', async ({

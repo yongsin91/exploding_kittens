@@ -372,14 +372,14 @@ require('../js/modules/08-nope.js');
 
     const nopeCard1f = { instanceId: 'nope-test-1f', type: 'nope', emoji: '🚫', name: 'Nope', cornerIcon: null };
     const nopeCard2f = { instanceId: 'nope-test-2f', type: 'nope', emoji: '🚫', name: 'Nope', cornerIcon: null };
-    const seeFutureCard = { instanceId: 'seefuture-test-0', type: 'see_future', emoji: '🔮', name: 'See the Future', cornerIcon: null };
+    const seeFutureCard = { instanceId: 'seefuture-test-0', type: 'see_the_future', emoji: '🔮', name: 'See the Future', cornerIcon: null };
     window.Player.addCardToHand(0, seeFutureCard);
     window.Player.addCardToHand(1, nopeCard1f);
     window.Player.addCardToHand(2, nopeCard2f);
 
     window.Nope.openNopeWindow({
         type: 'card',
-        cardType: 'see_future',
+        cardType: 'see_the_future',
         cards: [seeFutureCard],
         playerId: 0,
         description: 'Alice played See the Future',

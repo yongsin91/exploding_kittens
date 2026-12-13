@@ -445,7 +445,7 @@ test('renderCard — Card Type Classes', function () {
         ['skip', 'card--skip'],
         ['favor', 'card--favor'],
         ['shuffle', 'card--shuffle'],
-        ['see_future', 'card--see-future'],
+        ['see_the_future', 'card--see-future'],
         ['nope', 'card--nope'],
         ['tacocat', 'card--cat'],
         ['cattermelon', 'card--cat'],
