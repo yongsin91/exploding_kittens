@@ -1,6 +1,6 @@
 # 🐱 Exploding Kittens
 
-A browser-based card game where you draw cards and try to avoid the Exploding Kitten. Play solo against AI opponents or gather friends for hot-seat multiplayer — no server, no install, just open and play.
+A browser-based card game where you draw cards and try to avoid the Exploding Kitten. Play solo against AI opponents or gather friends for hot-seat multiplayer.
 
 ## 🎮 Play the Game
 
@@ -14,15 +14,15 @@ You take turns drawing cards from the deck. If you draw an Exploding Kitten 💥
 
 Each turn you can either **draw a card** (ending your turn) or **play a card** from your hand to change the game:
 
-| Card | What it does |
-|------|-------------|
-| 🔧 **Defuse** | Saves you when you draw an Exploding Kitten — place it back in the deck wherever you want |
-| ⚔️ **Attack** | Skip your draw and force the next player to take 2 turns |
-| ⏭️ **Skip** | End your turn without drawing |
-| 🎁 **Favor** | Steal a card from another player — they choose which one to give |
-| 🔀 **Shuffle** | Shuffles the draw pile |
-| 🔮 **See the Future** | Peek at the top 3 cards of the deck |
-| 🚫 **Nope** | Cancel another player's action — any card, any combo, anytime |
+| Card                  | What it does                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| 🔧 **Defuse**         | Saves you when you draw an Exploding Kitten — place it back in the deck wherever you want |
+| ⚔️ **Attack**         | Skip your draw and force the next player to take 2 turns                                  |
+| ⏭️ **Skip**           | End your turn without drawing                                                             |
+| 🎁 **Favor**          | Steal a card from another player — they choose which one to give                          |
+| 🔀 **Shuffle**        | Shuffles the draw pile                                                                    |
+| 🔮 **See the Future** | Peek at the top 3 cards of the deck                                                       |
+| 🚫 **Nope**           | Cancel another player's action — any card, any combo, anytime                             |
 
 ### Cat Card Combos
 
@@ -41,12 +41,15 @@ If you're attacked and play an Attack card back, the next player takes your rema
 ## Game Modes
 
 ### 🤖 AI Mode
+
 Play against 1–4 computer opponents. Choose from three difficulty levels:
+
 - **Easy** — Random card selection
 - **Medium** — Strategic priorities (survival, disruption, card advantage)
 - **Hard** — Card counting and advanced threat assessment
 
 ### 👥 Hot-Seat Mode
+
 Pass-the-device multiplayer for 2–5 players on the same screen. Privacy screens hide your hand between turns so nobody can peek.
 
 ## Features
@@ -63,11 +66,12 @@ Pass-the-device multiplayer for 2–5 players on the same screen. Privacy screen
 - **Keyboard shortcuts** — `D` to draw, `S` to end turn, `Esc` to close modals
 - **Responsive design** — Works on desktop, tablet, and mobile
 - **Dark theme** — Easy on the eyes for long sessions
-- **No install, no server** — Pure browser game, no dependencies
+- **No install required** — Pure browser game, no external dependencies
+- **ES modules** — Modern modular JavaScript (requires a local server — see below)
 
 ## Getting Started
 
-Just open the game in your browser:
+The hosted build is the easiest way to play:
 
 1. Go to **[the game page](https://yongsin91.github.io/exploding_kittens/)**
 2. Choose how many players (2–5)
@@ -77,16 +81,33 @@ Just open the game in your browser:
 
 That's it. No accounts, no downloads, no waiting.
 
+### Running locally
+
+The game uses **ES modules**, so opening `index.html` directly from disk
+(via `file://`) will **not** work in most browsers — module scripts are blocked
+by CORS on the `file://` protocol. Serve the directory over HTTP instead:
+
+```bash
+# Option A — Node (no install if you have npx)
+npx serve .
+
+# Option B — Python 3
+python3 -m http.server 8000
+```
+
+Then open the printed URL (e.g. `http://localhost:8000`) in your browser.
+
 ## Browser Support
 
 Works in any modern browser:
+
 - Chrome / Edge 90+
 - Firefox 88+
 - Safari 14+
 
 ## Tech Stack
 
-Built with vanilla HTML, CSS, and JavaScript — no frameworks, no build tools, no dependencies. The game is a single-page app with 14 JavaScript modules loaded via script tags. 148 end-to-end tests cover all game mechanics.
+Built with vanilla HTML, CSS, and JavaScript — no frameworks, no build tools, no external dependencies. The game is a single-page app with 14 JavaScript ES modules loaded via a single `<script type="module">` entry point. End-to-end tests (Playwright) and unit tests (Vitest) cover all game mechanics.
 
 ## License
 

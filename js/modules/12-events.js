@@ -24,6 +24,11 @@ import {Nope} from './08-nope.js';
 import {UIRenderer} from './10-ui-renderer.js';
 import {HotSeat} from './11-hotseat.js';
 import {GameFlow} from './13-flow.js';
+import {AI} from './09-ai.js';
+
+// Mandatory modals cannot be dismissed via backdrop click or Escape —
+// they require completing the required action (place EK, give a card).
+const MANDATORY_MODALS = new Set(['defuse-modal', 'favor-give-modal']);
 
 debug('[Module 12: Event Handler] Loading...');
 
@@ -365,14 +370,40 @@ function handleTargetSelect(targetPlayerId) {
             state.discardPile.push(favorCard);
         });
 
-        // Open nope window for favor, then show favor-give modal
+        // Open nope window for favor, then resolve the favor transfer
         const favorResult = CardEffects.resolveCardEffect('favor', playerId, targetPlayerId);
         const resolver = () => {
-            // After nope resolves, open favor-give modal
-            GameState.setState({
-                activeModal: 'favor-give-modal',
-                modalData: {targetPlayerId: targetPlayerId, requesterId: playerId}
-            });
+            const favorState = GameState.getState();
+            const favorTarget = favorState.players[targetPlayerId];
+            // If the target is an AI, the AI chooses which card to give.
+            // Do NOT reveal the AI's hand to the human — just transfer a card.
+            if (favorTarget && favorTarget.isAI) {
+                const chosenId = AI.aiChooseFavorCard(targetPlayerId);
+                if (chosenId) {
+                    const giveCard = favorTarget.hand.find(function (c) {
+                        return c.instanceId === chosenId;
+                    });
+                    if (giveCard) {
+                        Player.removeCardFromHand(targetPlayerId, chosenId);
+                        Player.addCardToHand(playerId, giveCard);
+                        GameState.logAction({
+                            type: 'FAVER_GIVEN',
+                            playerId: targetPlayerId,
+                            description:
+                                favorTarget.name +
+                                ' gave a card to ' +
+                                favorState.players[playerId].name
+                        });
+                    }
+                }
+                GameState.setState({activeModal: null, modalData: {}});
+            } else {
+                // Target is human — open favor-give modal so they choose a card
+                GameState.setState({
+                    activeModal: 'favor-give-modal',
+                    modalData: {targetPlayerId: targetPlayerId, requesterId: playerId}
+                });
+            }
         };
         Nope.openNopeWindow({
             type: 'play-card',
@@ -420,6 +451,17 @@ function handleFavorGive(cardInstanceId) {
         playerId: targetPlayerId,
         description: targetPlayer.name + ' gave a card to ' + state.players[requesterId].name
     });
+
+    // If the requester is an AI, resume its turn — it was waiting for the
+    // human to choose which card to give up.
+    const requester = state.players[requesterId];
+    if (requester && requester.isAI) {
+        if (window.AIController && typeof window.AIController.scheduleNextAIAction === 'function') {
+            window.AIController.scheduleNextAIAction(requesterId);
+        } else if (GameFlow && typeof GameFlow.handleTurnEnd === 'function') {
+            GameFlow.handleTurnEnd();
+        }
+    }
 }
 
 // ========== NOPE RESPONSE ==========
@@ -765,6 +807,10 @@ function handleKeyboard(e) {
             // Close active modal via state — UIRenderer handles DOM
             const state = GameState.getState();
             if (state.activeModal) {
+                // Mandatory modals cannot be dismissed via Escape
+                if (MANDATORY_MODALS.has(state.activeModal)) {
+                    break;
+                }
                 // Clear combo selection if closing combo modal
                 if (state.activeModal === 'combo-modal') {
                     clearComboSelection();

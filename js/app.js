@@ -110,7 +110,9 @@ function validateSetup() {
         setupState.playerCount < GAME_CONFIG.MIN_PLAYERS ||
         setupState.playerCount > GAME_CONFIG.MAX_PLAYERS
     ) {
-        errors.push(`Player count must be between ${GAME_CONFIG.MIN_PLAYERS} and ${GAME_CONFIG.MAX_PLAYERS}`);
+        errors.push(
+            `Player count must be between ${GAME_CONFIG.MIN_PLAYERS} and ${GAME_CONFIG.MAX_PLAYERS}`
+        );
     }
 
     if (!setupState.gameMode) {
@@ -193,9 +195,7 @@ function restoreSettings() {
 
         // Validate game mode
         const validModes = ['ai', 'hotseat'];
-        const gameMode = validModes.includes(saved.gameMode)
-            ? saved.gameMode
-            : DEFAULT_GAME_MODE;
+        const gameMode = validModes.includes(saved.gameMode) ? saved.gameMode : DEFAULT_GAME_MODE;
 
         // Validate AI difficulty
         const validDifficulties = ['easy', 'medium', 'hard'];
@@ -437,12 +437,26 @@ function showScreen(screenId) {
 // ========== MODAL MANAGEMENT ==========
 
 /**
+ * Modals that require a mandatory action and cannot be dismissed by the user
+ * (backdrop click, Escape, or close button). The only way to close them is to
+ * complete the required action (e.g. place the Exploding Kitten, give a card).
+ */
+const MANDATORY_MODALS = new Set(['defuse-modal', 'favor-give-modal']);
+
+/**
  * Close a modal by updating game state.
  * The UIRenderer reacts to the state change and handles all DOM manipulation.
  * This is the single entry point for user-initiated modal closing.
+ * Mandatory modals are ignored — they can only be closed by completing the
+ * required action, never by backdrop click or Escape.
  * @param {string} modalId - ID of modal to close (used for combo cleanup)
  */
 function closeModal(modalId) {
+    // Mandatory modals cannot be dismissed — require completing the action
+    if (MANDATORY_MODALS.has(modalId)) {
+        debug('[GameApp] Cannot dismiss mandatory modal:', modalId);
+        return;
+    }
     // Clear combo selection when closing combo modal
     if (modalId === 'combo-modal' && Events && typeof Events.clearComboSelection === 'function') {
         Events.clearComboSelection();

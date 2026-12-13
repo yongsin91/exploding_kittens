@@ -169,6 +169,25 @@ function executeAISingleCard(playerId, decision, player) {
             resolver: function () {
                 GameFlow.handleEffectPost(effectResult, playerId);
 
+                // Favor: prompt the target (human) to choose a card to give.
+                // The AI's turn resumes after the human picks a card
+                // (see Events.handleFavorGive).
+                if (
+                    card.type === 'favor' &&
+                    decision.targetId !== null &&
+                    decision.targetId !== undefined
+                ) {
+                    const favorState = GameState.getState();
+                    const favorTarget = favorState.players[decision.targetId];
+                    if (favorTarget && favorTarget.isHuman) {
+                        GameState.setState({
+                            activeModal: 'favor-give-modal',
+                            modalData: {targetPlayerId: decision.targetId, requesterId: playerId}
+                        });
+                    }
+                    return;
+                }
+
                 if (card.type === 'skip' || card.type === 'attack') {
                     GameFlow.handleTurnEnd();
                 }
@@ -179,7 +198,16 @@ function executeAISingleCard(playerId, decision, player) {
 
                 if (nopeResult.cancelled) {
                     scheduleNextAIAction(playerId);
-                } else if (card.type !== 'skip' && card.type !== 'attack') {
+                    return;
+                }
+                // If the favor-give modal is open (waiting for the human to
+                // give a card), do not schedule the next AI action —
+                // Events.handleFavorGive resumes the AI turn once the human
+                // picks a card.
+                if (currentState.activeModal === 'favor-give-modal') {
+                    return;
+                }
+                if (card.type !== 'skip' && card.type !== 'attack') {
                     scheduleNextAIAction(playerId);
                 }
             }
