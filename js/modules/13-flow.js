@@ -337,7 +337,7 @@ function handleEffectPost(effectResult, playerId) {
         CardEffects.executeShuffle();
     }
 
-    if (effectResult.effectType === 'see_future' && AI) {
+    if (effectResult.effectType === 'see_the_future' && AI) {
         const state = GameState.getState();
         const peekedCards = state.drawPile.slice(-3).reverse();
         AI.rememberPeekedCards(playerId, peekedCards);

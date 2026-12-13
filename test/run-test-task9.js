@@ -349,14 +349,14 @@ test('Medium AI — Disruption Attack', function () {
     assertEqual(decision.cardType, 'attack', 'Should play attack');
 });
 
-// Test 12: Medium AI — plays see_future when deck is small
+// Test 12: Medium AI — plays see_the_future when deck is small
 test('Medium AI — Info See Future', function () {
-    const hand = [makeCard('see_future', 'sf1'), makeCard('nope', 'n1')];
+    const hand = [makeCard('see_the_future', 'sf1'), makeCard('nope', 'n1')];
     setupAIPlayer(1, hand, 'medium');
     global.window.GameState.setState({drawPile: new Array(5)});
     const decision = global.window.AI.getAIDecision(1);
-    assertEqual(decision.action, 'play', 'Should play see_future with small deck');
-    assertEqual(decision.cardType, 'see_future', 'Should play see_future');
+    assertEqual(decision.action, 'play', 'Should play see_the_future with small deck');
+    assertEqual(decision.cardType, 'see_the_future', 'Should play see_the_future');
 });
 
 // Test 13: Medium AI — plays favor with target
@@ -637,17 +637,17 @@ test('Medium AI — Skip With Small Deck', function () {
     assert(decision.action === 'play' || decision.action === 'draw', 'Should return valid action');
 });
 
-// Test 41: Hard AI — nopes see_future 70% of time
+// Test 41: Hard AI — nopes see_the_future 70% of time
 test('Hard AI — Nopes See Future', function () {
     setupAIPlayer(1, [makeCard('nope', 'n1')], 'hard');
-    const action = {type: 'play-card', cardType: 'see_future', playerId: 0};
+    const action = {type: 'play-card', cardType: 'see_the_future', playerId: 0};
     let nopeCount = 0;
     for (let i = 0; i < 100; i++) {
         if (global.window.AI.getAINopeDecision(1, action)) nopeCount++;
     }
     assert(
         nopeCount > 50,
-        'Hard AI should nope see_future >50% of time (got ' + nopeCount + '/100)'
+        'Hard AI should nope see_the_future >50% of time (got ' + nopeCount + '/100)'
     );
 });
 

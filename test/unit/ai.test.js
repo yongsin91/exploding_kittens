@@ -138,11 +138,9 @@ describe('Module 09 — AI Decision Logic', () => {
             expect(decision.cardType).toBe('attack');
         });
 
-        it('plays favor when deck is small and no survival threat (favor priority)', () => {
+        it('plays see_the_future when deck is small and no survival threat', () => {
             // Small deck with no EK memory, no attack opportunity.
-            // Note: medium AI's see_the_future check searches for 'see_future'
-            // but the actual card type is 'see_the_future' — a known source
-            // bug, so see_the_future never fires. Favor (priority 4) fires next.
+            // Priority 3: See the Future fires when drawPile.length <= 8.
             giveHand(1, ['see_the_future', 'favor', 'tacocat']);
             setupDrawPile(['skip', 'attack']); // 2 cards
             GameState.setState({
@@ -152,7 +150,7 @@ describe('Module 09 — AI Decision Logic', () => {
             AI.clearPeekMemory(1);
             const decision = AI.getAIDecision(1);
             expect(decision.action).toBe('play');
-            expect(decision.cardType).toBe('favor');
+            expect(decision.cardType).toBe('see_the_future');
         });
 
         it('plays favor when has favor and no higher priority triggers', () => {
@@ -295,14 +293,14 @@ describe('Module 09 — AI Decision Logic', () => {
             AI.setDifficulty('medium');
             const named = AI.aiNameCardForThreeOfKind(1);
             // Should be one of the priority cards
-            const priorities = ['defuse', 'see_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
+            const priorities = ['defuse', 'see_the_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
             expect(priorities).toContain(named);
         });
 
         it('hard AI returns a high-value card type', () => {
             AI.setDifficulty('hard');
             const named = AI.aiNameCardForThreeOfKind(1);
-            const priorities = ['defuse', 'see_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
+            const priorities = ['defuse', 'see_the_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
             expect(priorities).toContain(named);
         });
     });

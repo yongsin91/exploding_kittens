@@ -130,7 +130,7 @@ function getCardValue(cardType) {
         defuse: 100, // Most valuable
         attack: 70,
         skip: 60,
-        see_future: 50,
+        see_the_future: 50,
         nope: 40,
         shuffle: 25,
         favor: 30,
@@ -234,11 +234,11 @@ function getMediumDecision(playerId, state, player) {
 
     // Priority 3: Info — See the Future if deck is getting small
     if (state.drawPile.length <= 8) {
-        const seeFutureCard = findCardsOfType(hand, 'see_future');
+        const seeFutureCard = findCardsOfType(hand, 'see_the_future');
         if (seeFutureCard.length > 0) {
             return {
                 action: 'play',
-                cardType: 'see_future',
+                cardType: 'see_the_future',
                 cardInstanceId: seeFutureCard[0].instanceId
             };
         }
@@ -450,7 +450,7 @@ function getAINopeDecision(playerId, pendingAction) {
         // Always nope Favor targeting self
         if (cardType === 'favor' && pendingAction.targetId === playerId) return true;
         // 70% nope See the Future (deny info)
-        if (cardType === 'see_future') return Math.random() < 0.7;
+        if (cardType === 'see_the_future') return Math.random() < 0.7;
         // 40% nope combos
         if (actionType && actionType.indexOf('combo') !== -1) {
             if (pendingAction.targetId === playerId) return true;
@@ -472,7 +472,7 @@ function getAINopeDecision(playerId, pendingAction) {
         if (nextPlayer && nextPlayer.id === playerId) return true;
     }
     // 50% nope See the Future
-    if (cardType === 'see_future') return Math.random() < 0.5;
+    if (cardType === 'see_the_future') return Math.random() < 0.5;
     // 30% nope combo targeting self
     if (actionType && actionType.indexOf('combo') !== -1 && pendingAction.targetId === playerId) {
         return Math.random() < 0.3;
@@ -563,7 +563,7 @@ function aiNameCardForThreeOfKind(playerId) {
 
     // Medium/Hard: Check what other players likely have
     // Priority: Defuse > See the Future > Attack > Skip > Nope
-    const priorities = ['defuse', 'see_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
+    const priorities = ['defuse', 'see_the_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
 
     // Hard: Check discard pile to know what's been played
     if (difficulty === 'hard') {
