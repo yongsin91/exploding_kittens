@@ -267,43 +267,51 @@ test.describe('Favor Card', () => {
         expect(count).toBeGreaterThan(0);
     });
 
-    test('selecting favor target opens give modal', async ({page}) => {
+    test('selecting AI favor target does not reveal AI hand', async ({page}) => {
         await setupControlledGame(page, {
             handCards: ['favor', 'defuse', 'nope', 'skip', 'attack'],
             deckCards: ['skip', 'attack', 'favor', 'shuffle']
+        });
+
+        // Give the AI a known hand with no Nope so it cannot cancel the favor.
+        const aiHandBefore = await page.evaluate(() => {
+            window.GameState.mutate(function (state) {
+                const make = (type, i) => ({
+                    instanceId: 'ai-card-' + i,
+                    type: type,
+                    emoji: window.CARD_TYPES[type].emoji,
+                    name: window.CARD_TYPES[type].name,
+                    cornerIcon: window.CARD_TYPES[type].cornerIcon || null
+                });
+                state.players[1].hand = [make('tacocat', 0), make('shuffle', 1), make('skip', 2)];
+            });
+            window.UIRenderer.forceRender();
+            return window.GameState.getState().players[1].hand.length;
         });
 
         const favorCard = page.locator('#player-hand .card[data-card-type="favor"]').first();
         await favorCard.click();
         await page.waitForTimeout(500);
 
-        // Select first target
+        // Select first target (the AI in a 2-player game).
         const targetBtn = page.locator('#favor-target-list .target-btn').first();
         await targetBtn.click();
-        await page.waitForTimeout(500);
 
-        // Wait for nope to resolve and favor-give modal to appear
-        let found = false;
-        for (let i = 0; i < 20; i++) {
-            const state = await getGameState(page);
-            if (state.activeModal === 'favor-give-modal') {
-                found = true;
-                break;
-            }
-            // Dismiss nope if present
-            const nopeActive = await page
-                .locator('#nope-modal')
-                .evaluate((el) => el.classList.contains('modal--active'));
-            if (nopeActive) {
-                const letItBtn = page.locator('#nope-no-btn');
-                if (await letItBtn.isVisible()) {
-                    await letItBtn.click();
-                    await page.waitForTimeout(300);
-                }
-            }
-            await page.waitForTimeout(500);
-        }
-        expect(found).toBe(true);
+        // Nope window auto-resolves in AI mode (~1s). Wait for resolution.
+        await page.waitForTimeout(3000);
+
+        // Targeting the AI must NOT open the favor-give modal - the AI chooses
+        // which card to give; its hand is never revealed to the human.
+        const giveModalActive = await page
+            .locator('#favor-give-modal')
+            .evaluate((el) => el.classList.contains('modal--active'));
+        expect(giveModalActive).toBe(false);
+
+        // The AI gave the human a card (AI hand shrank by 1).
+        const aiHandAfter = await page.evaluate(
+            () => window.GameState.getState().players[1].hand.length
+        );
+        expect(aiHandAfter).toBe(aiHandBefore - 1);
     });
 });
 
