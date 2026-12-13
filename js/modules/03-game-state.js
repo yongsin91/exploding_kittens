@@ -16,8 +16,6 @@
  * @exports {Object} GameState with methods: getState, setState, subscribe, logAction, reset
  */
 
-'use strict';
-
 import {GAME_CONFIG, debug} from './01-constants.js';
 
 debug('[Module 3: Game State Manager] Loading...');

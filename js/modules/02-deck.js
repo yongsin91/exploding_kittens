@@ -21,8 +21,6 @@
  * Implementation: Complete
  */
 
-'use strict';
-
 import {CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug} from './01-constants.js';
 
 debug('[Module 2: Deck & Shuffle] Loading...');

@@ -7,7 +7,6 @@
  * - Favor: force player to give random card
  * - Shuffle: shuffle draw pile
  * - See the Future: peek top 3 cards
- * - Defuse: place Exploding Kitten back in deck
  * - Exploding Kitten: only via draw (handled by Turn Engine)
  * - Cat Cards: no individual effect (handled by Combo Resolver)
  *
@@ -15,8 +14,6 @@
  * @requires Modules 1, 3, 4, 5, 10 (Constants, GameState, Player, TurnEngine, UIRenderer)
  * @exports {Object} CardEffects with effect resolution methods
  */
-
-'use strict';
 
 import {CARD_TYPES, GAME_CONFIG, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
@@ -347,7 +344,6 @@ function handleSeeTheFuture(playerId) {
     }
 }
 
-
 /**
  * Nope effect: Cancel a card effect
  * This is special - it responds to other cards being played
@@ -381,7 +377,6 @@ function handleNope(playerId) {
 }
 
 // ========== UTILITY FUNCTIONS ==========
-
 
 /**
  * Get card effect description

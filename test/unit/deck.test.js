@@ -191,4 +191,10 @@ describe('Module 02 — Deck & Shuffle Logic', () => {
             expect(cleanDeck).toHaveLength(5);
         });
     });
+
+    describe('Deck API freeze', () => {
+        it('Deck object is frozen (immutable API)', () => {
+            expect(Object.isFrozen(window.Deck)).toBe(true);
+        });
+    });
 });

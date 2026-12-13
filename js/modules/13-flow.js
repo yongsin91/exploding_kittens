@@ -17,8 +17,6 @@
  * @exports {Object} GameFlow
  */
 
-'use strict';
-
 import {debug} from './01-constants.js';
 import {Deck} from './02-deck.js';
 import {GameState} from './03-game-state.js';

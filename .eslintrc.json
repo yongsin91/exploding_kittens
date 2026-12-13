@@ -20,7 +20,7 @@
     },
     "overrides": [
         {
-            "files": ["js/**/*.js"],
+            "files": ["js/**/*.js", "test/unit/**/*.js"],
             "parserOptions": {
                 "ecmaVersion": 2022,
                 "sourceType": "module"

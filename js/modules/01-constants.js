@@ -19,8 +19,6 @@
  * Implementation: Complete
  */
 
-'use strict';
-
 // ========== CARD TYPE DEFINITIONS ==========
 
 /**

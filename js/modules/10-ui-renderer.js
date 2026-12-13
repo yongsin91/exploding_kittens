@@ -15,8 +15,6 @@
  * @exports {Object} UIRenderer with rendering methods
  */
 
-'use strict';
-
 import {CARD_TYPES, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
 // Events is imported at runtime via window.Events to avoid circular

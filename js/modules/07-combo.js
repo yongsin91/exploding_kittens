@@ -15,8 +15,6 @@
  * @exports {Object} Combo with combo detection/resolution methods
  */
 
-'use strict';
-
 import {CARD_TYPES, COMBO_TYPES, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
 import {Player} from './04-player.js';
