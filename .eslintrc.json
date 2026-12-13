@@ -17,5 +17,14 @@
         "no-unused-vars": "warn",
         "no-undef": "warn",
         "func-style": ["error", "declaration", {"allowArrowFunctions": true}]
-    }
+    },
+    "overrides": [
+        {
+            "files": ["js/**/*.js"],
+            "parserOptions": {
+                "ecmaVersion": 2022,
+                "sourceType": "module"
+            }
+        }
+    ]
 }

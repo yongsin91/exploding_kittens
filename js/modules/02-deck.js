@@ -11,273 +11,252 @@
  * Input: CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG (from Module 1)
  *
  * Output:
- * - window.Deck.createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
- * - window.Deck.shuffle(array) → shuffled copy of array
- * - window.Deck.removeExplodingKittens(deck) → { cleanDeck, removedKittens }
- * - window.Deck.removeDefuses(deck) → { cleanDeck, removedDefuses }
+ * - shuffle(array) → shuffled copy of array
+ * - createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
+ * - removeExplodingKittens(deck) → { cleanDeck, removedKittens }
+ * - removeDefuses(deck) → { cleanDeck, removedDefuses }
  *
- * Dependencies: Module 1 (CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG)
+ * Dependencies: Module 1 (CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug)
  *
  * Implementation: Complete
  */
 
-(function () {
-    'use strict';
+'use strict';
 
-    window.debug('[Module 2: Deck & Shuffle] Loading...');
+import {CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug} from './01-constants.js';
 
-    // ===== ERROR HANDLING =====
+debug('[Module 2: Deck & Shuffle] Loading...');
 
-    /**
-     * Check if Module 1 constants are loaded
-     */
-    function validateDependencies() {
-        if (!window.CARD_TYPES || !window.DECK_COMPOSITION || !window.GAME_CONFIG) {
-            throw new Error('Module 2: Required constants from Module 1 not found');
-        }
+// ========== SHUFFLE ALGORITHM ==========
+
+/**
+ * Fisher-Yates shuffle algorithm
+ * Creates a new shuffled copy of an array without mutating the original
+ *
+ * Time Complexity: O(n)
+ * Space Complexity: O(n)
+ *
+ * @param {Array} array - Array to shuffle
+ * @returns {Array} New shuffled array
+ */
+function shuffle(array) {
+    if (!array || !Array.isArray(array)) {
+        console.warn('[Module 2] shuffle() called with non-array:', array);
+        return [];
     }
 
-    // ========== SHUFFLE ALGORITHM ==========
+    // Create a copy to avoid mutation
+    const shuffled = [...array];
+    const length = shuffled.length;
 
-    /**
-     * Fisher-Yates shuffle algorithm
-     * Creates a new shuffled copy of an array without mutating the original
-     *
-     * Time Complexity: O(n)
-     * Space Complexity: O(n)
-     *
-     * @param {Array} array - Array to shuffle
-     * @returns {Array} New shuffled array
-     */
-    function shuffle(array) {
-        if (!array || !Array.isArray(array)) {
-            console.warn('[Module 2] shuffle() called with non-array:', array);
-            return [];
-        }
+    // Fisher-Yates algorithm
+    for (let i = length - 1; i > 0; i--) {
+        // Random index from 0 to i (inclusive)
+        const randomIndex = Math.floor(Math.random() * (i + 1));
 
-        // Create a copy to avoid mutation
-        const shuffled = [...array];
-        const length = shuffled.length;
-
-        // Fisher-Yates algorithm
-        for (let i = length - 1; i > 0; i--) {
-            // Random index from 0 to i (inclusive)
-            const randomIndex = Math.floor(Math.random() * (i + 1));
-
-            // Swap elements
-            [shuffled[i], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[i]];
-        }
-
-        return shuffled;
+        // Swap elements
+        [shuffled[i], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[i]];
     }
 
-    // ========== DECK CREATION HELPERS ==========
+    return shuffled;
+}
 
-    /**
-     * Create instances of all cards in the deck
-     * Each card instance gets a unique ID for tracking
-     *
-     * Format of card instance: { instanceId, type, cornerIcon, emoji, name }
-     *
-     * @returns {Array} Array of card instances
-     */
-    function generateCardInstances() {
-        const cards = [];
+// ========== DECK CREATION HELPERS ==========
 
-        window.DECK_COMPOSITION.forEach(({type, count}) => {
-            const cardType = window.CARD_TYPES[type];
+/**
+ * Create instances of all cards in the deck
+ * Each card instance gets a unique ID for tracking
+ *
+ * Format of card instance: { instanceId, type, cornerIcon, emoji, name }
+ *
+ * @returns {Array} Array of card instances
+ */
+function generateCardInstances() {
+    const cards = [];
 
-            if (!cardType) {
-                console.warn(`[Module 2] Unknown card type: ${type}`);
-                return;
-            }
+    DECK_COMPOSITION.forEach(({type, count}) => {
+        const cardType = CARD_TYPES[type];
 
-            for (let i = 0; i < count; i++) {
-                cards.push({
-                    instanceId: `${type}-${i + 1}`,
-                    type: type,
-                    cornerIcon: cardType.cornerIcon,
-                    emoji: cardType.emoji,
-                    name: cardType.name
-                });
-            }
-        });
-
-        return cards;
-    }
-
-    /**
-     * Remove all Exploding Kittens from a deck
-     * Used in setup sequence to segregate dangerous cards
-     *
-     * @param {Array} deck - Deck array
-     * @returns {Object} { cleanDeck, removedKittens }
-     */
-    function removeExplodingKittens(deck) {
-        const removedKittens = [];
-        const cleanDeck = [];
-
-        deck.forEach((card) => {
-            if (card.type === 'exploding_kitten') {
-                removedKittens.push(card);
-            } else {
-                cleanDeck.push(card);
-            }
-        });
-
-        return {cleanDeck, removedKittens};
-    }
-
-    /**
-     * Remove all Defuse cards from a deck
-     * Used in setup sequence to distribute starting defuses
-     *
-     * @param {Array} deck - Deck array
-     * @returns {Object} { cleanDeck, removedDefuses }
-     */
-    function removeDefuses(deck) {
-        const removedDefuses = [];
-        const cleanDeck = [];
-
-        deck.forEach((card) => {
-            if (card.type === 'defuse') {
-                removedDefuses.push(card);
-            } else {
-                cleanDeck.push(card);
-            }
-        });
-
-        return {cleanDeck, removedDefuses};
-    }
-
-    // ========== MAIN DECK CREATION ==========
-
-    /**
-     * Create and initialize a deck sized for the given player count.
-     * Returns a shuffled deck containing (playerCount - 1) Exploding Kittens,
-     * 6 Defuses, and 46 other cards — ready for gameplay.
-     *
-     * The playerCount parameter controls the Exploding Kitten count so that
-     * there is exactly one fewer EK than players (per the game rules).
-     * Initial hand dealing and Defuse distribution are handled by Module 13
-     * (Game Flow), which temporarily removes EKs/Defuses before dealing and
-     * re-inserts them afterwards.
-     *
-     * @param {number} playerCount - Number of players (2-5); controls EK count
-     * @returns {Array} Shuffled deck with (playerCount - 1) EKs, ready for gameplay
-     * @throws {Error} If playerCount is invalid
-     */
-    function createDeck(playerCount) {
-        // Validate input
-        if (!Number.isInteger(playerCount)) {
-            throw new Error(`createDeck(): playerCount must be an integer, got ${playerCount}`);
+        if (!cardType) {
+            console.warn(`[Module 2] Unknown card type: ${type}`);
+            return;
         }
 
-        if (
-            playerCount < window.GAME_CONFIG.MIN_PLAYERS ||
-            playerCount > window.GAME_CONFIG.MAX_PLAYERS
-        ) {
-            throw new Error(
-                `createDeck(): playerCount must be ${window.GAME_CONFIG.MIN_PLAYERS}-${window.GAME_CONFIG.MAX_PLAYERS}, got ${playerCount}`
-            );
-        }
-
-        const ekCount = playerCount - 1;
-        const expectedDeckSize = 52 + ekCount; // 46 non-EK/Defuse + 6 Defuse + ekCount EKs
-
-        window.debug(
-            `[Module 2] Creating ${expectedDeckSize}-card deck for ${playerCount} players (${ekCount} Exploding Kittens)...`
-        );
-
-        try {
-            // Generate all 56 card instances (includes 4 EKs)
-            let deck = generateCardInstances();
-            window.debug(`[Module 2] Generated ${deck.length} card instances`);
-
-            // Adjust Exploding Kitten count to playerCount - 1
-            // generateCardInstances always produces 4 EKs; keep only ekCount
-            const ekResult = removeExplodingKittens(deck);
-            deck = ekResult.cleanDeck.concat(ekResult.removedKittens.slice(0, ekCount));
-
-            if (deck.length !== expectedDeckSize) {
-                throw new Error(`Expected ${expectedDeckSize} cards, generated ${deck.length}`);
-            }
-
-            // Shuffle the deck
-            deck = shuffle(deck);
-            window.debug(`[Module 2] Shuffled ${expectedDeckSize}-card deck`);
-
-            // Validate composition
-            const summary = getDeckSummary(deck);
-            const expectedCounts = {
-                exploding_kitten: ekCount,
-                defuse: 6,
-                nope: 5,
-                attack: 4,
-                skip: 4,
-                favor: 4,
-                shuffle: 4,
-                see_the_future: 5,
-                tacocat: 4,
-                cattermelon: 4,
-                hairy_potato_cat: 4,
-                beard_cat: 4,
-                rainbow_cat: 4
-            };
-
-            let compositionValid = true;
-            Object.entries(expectedCounts).forEach(([type, expected]) => {
-                if (summary[type] !== expected) {
-                    console.warn(
-                        `[Module 2] Warning: ${type} count is ${summary[type]}, expected ${expected}`
-                    );
-                    compositionValid = false;
-                }
+        for (let i = 0; i < count; i++) {
+            cards.push({
+                instanceId: `${type}-${i + 1}`,
+                type: type,
+                cornerIcon: cardType.cornerIcon,
+                emoji: cardType.emoji,
+                name: cardType.name
             });
-
-            window.debug(
-                `[Module 2] ✓ Deck created successfully (${expectedDeckSize} cards, ${ekCount} Exploding Kittens, ready for gameplay)`
-            );
-
-            return deck;
-        } catch (error) {
-            console.error(`[Module 2] Error creating deck:`, error);
-            throw error;
         }
+    });
+
+    return cards;
+}
+
+/**
+ * Remove all Exploding Kittens from a deck
+ * Used in setup sequence to segregate dangerous cards
+ *
+ * @param {Array} deck - Deck array
+ * @returns {Object} { cleanDeck, removedKittens }
+ */
+function removeExplodingKittens(deck) {
+    const removedKittens = [];
+    const cleanDeck = [];
+
+    deck.forEach((card) => {
+        if (card.type === 'exploding_kitten') {
+            removedKittens.push(card);
+        } else {
+            cleanDeck.push(card);
+        }
+    });
+
+    return {cleanDeck, removedKittens};
+}
+
+/**
+ * Remove all Defuse cards from a deck
+ * Used in setup sequence to distribute starting defuses
+ *
+ * @param {Array} deck - Deck array
+ * @returns {Object} { cleanDeck, removedDefuses }
+ */
+function removeDefuses(deck) {
+    const removedDefuses = [];
+    const cleanDeck = [];
+
+    deck.forEach((card) => {
+        if (card.type === 'defuse') {
+            removedDefuses.push(card);
+        } else {
+            cleanDeck.push(card);
+        }
+    });
+
+    return {cleanDeck, removedDefuses};
+}
+
+// ========== MAIN DECK CREATION ==========
+
+/**
+ * Create and initialize a deck sized for the given player count.
+ * Returns a shuffled deck containing (playerCount - 1) Exploding Kittens,
+ * 6 Defuses, and 46 other cards — ready for gameplay.
+ *
+ * The playerCount parameter controls the Exploding Kitten count so that
+ * there is exactly one fewer EK than players (per the game rules).
+ * Initial hand dealing and Defuse distribution are handled by Module 13
+ * (Game Flow), which temporarily removes EKs/Defuses before dealing and
+ * re-inserts them afterwards.
+ *
+ * @param {number} playerCount - Number of players (2-5); controls EK count
+ * @returns {Array} Shuffled deck with (playerCount - 1) EKs, ready for gameplay
+ * @throws {Error} If playerCount is invalid
+ */
+function createDeck(playerCount) {
+    // Validate input
+    if (!Number.isInteger(playerCount)) {
+        throw new Error(`createDeck(): playerCount must be an integer, got ${playerCount}`);
     }
 
-    // ========== DEBUGGING & TESTING ==========
-
-    /**
-     * Get deck composition summary for debugging
-     * Useful for verifying deck creation results
-     *
-     * @param {Array} deck - Deck to analyze
-     * @returns {Object} Composition breakdown by card type
-     */
-    function getDeckSummary(deck) {
-        const summary = {};
-
-        deck.forEach((card) => {
-            if (!summary[card.type]) {
-                summary[card.type] = 0;
-            }
-            summary[card.type]++;
-        });
-
-        return summary;
+    if (playerCount < GAME_CONFIG.MIN_PLAYERS || playerCount > GAME_CONFIG.MAX_PLAYERS) {
+        throw new Error(
+            `createDeck(): playerCount must be ${GAME_CONFIG.MIN_PLAYERS}-${GAME_CONFIG.MAX_PLAYERS}, got ${playerCount}`
+        );
     }
 
-    // ========== INITIALIZATION & EXPORT ==========
+    const ekCount = playerCount - 1;
+    const expectedDeckSize = 52 + ekCount; // 46 non-EK/Defuse + 6 Defuse + ekCount EKs
+
+    debug(
+        `[Module 2] Creating ${expectedDeckSize}-card deck for ${playerCount} players (${ekCount} Exploding Kittens)...`
+    );
 
     try {
-        validateDependencies();
+        // Generate all 56 card instances (includes 4 EKs)
+        let deck = generateCardInstances();
+        debug(`[Module 2] Generated ${deck.length} card instances`);
 
-        // Export public functions
-        window.Deck = Object.freeze({shuffle, createDeck, removeExplodingKittens, removeDefuses});
+        // Adjust Exploding Kitten count to playerCount - 1
+        // generateCardInstances always produces 4 EKs; keep only ekCount
+        const ekResult = removeExplodingKittens(deck);
+        deck = ekResult.cleanDeck.concat(ekResult.removedKittens.slice(0, ekCount));
 
-        window.debug('[Module 2: Deck & Shuffle] Loaded');
+        if (deck.length !== expectedDeckSize) {
+            throw new Error(`Expected ${expectedDeckSize} cards, generated ${deck.length}`);
+        }
+
+        // Shuffle the deck
+        deck = shuffle(deck);
+        debug(`[Module 2] Shuffled ${expectedDeckSize}-card deck`);
+
+        // Validate composition
+        const summary = getDeckSummary(deck);
+        const expectedCounts = {
+            exploding_kitten: ekCount,
+            defuse: 6,
+            nope: 5,
+            attack: 4,
+            skip: 4,
+            favor: 4,
+            shuffle: 4,
+            see_the_future: 5,
+            tacocat: 4,
+            cattermelon: 4,
+            hairy_potato_cat: 4,
+            beard_cat: 4,
+            rainbow_cat: 4
+        };
+
+        let compositionValid = true;
+        Object.entries(expectedCounts).forEach(([type, expected]) => {
+            if (summary[type] !== expected) {
+                console.warn(
+                    `[Module 2] Warning: ${type} count is ${summary[type]}, expected ${expected}`
+                );
+                compositionValid = false;
+            }
+        });
+
+        debug(
+            `[Module 2] ✓ Deck created successfully (${expectedDeckSize} cards, ${ekCount} Exploding Kittens, ready for gameplay)`
+        );
+
+        return deck;
     } catch (error) {
-        console.error('[Module 2: Deck & Shuffle] Load failed:', error);
+        console.error(`[Module 2] Error creating deck:`, error);
+        throw error;
     }
-})();
+}
+
+// ========== DEBUGGING & TESTING ==========
+
+/**
+ * Get deck composition summary for debugging
+ * Useful for verifying deck creation results
+ *
+ * @param {Array} deck - Deck to analyze
+ * @returns {Object} Composition breakdown by card type
+ */
+function getDeckSummary(deck) {
+    const summary = {};
+
+    deck.forEach((card) => {
+        if (!summary[card.type]) {
+            summary[card.type] = 0;
+        }
+        summary[card.type]++;
+    });
+
+    return summary;
+}
+
+// ========== EXPORTS ==========
+
+const Deck = Object.freeze({shuffle, createDeck, removeExplodingKittens, removeDefuses});
+
+export {Deck};

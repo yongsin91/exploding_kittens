@@ -2,8 +2,7 @@
 
 const {expect} = require('@playwright/test');
 
-const path = require('path');
-const BASE_URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+const BASE_URL = 'http://localhost:8765/index.html';
 
 /**
  * Navigate to the game page and wait for it to load.
