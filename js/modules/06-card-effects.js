@@ -244,7 +244,7 @@
     function executeShuffle() {
         try {
             window.GameState.mutate(function (state) {
-                state.drawPile = window.shuffle(state.drawPile);
+                state.drawPile = window.Deck.shuffle(state.drawPile);
             });
             window.UIRenderer.forceRender();
             return true;
