@@ -112,8 +112,11 @@ function handleAttack(playerId) {
         const currentRemaining = state.attackTurnsRemaining;
         const turnsToPass = (currentRemaining > 0 ? currentRemaining - 1 : 0) + 2;
 
-        // Activate attack for next player
-        TurnEngine.activateAttack(turnsToPass);
+        // NOTE: Attack activation is DEFERRED to the nope resolver callback.
+        // Previously, TurnEngine.activateAttack() was called here, queuing
+        // extra turns BEFORE the nope window opened — so noping an Attack
+        // had no effect. Now the resolver calls activateAttack only if the
+        // action proceeds (not noped). (Issue #71, Bug 3.)
 
         GameState.logAction({
             type: 'CARD_PLAYED',

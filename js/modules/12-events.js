@@ -195,6 +195,10 @@ function playCard(cardInstanceId, targetId) {
 
             // Attack card ends the turn (next player gets 2 turns)
             if (card.type === 'attack') {
+                // Activate attack only after nope resolves (Issue #71, Bug 3)
+                if (result.turnsGranted) {
+                    TurnEngine.activateAttack(result.turnsGranted);
+                }
                 if (GameFlow && typeof GameFlow.handleTurnEnd === 'function') {
                     GameFlow.handleTurnEnd();
                 }
@@ -264,6 +268,11 @@ function handleDrawClick() {
         return;
     }
 
+    // Drawing a card invalidates all AI See-the-Future memories (Issue #71, Bug 5)
+    if (GameFlow && typeof GameFlow.clearAllAIPeekMemory === 'function') {
+        GameFlow.clearAllAIPeekMemory();
+    }
+
     // Track the drawn card for the slide-to-hand animation
     if (result.card && result.card.instanceId) {
         GameState.mutate(function (state) {
@@ -306,19 +315,11 @@ function handleEndTurnClick() {
         return;
     }
 
-    // If no cards played this turn, must draw a card to end turn
-    const state = GameState.getState();
-    if (state.cardsPlayed.length === 0) {
-        handleDrawClick();
-        return;
-    }
-
-    // Cards have been played — end turn directly
-    if (GameFlow && typeof GameFlow.handleTurnEnd === 'function') {
-        GameFlow.handleTurnEnd();
-    } else {
-        TurnEngine.endTurn();
-    }
+    // End Turn ALWAYS draws a card. Skip and Attack exempt themselves by
+    // calling GameFlow.handleTurnEnd() directly from their nope resolver —
+    // they never reach this function. So if we are here, the player must
+    // draw to end their turn (Issue #71, Bug 1).
+    handleDrawClick();
 }
 
 // ========== TARGET SELECTION ==========
@@ -472,25 +473,26 @@ function handleFavorGive(cardInstanceId) {
  * @param {number} [playerId] - Player responding (optional, defaults to current)
  */
 function handleNopeResponse(wantNope, playerId) {
+    // In hot-seat mode, delegate entirely to the HotSeat controller which
+    // manages the pass-screen queue, plays the nope card, and advances to
+    // the next player. (Issue #71, Bug 2 — previously the "wantNope" branch
+    // bypassed HotSeat, so the queue never advanced after a nope.)
+    if (HotSeat && HotSeat.isHotSeatMode() && typeof HotSeat.handleNopeResponse === 'function') {
+        HotSeat.handleNopeResponse(wantNope);
+        return;
+    }
+
+    // AI mode
     if (wantNope) {
         if (playerId === undefined) {
-            // Use pending nope player from HotSeat if available
-            if (
-                HotSeat &&
-                HotSeat.isHotSeatMode() &&
-                typeof HotSeat.getPendingNopePlayerId === 'function'
-            ) {
-                playerId = HotSeat.getPendingNopePlayerId();
-            } else {
-                // AI mode — find the human player who can nope
-                const eligiblePlayers = Nope.getEligibleNopePlayers();
-                const humanEligible = eligiblePlayers.find(function (p) {
-                    const player = Player.getPlayerById(p.id);
-                    return player && player.isHuman;
-                });
-                if (humanEligible) {
-                    playerId = humanEligible.id;
-                }
+            // AI mode — find the human player who can nope
+            const eligiblePlayers = Nope.getEligibleNopePlayers();
+            const humanEligible = eligiblePlayers.find(function (p) {
+                const player = Player.getPlayerById(p.id);
+                return player && player.isHuman;
+            });
+            if (humanEligible) {
+                playerId = humanEligible.id;
             }
         }
 
@@ -501,16 +503,8 @@ function handleNopeResponse(wantNope, playerId) {
             Nope.closeNopeWindow();
         }
     } else {
-        // Player declines — close nope window or move to next player
-        if (
-            HotSeat &&
-            HotSeat.isHotSeatMode() &&
-            typeof HotSeat.handleNopeResponse === 'function'
-        ) {
-            HotSeat.handleNopeResponse(false);
-        } else {
-            Nope.closeNopeWindow();
-        }
+        // Player declines — close nope window
+        Nope.closeNopeWindow();
     }
 }
 
