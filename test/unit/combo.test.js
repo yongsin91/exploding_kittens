@@ -1,8 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import './setup.js';
-import {makeCard, makeCards} from './setup.js';
-
-const {Combo} = window;
+import {Combo, makeCard, makeCards} from './setup.js';
 
 describe('Module 07 — Combo Detection', () => {
     describe('detectCombo()', () => {
@@ -73,7 +71,13 @@ describe('Module 07 — Combo Detection', () => {
         });
 
         it('detects pair for each cat type', () => {
-            const catTypes = ['tacocat', 'cattermelon', 'hairy_potato_cat', 'beard_cat', 'rainbow_cat'];
+            const catTypes = [
+                'tacocat',
+                'cattermelon',
+                'hairy_potato_cat',
+                'beard_cat',
+                'rainbow_cat'
+            ];
             for (const type of catTypes) {
                 const combo = Combo.detectCombo(makeCards(type, 2));
                 expect(combo).not.toBeNull();

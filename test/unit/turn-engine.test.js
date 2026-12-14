@@ -1,8 +1,14 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import './setup.js';
-import {setupPlayers, setupDrawPile, giveHand, makeCard} from './setup.js';
-
-const {TurnEngine, GameState, Player} = window;
+import {
+    TurnEngine,
+    GameState,
+    Player,
+    setupPlayers,
+    setupDrawPile,
+    giveHand,
+    makeCard
+} from './setup.js';
 
 describe('Module 05 — Turn Engine', () => {
     beforeEach(() => {

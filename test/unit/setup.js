@@ -10,7 +10,13 @@
  *   window.Deck, window.Combo, window.TurnEngine, window.AI, etc.
  */
 
-import {CARD_TYPES, DECK_COMPOSITION, COMBO_TYPES, GAME_CONFIG, debug} from '../../js/modules/01-constants.js';
+import {
+    CARD_TYPES,
+    DECK_COMPOSITION,
+    COMBO_TYPES,
+    GAME_CONFIG,
+    debug
+} from '../../js/modules/01-constants.js';
 import {Deck} from '../../js/modules/02-deck.js';
 import {GameState} from '../../js/modules/03-game-state.js';
 import {Player} from '../../js/modules/04-player.js';
@@ -45,6 +51,28 @@ global.window.CardEffects = CardEffects;
 global.window.Combo = Combo;
 global.window.Nope = Nope;
 global.window.AI = AI;
+
+// --- Re-export modules for direct ES import by unit tests ---
+// Unit tests import their module APIs from here (e.g.
+//   `import {AI, GameState} from './setup.js';`) instead of reading them off
+// the `window` global. The `global.window` shim above remains ONLY because
+// production modules 03/06 reference `window.GAME_CONFIG` / `window.Deck` at
+// runtime for browser/E2E compatibility — tests no longer depend on it for
+// API access. (Task 3: decouple window test globals from production.)
+export {
+    CARD_TYPES,
+    DECK_COMPOSITION,
+    COMBO_TYPES,
+    GAME_CONFIG,
+    Deck,
+    GameState,
+    Player,
+    TurnEngine,
+    CardEffects,
+    Combo,
+    Nope,
+    AI
+};
 
 // --- Test helpers ---
 

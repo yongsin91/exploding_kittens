@@ -1,8 +1,6 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import './setup.js';
-import {setupPlayers, setupDrawPile, giveHand, makeCard} from './setup.js';
-
-const {AI, GameState, Player} = window;
+import {AI, GameState, Player, setupPlayers, setupDrawPile, giveHand, makeCard} from './setup.js';
 
 describe('Module 09 — AI Decision Logic', () => {
     beforeEach(() => {
@@ -123,7 +121,11 @@ describe('Module 09 — AI Decision Logic', () => {
             giveHand(1, ['skip', 'attack', 'favor']);
             GameState.setState({currentPlayerIndex: 1});
             // Simulate that AI peeked and saw EK on top
-            AI.rememberPeekedCards(1, [makeCard('exploding_kitten'), makeCard('skip'), makeCard('attack')]);
+            AI.rememberPeekedCards(1, [
+                makeCard('exploding_kitten'),
+                makeCard('skip'),
+                makeCard('attack')
+            ]);
             const decision = AI.getAIDecision(1);
             expect(decision.action).toBe('play');
             expect(decision.cardType).toBe('skip');
@@ -293,14 +295,30 @@ describe('Module 09 — AI Decision Logic', () => {
             AI.setDifficulty('medium');
             const named = AI.aiNameCardForThreeOfKind(1);
             // Should be one of the priority cards
-            const priorities = ['defuse', 'see_the_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
+            const priorities = [
+                'defuse',
+                'see_the_future',
+                'attack',
+                'skip',
+                'nope',
+                'favor',
+                'shuffle'
+            ];
             expect(priorities).toContain(named);
         });
 
         it('hard AI returns a high-value card type', () => {
             AI.setDifficulty('hard');
             const named = AI.aiNameCardForThreeOfKind(1);
-            const priorities = ['defuse', 'see_the_future', 'attack', 'skip', 'nope', 'favor', 'shuffle'];
+            const priorities = [
+                'defuse',
+                'see_the_future',
+                'attack',
+                'skip',
+                'nope',
+                'favor',
+                'shuffle'
+            ];
             expect(priorities).toContain(named);
         });
     });
@@ -340,48 +358,70 @@ describe('Module 09 — AI Decision Logic', () => {
             GameState.mutate((s) => {
                 s.players[1].hand = [makeCard('skip')];
             });
-            expect(AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 0})).toBe(false);
+            expect(
+                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 0})
+            ).toBe(false);
         });
 
         it('returns false when AI is the action player (no self-nope)', () => {
-            expect(AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 1})).toBe(false);
+            expect(
+                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 1})
+            ).toBe(false);
         });
 
         it('hard AI nopes attack targeting next player (self)', () => {
             AI.setDifficulty('hard');
             // Player 0 attacks, player 1 is next
             GameState.setState({currentPlayerIndex: 0});
-            expect(AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 0})).toBe(true);
+            expect(
+                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 0})
+            ).toBe(true);
         });
 
         it('hard AI nopes favor targeting self', () => {
             AI.setDifficulty('hard');
             expect(
-                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'favor', playerId: 0, targetId: 1})
+                AI.getAINopeDecision(1, {
+                    type: 'PLAY_CARD',
+                    cardType: 'favor',
+                    playerId: 0,
+                    targetId: 1
+                })
             ).toBe(true);
         });
 
         it('hard AI never nopes shuffle', () => {
             AI.setDifficulty('hard');
-            expect(AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'shuffle', playerId: 0})).toBe(false);
+            expect(
+                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'shuffle', playerId: 0})
+            ).toBe(false);
         });
 
         it('medium AI nopes favor targeting self', () => {
             AI.setDifficulty('medium');
             expect(
-                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'favor', playerId: 0, targetId: 1})
+                AI.getAINopeDecision(1, {
+                    type: 'PLAY_CARD',
+                    cardType: 'favor',
+                    playerId: 0,
+                    targetId: 1
+                })
             ).toBe(true);
         });
 
         it('medium AI nopes attack when it is next player', () => {
             AI.setDifficulty('medium');
             GameState.setState({currentPlayerIndex: 0});
-            expect(AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 0})).toBe(true);
+            expect(
+                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'attack', playerId: 0})
+            ).toBe(true);
         });
 
         it('medium AI never nopes shuffle', () => {
             AI.setDifficulty('medium');
-            expect(AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'shuffle', playerId: 0})).toBe(false);
+            expect(
+                AI.getAINopeDecision(1, {type: 'PLAY_CARD', cardType: 'shuffle', playerId: 0})
+            ).toBe(false);
         });
     });
 
