@@ -28,6 +28,7 @@ import {GameState} from './03-game-state.js';
 import {Player} from './04-player.js';
 import {TurnEngine} from './05-turn-engine.js';
 import {AI} from './09-ai.js';
+import {HotSeat} from './11-hotseat.js';
 
 debug('[Module 8: Nope / Counter-Play System] Loading...');
 
@@ -152,6 +153,11 @@ function openNopeWindow(action) {
         });
         if (hasAliveAIExpiry) {
             startNopeWindowExpiry();
+        } else if (HotSeat && HotSeat.isHotSeatMode()) {
+            // Hot-seat mode: HotSeat module drives the nope window by
+            // iterating through players with pass-screen prompts.
+            // (Issue #71, Bug 2 — previously never called.)
+            HotSeat.onNopeWindow(action.playerId);
         }
 
         return true;

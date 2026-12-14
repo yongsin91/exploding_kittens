@@ -113,10 +113,12 @@ function executeAICombo(playerId, decision, player) {
         s.cardsPlayed.push('combo:' + comboInfo.comboType);
     });
 
-    const result = Combo.resolveCombo(comboInfo, playerId, decision.targetId, decision.namedCard);
-    debug('[AIController] AI combo result:', result);
-
-    if (result.requiresNopeResolution && Nope) {
+    // DEFER combo resolution to the nope resolver callback.
+    // Previously, Combo.resolveCombo() was called here — stealing the card
+    // BEFORE the nope window opened. If noped, the stolen card was never
+    // returned. Now the steal only happens if the action proceeds (not
+    // noped). (Issue #71, Bug 4.)
+    if (Nope) {
         Nope.openNopeWindow({
             type: 'combo',
             cardType: comboInfo.comboType,
@@ -125,6 +127,14 @@ function executeAICombo(playerId, decision, player) {
             targetId: decision.targetId,
             description: player.name + ' plays ' + comboInfo.comboType,
             resolver: function () {
+                // Resolve combo only after nope window resolves (action proceeds)
+                const result = Combo.resolveCombo(
+                    comboInfo,
+                    playerId,
+                    decision.targetId,
+                    decision.namedCard
+                );
+                debug('[AIController] AI combo result:', result);
                 UIRenderer.forceRender();
             },
             onComplete: function () {
@@ -133,6 +143,10 @@ function executeAICombo(playerId, decision, player) {
         });
         return true; // Nope window was opened
     }
+
+    // No nope window — resolve directly (should not happen for steal combos)
+    const result = Combo.resolveCombo(comboInfo, playerId, decision.targetId, decision.namedCard);
+    debug('[AIController] AI combo result:', result);
     return false; // No nope window
 }
 
@@ -189,6 +203,10 @@ function executeAISingleCard(playerId, decision, player) {
                 }
 
                 if (card.type === 'skip' || card.type === 'attack') {
+                    // Activate attack only after nope resolves (Issue #71, Bug 3)
+                    if (card.type === 'attack' && effectResult.turnsGranted) {
+                        TurnEngine.activateAttack(effectResult.turnsGranted);
+                    }
                     GameFlow.handleTurnEnd();
                 }
             },
@@ -269,6 +287,11 @@ function executeAIDraw(playerId) {
         debug('[AIController] AI draw failed:', result.error);
         GameFlow.handleTurnEnd();
         return;
+    }
+
+    // Drawing a card invalidates all AI See-the-Future memories (Issue #71, Bug 5)
+    if (GameFlow && typeof GameFlow.clearAllAIPeekMemory === 'function') {
+        GameFlow.clearAllAIPeekMemory();
     }
 
     if (result.card && result.card.type === 'exploding_kitten') {

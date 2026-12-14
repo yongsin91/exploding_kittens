@@ -333,6 +333,8 @@ function handleEffectPost(effectResult, playerId) {
 
     if (effectResult.effectType === 'shuffle') {
         CardEffects.executeShuffle();
+        // Shuffle invalidates all AI peek memories (Issue #71, Bug 5)
+        clearAllAIPeekMemory();
     }
 
     if (effectResult.effectType === 'see_the_future' && AI) {
@@ -340,6 +342,19 @@ function handleEffectPost(effectResult, playerId) {
         const peekedCards = state.drawPile.slice(-3).reverse();
         AI.rememberPeekedCards(playerId, peekedCards);
     }
+}
+
+/**
+ * Clear peek memory for all alive AI players.
+ * Called after draws and shuffles that invalidate the deck order.
+ * (Issue #71, Bug 5)
+ */
+function clearAllAIPeekMemory() {
+    if (!AI) return;
+    const alivePlayers = Player.getAlivePlayers();
+    alivePlayers.forEach(function (p) {
+        if (p.isAI) AI.clearPeekMemory(p.id);
+    });
 }
 
 /**
@@ -391,7 +406,8 @@ const GameFlow = Object.freeze({
     restartGame: restartGame,
     executeEffect: executeEffect,
     handleEffectPost: handleEffectPost,
-    handleHotSeatTransition: handleHotSeatTransition
+    handleHotSeatTransition: handleHotSeatTransition,
+    clearAllAIPeekMemory: clearAllAIPeekMemory
 });
 
 export {GameFlow};
