@@ -1,7 +1,8 @@
 import {describe, it, expect, beforeAll} from 'vitest';
 import './setup.js';
+import {Deck} from './setup.js';
 
-const {createDeck, shuffle, removeExplodingKittens, removeDefuses} = window;
+const {createDeck, shuffle, removeExplodingKittens, removeDefuses} = Deck;
 
 describe('Module 02 — Deck & Shuffle Logic', () => {
     describe('createDeck()', () => {
