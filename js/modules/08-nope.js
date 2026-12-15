@@ -113,6 +113,32 @@ function openNopeWindow(action) {
 
         nopeStack = [];
 
+        const eligible = getEligibleNopePlayers();
+        if (eligible.length === 0) {
+            try {
+                action.resolver();
+            } catch (resolverError) {
+                console.error(
+                    '[Module 8] openNopeWindow: resolver error when skipping:',
+                    resolverError
+                );
+            }
+            if (action.onComplete) {
+                try {
+                    action.onComplete({
+                        cancelled: false,
+                        executed: true,
+                        nopeCount: 0,
+                        action: pendingAction.description
+                    });
+                } catch (onCompleteError) {
+                    console.error('[Module 8] openNopeWindow: onComplete error:', onCompleteError);
+                }
+            }
+            pendingAction = null;
+            return true;
+        }
+
         const cardForWindow =
             action.cards && action.cards.length > 0
                 ? action.cards[0]
@@ -475,7 +501,9 @@ function getEligibleNopePlayers() {
     }
 
     const alivePlayers = Player.getAlivePlayers();
-    return alivePlayers.filter((p) => canPlayerNope(p.id)).map((p) => ({id: p.id, name: p.name}));
+    return alivePlayers
+        .filter((p) => canPlayerNope(p.id))
+        .map((p) => ({id: p.id, name: p.name, isHuman: p.isHuman}));
 }
 
 /**

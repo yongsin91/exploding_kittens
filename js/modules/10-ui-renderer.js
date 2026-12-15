@@ -921,6 +921,7 @@ function renderNopeModal(state) {
     const data = state.modalData || {};
     const nopeStack = data.nopeStack || [];
     const pendingAction = data.pendingAction || {};
+    const eligiblePlayers = data.eligiblePlayers || [];
 
     const titleEl = document.getElementById('nope-title');
     if (titleEl) {
@@ -939,7 +940,6 @@ function renderNopeModal(state) {
             : 'Another player played a card. Do you want to cancel it?';
     }
 
-    // Update visual countdown timer
     const countdownEl = document.getElementById('nope-countdown');
     if (countdownEl) {
         const countdown = data.nopeCountdown;
@@ -949,6 +949,20 @@ function renderNopeModal(state) {
         } else {
             countdownEl.textContent = '';
             countdownEl.style.display = 'none';
+        }
+    }
+
+    const humanEligible = eligiblePlayers.some((p) => p.isHuman);
+    const nopeYesBtn = document.getElementById('nope-yes-btn');
+    if (nopeYesBtn) {
+        if (humanEligible) {
+            nopeYesBtn.disabled = false;
+            nopeYesBtn.classList.remove('btn--disabled');
+            nopeYesBtn.textContent = 'Nope!';
+        } else {
+            nopeYesBtn.disabled = true;
+            nopeYesBtn.classList.add('btn--disabled');
+            nopeYesBtn.textContent = 'No Nope Card';
         }
     }
 }
