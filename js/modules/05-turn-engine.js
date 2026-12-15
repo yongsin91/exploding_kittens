@@ -77,15 +77,27 @@ function startTurn(playerId) {
 
         // Update state — apply pending attack for this player
         const pendingAttack = state.pendingAttackForNext || 0;
-        const currentAttackRemaining =
-            pendingAttack > 0 ? pendingAttack : Math.max(0, state.attackTurnsRemaining);
+        const currentAttackRemaining = state.attackTurnsRemaining || 0;
+
+        let newAttackRemaining;
+        let newPendingForNext;
+        if (pendingAttack > 0 && currentAttackRemaining > 0) {
+            newAttackRemaining = currentAttackRemaining;
+            newPendingForNext = pendingAttack;
+        } else if (pendingAttack > 0) {
+            newAttackRemaining = pendingAttack;
+            newPendingForNext = 0;
+        } else {
+            newAttackRemaining = Math.max(0, currentAttackRemaining);
+            newPendingForNext = 0;
+        }
 
         const success = GameState.setState({
             currentPlayerIndex: playerId,
             turnPhase: 'action',
             cardsPlayed: [],
-            attackTurnsRemaining: currentAttackRemaining,
-            pendingAttackForNext: 0
+            attackTurnsRemaining: newAttackRemaining,
+            pendingAttackForNext: newPendingForNext
         });
 
         if (success) {
@@ -328,8 +340,7 @@ function activateAttack(turns = 2) {
  */
 function deactivateAttack() {
     return GameState.setState({
-        attackTurnsRemaining: 0,
-        pendingAttackForNext: 0
+        attackTurnsRemaining: 0
     });
 }
 

@@ -247,6 +247,11 @@ function killPlayer(playerId) {
                 return;
             }
 
+            for (let i = 0; i < player.hand.length; i++) {
+                state.discardPile.push(player.hand[i]);
+            }
+            player.hand = [];
+
             player.isAlive = false;
             player.stats.timesEliminated++;
         });

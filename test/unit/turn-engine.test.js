@@ -63,7 +63,7 @@ describe('Module 05 — Turn Engine', () => {
             expect(GameState.getState().pendingAttackForNext).toBe(0);
         });
 
-        it('attack stacking: 2 chained attacks compound to 3 turns', () => {
+        it('attack stacking: 2 chained attacks compound to 4 turns', () => {
             // Player 0 attacks: pending = 2
             TurnEngine.activateAttack(2);
             expect(GameState.getState().pendingAttackForNext).toBe(2);
@@ -73,17 +73,19 @@ describe('Module 05 — Turn Engine', () => {
             expect(GameState.getState().attackTurnsRemaining).toBe(2);
 
             // Player 1 also plays attack instead of drawing
-            // Per rules: if attacked, you can play an attack to pass
-            // the remaining + 2 turns to the next player
-            // remaining turns (2) + new attack (2) - 1 (current turn consumed) = 3
+            // Per rules: remaining turns (2) + new attack (2) = 4
             const remaining = GameState.getState().attackTurnsRemaining;
-            const newPending = remaining + 2 - 1; // 2 + 2 - 1 = 3
+            const newPending = remaining + 2; // 2 + 2 = 4
             TurnEngine.activateAttack(newPending);
-            expect(GameState.getState().pendingAttackForNext).toBe(3);
+            expect(GameState.getState().pendingAttackForNext).toBe(4);
 
-            // Player 0's turn starts — gets 3 attack turns
+            // Player 1's attack turn ends — deactivateAttack clears
+            // attackTurnsRemaining but preserves pendingAttackForNext (#81 fix)
+            TurnEngine.deactivateAttack();
+
+            // Player 0's turn starts — gets 4 attack turns
             TurnEngine.startTurn(0);
-            expect(GameState.getState().attackTurnsRemaining).toBe(3);
+            expect(GameState.getState().attackTurnsRemaining).toBe(4);
         });
 
         it('single attack gives target 2 turns', () => {
@@ -92,14 +94,21 @@ describe('Module 05 — Turn Engine', () => {
             expect(GameState.getState().attackTurnsRemaining).toBe(2);
         });
 
-        it('deactivateAttack() resets both attack fields to 0', () => {
+        it('deactivateAttack() resets attackTurnsRemaining but preserves pendingAttackForNext', () => {
             TurnEngine.activateAttack(2);
             TurnEngine.startTurn(1);
             expect(GameState.getState().attackTurnsRemaining).toBe(2);
 
             TurnEngine.deactivateAttack();
             expect(GameState.getState().attackTurnsRemaining).toBe(0);
+            // pendingAttackForNext was already 0 (consumed by startTurn), so this passes
             expect(GameState.getState().pendingAttackForNext).toBe(0);
+
+            // Verify deactivateAttack does NOT clear a pending attack
+            TurnEngine.activateAttack(5);
+            TurnEngine.deactivateAttack();
+            expect(GameState.getState().attackTurnsRemaining).toBe(0);
+            expect(GameState.getState().pendingAttackForNext).toBe(5);
         });
 
         it('isUnderAttack() returns true when attackTurnsRemaining > 0', () => {
@@ -124,21 +133,23 @@ describe('Module 05 — Turn Engine', () => {
             expect(GameState.getState().attackTurnsRemaining).toBe(0);
         });
 
-        it('triple chain: attack(2) -> attack(3) -> attack(4)', () => {
+        it('triple chain: attack(2) -> attack(4) -> attack(6)', () => {
             // P0 attacks with 2
             TurnEngine.activateAttack(2);
             TurnEngine.startTurn(1);
             expect(GameState.getState().attackTurnsRemaining).toBe(2);
 
-            // P1 attacks: 2 + 2 - 1 = 3
-            TurnEngine.activateAttack(2 + 2 - 1);
+            // P1 attacks: 2 + 2 = 4
+            TurnEngine.activateAttack(2 + 2);
+            TurnEngine.deactivateAttack();
             TurnEngine.startTurn(0);
-            expect(GameState.getState().attackTurnsRemaining).toBe(3);
-
-            // P0 attacks: 3 + 2 - 1 = 4
-            TurnEngine.activateAttack(3 + 2 - 1);
-            TurnEngine.startTurn(1);
             expect(GameState.getState().attackTurnsRemaining).toBe(4);
+
+            // P0 attacks: 4 + 2 = 6
+            TurnEngine.activateAttack(4 + 2);
+            TurnEngine.deactivateAttack();
+            TurnEngine.startTurn(1);
+            expect(GameState.getState().attackTurnsRemaining).toBe(6);
         });
     });
 

@@ -18,7 +18,7 @@ test.describe('cardsDrawn stat (Issue #5)', () => {
         await startGame(page, {playerCount: 2, gameMode: 'ai'});
         await waitForHumanTurn(page);
 
-        // After game start, each player has 5 cards (4 dealt + 1 defuse),
+        // After game start, each player has 8 cards (7 dealt + 1 defuse),
         // but cardsDrawn should be 0 — initial dealing is not a "draw"
         const stats = await page.evaluate(() => {
             const state = window.GameState.getState();
@@ -31,7 +31,7 @@ test.describe('cardsDrawn stat (Issue #5)', () => {
         });
 
         for (const p of stats) {
-            expect(p.handLength).toBe(5);
+            expect(p.handLength).toBe(8);
             expect(p.cardsDrawn).toBe(0);
         }
     });

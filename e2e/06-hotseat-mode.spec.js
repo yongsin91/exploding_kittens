@@ -101,9 +101,9 @@ test.describe('Hot-Seat Mode', () => {
             await page.waitForTimeout(500);
         }
 
-        // Hand should be visible with 5 cards
+        // Hand should be visible with 8 cards
         const handCards = page.locator('#player-hand .card');
-        await expect(handCards).toHaveCount(5);
+        await expect(handCards).toHaveCount(8);
     });
 
     test('hot-seat 3-player game has 2 opponent panels', async ({page}) => {
