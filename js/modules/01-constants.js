@@ -67,7 +67,7 @@ const CARD_TYPES = {
         name: 'Attack',
         emoji: '⚔️',
         color: '#ff4444',
-        description: 'End turn without drawing. Next player draws twice',
+        description: 'End turn without drawing. Next player takes 2 turns in a row',
         count: 4,
         isCat: false,
         cornerIcon: null
@@ -247,7 +247,7 @@ const GAME_CONFIG = {
     // Player management
     MIN_PLAYERS: 2,
     MAX_PLAYERS: 5,
-    STARTING_HAND_SIZE: 5,
+    STARTING_HAND_SIZE: 8,
     STARTING_DEFUSES: 1,
 
     // Attack mechanics

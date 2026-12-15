@@ -106,11 +106,10 @@ function handleAttack(playerId) {
         }
 
         // Calculate turns to pass to next player
-        // If under attack, pass remaining turns (minus 1 for this turn) + 2
         // If not under attack, just pass 2
         const state = GameState.getState();
         const currentRemaining = state.attackTurnsRemaining;
-        const turnsToPass = (currentRemaining > 0 ? currentRemaining - 1 : 0) + 2;
+        const turnsToPass = (currentRemaining > 0 ? currentRemaining : 0) + 2;
 
         // NOTE: Attack activation is DEFERRED to the nope resolver callback.
         // Previously, TurnEngine.activateAttack() was called here, queuing

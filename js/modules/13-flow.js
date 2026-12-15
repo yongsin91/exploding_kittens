@@ -17,7 +17,7 @@
  * @exports {Object} GameFlow
  */
 
-import {debug} from './01-constants.js';
+import {GAME_CONFIG, debug} from './01-constants.js';
 import {Deck} from './02-deck.js';
 import {GameState} from './03-game-state.js';
 import {Player} from './04-player.js';
@@ -110,9 +110,9 @@ function initGame(config) {
         lastAction: null
     });
 
-    // 9. Deal 4 cards + 1 Defuse to each player
+    // 9. Deal (STARTING_HAND_SIZE - 1) cards + 1 Defuse to each player
     for (let p = 0; p < players.length; p++) {
-        for (let c = 0; c < 4; c++) {
+        for (let c = 0; c < GAME_CONFIG.STARTING_HAND_SIZE - 1; c++) {
             if (deck.length > 0) {
                 Player.addCardToHand(p, deck.pop());
             }
@@ -128,7 +128,8 @@ function initGame(config) {
 
     // 11. Insert remaining Defuses (from removed pool)
     const remainingDefuses = defuseResult.removedDefuses;
-    deck = deck.concat(remainingDefuses);
+    const maxExtraDefuses = config.playerCount <= 3 ? 2 : remainingDefuses.length;
+    deck = deck.concat(remainingDefuses.slice(0, maxExtraDefuses));
 
     // 12. Shuffle final deck
     deck = Deck.shuffle(deck);
