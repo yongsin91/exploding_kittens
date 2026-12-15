@@ -1,6 +1,8 @@
-# 🐱 Exploding Kittens — Game Rules
+# 🐱 Exploding Kittens — Official Game Rules
 
-The complete, authoritative rules for this browser-based Exploding Kittens implementation. All rules below reflect the actual behaviour coded in the game engine.
+The authoritative rule book for Exploding Kittens (Original Edition, 2–5 players, 56 cards). These are the **official rules** as published by Exploding Kittens Inc. The game implementation should be checked against this document — any deviations are findings to be reported.
+
+> **Sources:** Official rules from [explodingkittens.com](https://ek.explodingkittens.com/how-to-play/exploding-kittens) and the printed Original Edition rule sheet.
 
 ---
 
@@ -14,14 +16,11 @@ Be the last player standing. If you draw an Exploding Kitten and can't defuse it
 
 ### Players
 
-- **2–5 players** supported.
-- Two game modes:
-    - **AI Mode** — Play solo against 1–4 computer opponents (Easy / Medium / Hard).
-    - **Hot-Seat Mode** — Pass the device between human players. Privacy screens hide each player's hand between turns.
+- **2–5 players.**
 
-### The Deck
+### The Deck (56 cards)
 
-The deck is **52 base cards** plus a variable number of Exploding Kittens. The Exploding Kitten count **scales with player count** — there is always exactly **one fewer Exploding Kitten than players**, so someone always wins.
+The deck contains 52 base cards plus a variable number of Exploding Kittens. The Exploding Kitten count **scales with player count** — there is always exactly **one fewer Exploding Kitten than players**, so someone always wins.
 
 ### Card Counts
 
@@ -43,40 +42,57 @@ The deck is **52 base cards** plus a variable number of Exploding Kittens. The E
 
 ### Deck Size by Player Count
 
-| Players | Exploding Kittens | Total Deck Size | Defuses in Deck (after dealing) |
-| ------- | ----------------- | --------------- | ------------------------------- |
-| 2       | 1                 | 53              | 4                               |
-| 3       | 2                 | 54              | 3                               |
-| 4       | 3                 | 55              | 2                               |
-| 5       | 4                 | 56              | 1                               |
+| Players | Exploding Kittens | Defuses Dealt to Players | Extra Defuses Back in Deck | Defuses Removed from Game | Total Deck Size |
+| ------- | ----------------- | ------------------------ | -------------------------- | ------------------------- | --------------- |
+| 2       | 1                 | 2                        | 2                          | 2                         | 51              |
+| 3       | 2                 | 3                        | 2                          | 1                         | 51              |
+| 4       | 3                 | 4                        | 2                          | 0                         | 51              |
+| 5       | 4                 | 5                        | 1                          | 0                         | 48              |
 
-> All non-EK card counts are fixed regardless of player count. Only the Exploding Kitten count changes.
+> **Official rule:** For 2–3 player games, put only **2** of the extra Defuse Cards back into the deck and remove the others from the game. For 4–5 player games, insert all extra Defuse Cards back into the deck.
 
 ### Dealing
 
-1. Exploding Kittens are removed from the deck before dealing.
-2. Each player receives a **starting hand of 5 cards**: 4 random cards + 1 Defuse.
-3. The remaining Defuses (6 − player count) and all Exploding Kittens are shuffled back into the draw pile.
-4. In AI Mode, the human player (Player 1) goes first. In Hot-Seat Mode, the starting player is chosen randomly.
+1. Remove all Exploding Kittens from the deck and set them aside.
+2. Remove all Defuse Cards (6) from the deck and deal **1 Defuse to each player**.
+3. Insert extra Defuse Cards back into the deck:
+    - **2–3 players:** Put only **2** extra Defuses back, remove the rest from the game.
+    - **4–5 players:** Put **all** extra Defuses back into the deck.
+4. Shuffle the remaining deck and deal **7 cards face down** to each player. Each player now has a hand of **8 cards total** (7 cards + 1 Defuse).
+5. Insert enough Exploding Kittens back into the deck so that there is **1 fewer than the number of players**. Remove any extra Exploding Kittens from the game.
+6. Shuffle the deck and put it face down.
+7. Pick a player to go first.
+
+> **Official note:** "If your paper instructions tell you to deal out 4 cards instead of 7, don't believe them. Paper instructions are dirty liars."
 
 ---
 
 ## 🔄 Turn Structure
 
-On your turn you may play **any number of cards** (up to 3 per turn for AI players), then you **must** end your turn by either:
+On your turn, do one of the following:
 
-- **Drawing a card** from the top of the draw pile (this is the default way to end your turn), or
-- **Playing a Skip or Attack** card, which ends your turn without drawing.
+### Pass
 
-### What you can do on your turn
+Play **no cards**. End your turn by drawing a card from the top of the Draw Pile.
 
-1. **Play one or more action cards** — Each card effect resolves before you can play another. Most actions can be Noped by other players (see Nope section).
-2. **Play a cat combo** — Combine 2, 3, or 5 cat cards for a special effect.
-3. **Draw a card** — Ends your turn. If it's an Exploding Kitten, see the Exploding Kitten section.
+### Play
 
-### Important: You can play multiple cards before drawing
+Play a card by placing it **face up** on top of the Discard Pile and following the instructions on the card. After you follow the instructions, you can play another card. **You can play as many cards as you'd like.** Then end your turn by drawing a card.
 
-You are not limited to one card per turn. You may chain multiple actions (e.g., See the Future → Favor → then draw) as long as each resolves before the next.
+### Ending Your Turn
+
+- Your turn ends when you **draw a card** from the Draw Pile (the default), OR
+- You play a **Skip** or **Attack** card, which ends your turn **without drawing**.
+- If you draw an Exploding Kitten, see the Exploding Kitten section.
+
+### Hand Size
+
+- There is **no maximum or minimum hand size**.
+- If you run out of cards in your hand, there's no special action to take. Keep playing. You'll draw at least 1 more card on your next turn.
+
+### Play Direction
+
+Play continues **clockwise** around the table.
 
 ---
 
@@ -85,81 +101,85 @@ You are not limited to one card per turn. You may chain multiple actions (e.g., 
 ### 🔧 Defuse
 
 - **Cannot be played voluntarily.** It is only used when you draw an Exploding Kitten.
-- When you draw an Exploding Kitten, if you have a Defuse, you must play it to survive.
-- After defusing, you place the Exploding Kitten **back into the draw pile at any position** you choose (top, bottom, or anywhere in between).
+- When you draw an Exploding Kitten, if you have a Defuse, play it instead of dying. Place the Defuse in the Discard Pile.
+- Take the Exploding Kitten and, **without reordering or viewing the other cards**, secretly put it back in the Draw Pile **anywhere you'd like**.
+- **Your turn is over after playing this card.**
+- **Under Attack:** Defusing an Exploding Kitten only ends **ONE** of your turns. You still must take any remaining turns after defusing.
 - If you have no Defuse when you draw an Exploding Kitten, you explode and are eliminated.
 
 ### 💥 Exploding Kitten
 
 - **Cannot be played from your hand.** It only enters play when drawn from the deck.
-- If drawn with a Defuse in hand → you survive and reinsert the kitten.
-- If drawn without a Defuse → you are eliminated immediately. Your hand goes to the discard pile and you are out of the game.
+- You must **show this card immediately** when you draw it.
+- If drawn with a Defuse in hand → play the Defuse to survive and reinsert the kitten.
+- If drawn without a Defuse → you are **dead**. **Discard all of your cards, including the Exploding Kitten.** You are out of the game.
 
 ### ⚔️ Attack
 
-- Ends your turn **without drawing**.
-- The next player must take **2 turns** (draw twice) instead of 1.
-- **Attack Stacking:** If you are under attack and play an Attack card, the next player takes your remaining turns (minus 1) **plus 2**. Chain attacks to pile on the pressure!
-    - Example: You have 2 attack turns remaining. You play Attack. Next player takes (2 − 1) + 2 = **3 turns**.
+- **Do not draw any cards.** Instead, immediately force the next player to take **2 turns in a row**.
+- Play then continues from that player. The victim takes a turn as normal (play-or-pass then draw). Then, when their first turn is over, it's their turn again.
+- **Attack Stacking:** If the victim of an Attack plays an Attack on any of their turns, the new target must take **any remaining turns plus 2** (e.g., 4 turns, then 6, and so on).
+- **Defuse under Attack:** If you defuse an Exploding Kitten while under attack, it only ends **ONE** of your turns. You still must take any remaining turns.
 - **Can be Noped.**
 
 ### ⏭️ Skip
 
-- Ends your turn **without drawing**.
-- **Under Attack:** Skip ends only **one** attack turn. If you still have remaining attack turns, you must take another turn (draw or play again). Skip does **not** cancel the entire attack — it only skips one draw.
+- **Immediately end your turn** without drawing a card.
+- **Under Attack:** Skip only ends **1 of the 2 turns**. **2 Skip Cards would end both turns.**
 - **Can be Noped.**
 
 ### 🎁 Favor
 
 - Force **any other player** to give you 1 card from their hand.
-- The **target player chooses** which card to give you (they pick the least valuable card).
-- In Hot-Seat Mode, the target player gets a private screen to select the card.
+- The **target player chooses** which card to give you.
 - **Can be Noped.**
 
 ### 🔀 Shuffle
 
-- Shuffles the draw pile using a Fisher-Yates shuffle.
-- The entire draw pile is randomized.
+- Shuffle the Draw Pile thoroughly.
 - **Can be Noped.**
 
 ### 🔮 See the Future
 
-- Peek at the **top 3 cards** of the draw pile, in the order they will be drawn (top card first).
-- Only you see these cards. In Hot-Seat Mode, the cards are shown on a private peek modal.
-- The AI (Hard difficulty) remembers peeked cards and uses them for decision-making. Peek memory is cleared when the deck is shuffled or the player draws a card.
+- **Privately view the top 3 cards** of the Draw Pile **without rearranging**.
+- Return them to the top of the Draw Pile face down, then continue with your turn.
+- **Don't show the cards to other players.**
 - **Can be Noped.**
 
 ### 🚫 Nope
 
-- **Cancel any other player's action** — any card, any combo, anytime.
-- **Cannot cancel** an Exploding Kitten draw or a Defuse.
-- You **cannot Nope your own action** (the first Nope must come from another player).
-- You **cannot Nope your own Nope** (consecutive Nopes by the same player are not allowed).
-- See the **Nope System** section below for full stacking rules.
+- **Stop any action** except for an Exploding Kitten or a Defuse Card.
+- Imagine that any card beneath a Nope Card **never existed**.
+- You can play a Nope on another Nope to negate it and create a Yup, and so on.
+- You can play a Nope Card **at any time before an action has begun**, even if it's **not your turn**.
+- Any cards that have been noped are **lost**. Leave them in the Discard Pile.
+- You can even play a Nope on a **Special Combo**.
 
 ---
 
 ## 🐱 Cat Cards & Combos
 
-Cat cards have **no individual effect**. They are only useful when played as part of a combo. All combos **can be Noped** by other players.
+Cat cards are **powerless on their own**. If you collect any **2 matching Cat Cards**, you can play them as a Pair to steal a random card from any player. They can also be used in Special Combos.
+
+All combos **can be Noped** by other players.
 
 ### Two of a Kind
 
-- **Requirement:** 2 cat cards with the same icon (e.g., 2 × Tacocat).
+- **Requirement:** 2 matching cat cards (same type, e.g., 2 × Tacocat).
 - **Effect:** Steal **1 random card** from any player's hand.
 - The stolen card is selected randomly — neither player chooses.
 
 ### Three of a Kind
 
-- **Requirement:** 3 cat cards with the same icon (e.g., 3 × Cattermelon).
-- **Effect:** **Name a card type**, then steal that card from a target player's hand if they have it.
-- You choose the card type to steal. If the target doesn't have that card, the combo has no effect (cards are still consumed).
+- **Requirement:** 3 matching cat cards (same type, e.g., 3 × Cattermelon).
+- **Effect:** **Pick a player and name a card.** If they have that card, they must give one to you. If they don't have it, you get nothing.
+- Cards are still consumed regardless of whether the target has the named card.
 
 ### Five Different Cards
 
-- **Requirement:** 5 cat cards, each with a **different** icon (one of each: Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat).
-- **Effect:** Search the **discard pile** and take **any 1 card** of your choice.
-- This is the only way to retrieve cards from the discard pile.
+- **Requirement:** 5 cat cards, each with a **different** type (one of each: Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat).
+- **Effect:** Search the **Discard Pile** and take **any 1 card** of your choice.
+- This is the only way to retrieve cards from the Discard Pile.
 
 ---
 
@@ -167,11 +187,9 @@ Cat cards have **no individual effect**. They are only useful when played as par
 
 ### How Nope Works
 
-When a player plays a card or combo that can be Noped, a **Nope window** opens:
-
-- All eligible players (alive, holding a Nope card, not the original actor) get a chance to Nope.
-- The Nope window lasts **5 seconds**. If no one Nopes within 5 seconds, the action proceeds.
-- The timer **resets** each time someone plays a Nope (giving others a chance to counter-Nope).
+- Nope stops any action **except** an Exploding Kitten draw or a Defuse.
+- You can play a Nope **at any time before an action has begun**, even when it's not your turn.
+- Any cards that have been noped are **lost** — they remain in the Discard Pile.
 
 ### Nope Stacking
 
@@ -179,20 +197,20 @@ When a player plays a card or combo that can be Noped, a **Nope window** opens:
 - **Odd number of Nopes** → the action is **CANCELLED**.
 - **Even number of Nopes** (including 0) → the action **PROCEEDS**.
 
-| Nopes Played | Result                          |
-| ------------ | ------------------------------- |
-| 0            | Action proceeds                 |
-| 1            | Action cancelled                |
-| 2            | Action proceeds (Nope the Nope) |
-| 3            | Action cancelled                |
-| 4            | Action proceeds                 |
+| Nopes Played | Result                                |
+| ------------ | ------------------------------------- |
+| 0            | Action proceeds                       |
+| 1            | Action cancelled                      |
+| 2            | Action proceeds (Nope the Nope = Yup) |
+| 3            | Action cancelled                      |
+| 4            | Action proceeds                       |
 
 ### Nope Restrictions
 
-- You **cannot Nope your own action.**
-- You **cannot Nope your own Nope** (no consecutive Nopes by the same player).
-- You **can Nope any other player's Nope.**
-- Exploding Kitten draws and Defuse placements **cannot be Noped.**
+- **Cannot Nope** an Exploding Kitten draw.
+- **Cannot Nope** a Defuse.
+- You **can Nope any other player's action**, including Special Combos.
+- You **can Nope another player's Nope** (creating a Yup).
 
 ---
 
@@ -201,11 +219,12 @@ When a player plays a card or combo that can be Noped, a **Nope window** opens:
 ```
 Player draws a card
   ├─ Normal card → added to hand, turn ends
-  └─ Exploding Kitten
-      ├─ Has Defuse → must play it
-      │   └─ Choose position to reinsert EK in draw pile → turn ends, next player
+  └─ Exploding Kitten (must show immediately)
+      ├─ Has Defuse → play it, place in Discard Pile
+      │   └─ Secretly reinsert EK into Draw Pile anywhere → turn ends
+      │       └─ Under Attack: only ends ONE turn, remaining turns still owed
       └─ No Defuse → player is ELIMINATED
-          └─ Hand goes to discard pile → check win condition → next player
+          └─ Discard ALL cards (including the EK) → check win → next player
 ```
 
 ### Defuse Placement Strategy
@@ -216,86 +235,46 @@ When you defuse an Exploding Kitten, you choose where to put it back:
 - **Bottom of deck** — Delay the threat as long as possible.
 - **Middle of deck** — A calculated risk; someone will hit it eventually.
 
-The AI uses difficulty-based logic for placement (Easy = random, Medium = strategic, Hard = threat-aware).
+You should place the kitten **secretly** — hold the deck under the table so no one sees where you put it.
 
 ---
 
 ## ⚔️ Attack Mechanics (Detailed)
 
-### Attack Stacking Flow
+### Attack Flow
 
 ```
-Player A plays Attack → pendingAttackForNext = 2 (or remaining − 1 + 2 if under attack)
-  → A's turn ends → advance to Player B
-  → B's turn starts: attackTurnsRemaining = 2
-  → B takes a turn (draw or play a card)
-  → B's turn ends:
-      ├─ If attackTurnsRemaining > 1 → decrement, B goes again
-      └─ If attackTurnsRemaining ≤ 1 → reset to 0, advance to next player
+Player A plays Attack → does NOT draw → turn ends
+  → Player B must take 2 turns in a row
+  → B takes turn 1 (play-or-pass then draw, or play Skip/Attack)
+  → B's turn 1 ends:
+      ├─ If B drew (or Skip ended 1 turn): 1 turn remaining, B goes again
+      └─ If B played Attack: new target takes remaining + 2 turns
 ```
 
 ### Skip Under Attack
 
 - Playing Skip while under attack ends **one** attack turn.
-- If you still have remaining attack turns, the same player must take another turn.
-- Skip does **NOT** cancel the entire attack — it only skips one of the required draws.
+- **2 Skip Cards would end both turns.**
+- Skip does **NOT** cancel the entire attack — it only skips one of the required turns.
+
+### Defuse Under Attack
+
+- If you draw an Exploding Kitten while under attack and Defuse it, **only ONE turn ends**.
+- You still must take any remaining turns after defusing.
 
 ### Counter-Attacking
 
-- If you're under attack and play an Attack card, you pass **your remaining turns (− 1) + 2** to the next player.
-- This is the most effective way to escape an attack — pass the burden along and add extra turns.
+- If you're under attack and play an Attack card, the new target takes **your remaining turns + 2**.
+- Example: You have 2 turns remaining, play Attack → next player takes 4 turns (2 remaining + 2).
 
 ---
 
 ## 🏆 Win Condition
 
-- When a player is eliminated, the game checks if **1 or fewer players remain alive**.
+- When a player is eliminated, check if **only 1 player remains alive**.
 - If only **1 player** is alive, that player is declared the **winner** and the game ends.
-- If all players are somehow eliminated simultaneously (edge case), the last player to be eliminated wins.
-
----
-
-## 🤖 AI Difficulty Levels
-
-### Easy
-
-- Random card selection. No strategy.
-- Will occasionally play cards with no benefit.
-
-### Medium
-
-- **Priority 1 — Survival:** If an Exploding Kitten is on top of the deck (from peek memory), play Skip or Attack.
-- **Priority 2 — Disruption:** Attack when the next player has few cards.
-- **Priority 3 — Information:** See the Future when the deck is getting small.
-- **Priority 4 — Card Advantage:** Favor the player with the most cards.
-- **Priority 5 — Combos:** Two/Three of a Kind when available.
-- **Priority 6 — Risk Mitigation:** Skip when the deck is dangerous.
-
-### Hard
-
-- **Card Counting:** Tracks Exploding Kitten probability (remaining EKs / draw pile size).
-- **Threat Assessment:** Prioritises survival when EK probability > 30%.
-- **Deck Manipulation:** Plays Shuffle when the deck order is unfavourable.
-- **Peek Memory:** Remembers the top 3 cards after See the Future and uses them for decisions. Clears memory on shuffle or draw.
-- **Nope Strategy:** Decides whether to Nope based on action impact assessment.
-
-### AI Turn Timing
-
-- AI actions are delayed by **1.5 seconds** for readability.
-- AI can play up to **3 cards per turn** before drawing.
-- AI Nope decisions are made **1 second** after a nopeable action.
-
----
-
-## 📱 Hot-Seat Mode
-
-In Hot-Seat Mode, multiple human players share one device:
-
-- A **pass screen** appears between turns, hiding the previous player's hand.
-- The next player taps to reveal their hand and take their turn.
-- During **Favor**, the target player gets a private screen to choose which card to give.
-- During **Nope windows**, each eligible player is prompted in turn order.
-- Starting player is chosen **randomly** (unlike AI Mode where the human always goes first).
+- Eventually every player will explode except for one, who wins the game.
 
 ---
 
@@ -303,9 +282,10 @@ In Hot-Seat Mode, multiple human players share one device:
 
 ### Turn at a Glance
 
-1. Play any number of action cards and/or combos (each must resolve first).
-2. End your turn by **drawing a card** OR playing **Skip/Attack**.
-3. If you draw an Exploding Kitten → Defuse or die.
+1. **Pass:** Play no cards → draw a card → turn ends.
+2. **Play:** Play any number of cards → draw a card → turn ends.
+3. **Skip/Attack:** End turn without drawing.
+4. If you draw an Exploding Kitten → Defuse or die.
 
 ### What Can Be Noped?
 
@@ -324,10 +304,49 @@ In Hot-Seat Mode, multiple human players share one device:
 
 ### Nope Stacking Quick Guide
 
-- **Even** Nopes = action happens.
+- **Even** Nopes = action happens (Yup).
 - **Odd** Nopes = action cancelled.
-- Can't Nope yourself. Can't Nope your own Nope.
+- Can be played at any time, even when it's not your turn.
+
+### Key Numbers
+
+| Setting           | Value                                                    |
+| ----------------- | -------------------------------------------------------- |
+| Players           | 2–5                                                      |
+| Starting hand     | 7 cards + 1 Defuse = 8                                   |
+| Defuses in deck   | 6 total (1 per player + 2 extra for 2–3p, rest for 4–5p) |
+| Exploding Kittens | players − 1                                              |
+| See the Future    | Top 3 cards                                              |
+| Attack turns      | 2 per Attack card                                        |
 
 ---
 
-_These rules are compiled from the game's source code and reflect the actual implementation. For technical architecture details, see [TECHNICAL.md](TECHNICAL.md). For a quick-start guide, see [README.md](README.md)._
+## 📎 Digital Adaptation Notes
+
+The following are **implementation-specific details** not part of the official rules. They represent digital adaptations and should NOT be checked against the official rule book. However, they should be noted in the findings report as "intentional deviations" if they affect gameplay.
+
+### AI Opponents
+
+- Three difficulty levels (Easy, Medium, Hard) with varying strategy.
+- AI can play up to 3 cards per turn (official rules allow unlimited).
+- AI decisions delayed 1.5s for readability.
+
+### Hot-Seat Mode
+
+- Pass-the-device multiplayer with privacy screens.
+- Starting player randomized (official rules say "pick a player to go first").
+
+### Nope Window
+
+- Implementation uses a **5-second window** for Nope responses.
+- Official rules allow Nope "at any time before an action has begun."
+- Timer resets on each Nope played.
+
+### Game Modes
+
+- AI Mode: Human always goes first.
+- Hot-Seat Mode: Random starting player.
+
+---
+
+_This document is the **official rule book** to check the game implementation against. For technical architecture details, see [TECHNICAL.md](TECHNICAL.md). For a quick-start guide, see [README.md](README.md)._
