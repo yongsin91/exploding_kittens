@@ -19,29 +19,44 @@ Be the last player standing. If you draw an Exploding Kitten and can't defuse it
     - **AI Mode** — Play solo against 1–4 computer opponents (Easy / Medium / Hard).
     - **Hot-Seat Mode** — Pass the device between human players. Privacy screens hide each player's hand between turns.
 
-### The Deck (56 cards)
+### The Deck
 
-| Card                    | Count | Category |
-| ----------------------- | ----- | -------- |
-| 💥 Exploding Kitten     | 4     | Special  |
-| 🔧 Defuse               | 6     | Special  |
-| 🚫 Nope                 | 5     | Action   |
-| ⚔️ Attack               | 4     | Action   |
-| ⏭️ Skip                 | 4     | Action   |
-| 🎁 Favor                | 4     | Action   |
-| 🔀 Shuffle              | 4     | Action   |
-| 🔮 See the Future       | 5     | Action   |
-| 🌮 Tacocat              | 4     | Cat      |
-| 🍉 Cattermelon          | 4     | Cat      |
-| 🥔 Hairy Potato Cat     | 4     | Cat      |
-| 🧔 Beard Cat            | 4     | Cat      |
-| 🌈 Rainbow-Ralphing Cat | 4     | Cat      |
+The deck is **52 base cards** plus a variable number of Exploding Kittens. The Exploding Kitten count **scales with player count** — there is always exactly **one fewer Exploding Kitten than players**, so someone always wins.
+
+### Card Counts
+
+| Card                    | Count       | Category | Scales with Players? |
+| ----------------------- | ----------- | -------- | -------------------- |
+| 💥 Exploding Kitten     | players − 1 | Special  | ✅ Yes               |
+| 🔧 Defuse               | 6           | Special  | ❌ Fixed             |
+| 🚫 Nope                 | 5           | Action   | ❌ Fixed             |
+| ⚔️ Attack               | 4           | Action   | ❌ Fixed             |
+| ⏭️ Skip                 | 4           | Action   | ❌ Fixed             |
+| 🎁 Favor                | 4           | Action   | ❌ Fixed             |
+| 🔀 Shuffle              | 4           | Action   | ❌ Fixed             |
+| 🔮 See the Future       | 5           | Action   | ❌ Fixed             |
+| 🌮 Tacocat              | 4           | Cat      | ❌ Fixed             |
+| 🍉 Cattermelon          | 4           | Cat      | ❌ Fixed             |
+| 🥔 Hairy Potato Cat     | 4           | Cat      | ❌ Fixed             |
+| 🧔 Beard Cat            | 4           | Cat      | ❌ Fixed             |
+| 🌈 Rainbow-Ralphing Cat | 4           | Cat      | ❌ Fixed             |
+
+### Deck Size by Player Count
+
+| Players | Exploding Kittens | Total Deck Size | Defuses in Deck (after dealing) |
+| ------- | ----------------- | --------------- | ------------------------------- |
+| 2       | 1                 | 53              | 4                               |
+| 3       | 2                 | 54              | 3                               |
+| 4       | 3                 | 55              | 2                               |
+| 5       | 4                 | 56              | 1                               |
+
+> All non-EK card counts are fixed regardless of player count. Only the Exploding Kitten count changes.
 
 ### Dealing
 
 1. Exploding Kittens are removed from the deck before dealing.
 2. Each player receives a **starting hand of 5 cards**: 4 random cards + 1 Defuse.
-3. The remaining Defuses and Exploding Kittens are shuffled back into the draw pile.
+3. The remaining Defuses (6 − player count) and all Exploding Kittens are shuffled back into the draw pile.
 4. In AI Mode, the human player (Player 1) goes first. In Hot-Seat Mode, the starting player is chosen randomly.
 
 ---
