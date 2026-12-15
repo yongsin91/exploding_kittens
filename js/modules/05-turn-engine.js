@@ -254,18 +254,23 @@ function drawCard(playerId) {
             const defuseCard = Player.findCardInHand(playerId, 'defuse');
 
             if (defuseCard) {
-                debug(`[Module 5] ${player.name} has Defuse - entering defuse placement`);
+                if (player.isAI) {
+                    debug(
+                        `[Module 5] ${player.name} (AI) has Defuse - deferring placement to AI controller`
+                    );
+                } else {
+                    debug(`[Module 5] ${player.name} has Defuse - entering defuse placement`);
 
-                // Open defuse modal — EK held in modalData, NOT in hand
-                GameState.setState({
-                    turnPhase: 'defuse-placement',
-                    activeModal: 'defuse-modal',
-                    modalData: {
-                        playerId,
-                        ekCard: drawnCard,
-                        defuseCard
-                    }
-                });
+                    GameState.setState({
+                        turnPhase: 'defuse-placement',
+                        activeModal: 'defuse-modal',
+                        modalData: {
+                            playerId,
+                            ekCard: drawnCard,
+                            defuseCard
+                        }
+                    });
+                }
             } else {
                 debug(`[Module 5] ${player.name} has no Defuse - ELIMINATED`);
 
