@@ -638,22 +638,37 @@ test.describe('Issue #72 + #71 — UI-driven bug-fix tests', () => {
 
             // End the human's turn via the real Draw button so the AI acts.
             await page.locator('#draw-btn').click();
-            await page.waitForTimeout(500);
 
-            // AI plays See-the-Future (~1.5s), nope auto-closes (human has no
-            // nope after drawing — human hand: skip, attack, + drawn card).
-            await page.waitForTimeout(3000);
+            // The AI plays See-the-Future ~1.5s later. Nobody else holds a
+            // Nope here (the human's post-draw hand has none, the AI was given
+            // only see_the_future + tacocat), so the nope window resolves
+            // immediately and the resolver stores the peeked cards. The memory
+            // only lives until the AI's next action, which is a draw — poll
+            // for it instead of sampling at a fixed delay that lands after it
+            // is gone.
+            const peekMemory = () => page.evaluate(() => window.AI.getPeekMemory(1));
+            await expect.poll(peekMemory, {timeout: 15000, intervals: [100]}).not.toBeNull();
 
-            // AI should now have peek memory set (resolver ran).
-            const memoryAfterSee = await page.evaluate(() => window.AI.getPeekMemory(1));
-            expect(memoryAfterSee).not.toBeNull();
+            // The remembered top card is the real deck top (drawCard pops the
+            // last element): deck order is [skip, attack, shuffle,
+            // see_the_future, favor, skip, attack] and the human draws the
+            // trailing 'attack' first.
+            expect(await peekMemory()).toMatchObject({topCard: 'skip'});
 
-            // Wait for the AI to draw on its next action (~1.5s), which clears
-            // peek memory (Bug 7 fix).
-            await page.waitForTimeout(2500);
+            // Drawing the top card invalidates the memory — the remembered card
+            // has left the deck. Wait for the AI's draw (its next action) to
+            // clear it rather than sleeping past the draw and asserting null on
+            // a memory that was never observed set.
+            await expect.poll(peekMemory, {timeout: 15000, intervals: [100]}).toBeNull();
 
-            const memoryAfterDraw = await page.evaluate(() => window.AI.getPeekMemory(1));
-            expect(memoryAfterDraw).toBeNull();
+            // Proof the clearing was caused by a draw and not by anything else
+            // (e.g. a shuffle or a player death).
+            const aiDrew = await page.evaluate(() =>
+                window.GameState.getState().actionLog.some(
+                    (entry) => entry.type === 'CARD_DRAWN' && entry.playerId === 1
+                )
+            );
+            expect(aiDrew).toBe(true);
         });
 
         test('AI peek memory is cleared after a shuffle', async ({page}) => {
