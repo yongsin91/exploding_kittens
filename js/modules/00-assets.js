@@ -9,6 +9,7 @@
  * - ASSETS.cards[type].face — { src, width, height } full card face, 80×112
  * - ASSETS.cards[type].icon — { src, width, height } corner/icon art, 32×32
  * - ASSETS.back            — { src, width, height } card back, 80×112
+ * - ASSETS.table           — { src, width, height } tileable table tile, 64×64
  *
  * Dependencies: none (loaded before module 01; the 13 type ids below are
  * verified against CARD_TYPES by test/unit/assets-manifest.test.js).
@@ -22,6 +23,7 @@ const FACE_WIDTH = 80;
 const FACE_HEIGHT = 112;
 const ICON_WIDTH = 32;
 const ICON_HEIGHT = 32;
+const TABLE_SIZE = 64;
 
 // ========== CARD TYPES ==========
 
@@ -81,11 +83,12 @@ const CARDS = Object.freeze(
 
 /**
  * Deep-frozen asset manifest.
- * @type {{cards: Object<string, {face: Object, icon: Object}>, back: Object}}
+ * @type {{cards: Object<string, {face: Object, icon: Object}>, back: Object, table: Object}}
  */
 const ASSETS = Object.freeze({
     cards: CARDS,
-    back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT)
+    back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT),
+    table: image('assets/table/felt.png', TABLE_SIZE, TABLE_SIZE)
 });
 
 export default ASSETS;

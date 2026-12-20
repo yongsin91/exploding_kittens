@@ -284,6 +284,17 @@ function renderDeckBack() {
     if (img) slot.appendChild(img);
 }
 
+/**
+ * Paint the table texture behind the game screen from the manifest.
+ * The tile's displayed scale and pixelated rendering are CSS rules, so new
+ * table art only needs to keep the 64×64 base size (or update ASSETS.table).
+ * @private
+ */
+function renderTableBackground() {
+    if (!dom.gameScreen) return;
+    dom.gameScreen.style.backgroundImage = `url(${ASSETS.table.src})`;
+}
+
 // ========== GAME SCREEN RENDERING ==========
 
 /**
@@ -1259,6 +1270,7 @@ function renderStats(state) {
 function init() {
     cacheDOM();
     renderDeckBack();
+    renderTableBackground();
     GameState.subscribe(render);
     debug('[Module 10] Subscribed to GameState changes');
 }
