@@ -97,6 +97,39 @@ python3 -m http.server 8000
 
 Then open the printed URL (e.g. `http://localhost:8000`) in your browser.
 
+## Visual regression tests
+
+`npm test` is the single local command: it runs the Vitest unit tests first and then the full
+Playwright E2E suite (the Playwright web server is started automatically).
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+```
+
+`e2e/25-screenshots.spec.js` locks the visuals in with Playwright `toHaveScreenshot` baselines:
+every card type as an icon in the hand (desktop 1280×720 and phone 390×844), every card face at
+1×, the card back / deck pile, the initial game screen at both viewports, and the table
+background. Each PNG baseline lives in `e2e/25-screenshots.spec.js-snapshots/` and is committed;
+a normal run compares the rendered page against it pixel-by-pixel and fails on any difference.
+
+The captures are deterministic — `deviceScaleFactor: 1`, reduced-motion emulation, animations
+disabled, the self-hosted pixel font loaded, and a fixed game state from `e2e/helpers.js` instead
+of a random deal — so only real UI changes trip a comparison. Elements with timestamps (the action
+log) are masked.
+
+Run just the screenshot spec, or regenerate the baselines after an intentional UI change:
+
+```bash
+npx playwright test e2e/25-screenshots.spec.js
+npx playwright test e2e/25-screenshots.spec.js --update-snapshots
+```
+
+Baselines are generated for the local platform (currently Chromium on Linux) and are **not** run
+in CI — regenerate them whenever the art changes (the final card and table art lands in ticket
+#91) and review the new PNGs before committing them.
+
 ## Browser Support
 
 Works in any modern browser:
