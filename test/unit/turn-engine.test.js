@@ -1,6 +1,7 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import './setup.js';
 import {
+    CARD_TYPES,
     TurnEngine,
     GameState,
     Player,
@@ -202,6 +203,27 @@ describe('Module 05 — Turn Engine', () => {
             const before = GameState.getState().drawPile.length;
             TurnEngine.drawCard(0);
             expect(GameState.getState().drawPile.length).toBe(before - 1);
+        });
+
+        it('logs a non-EK draw without revealing which card it was', () => {
+            setupDrawPile(['tacocat']);
+            TurnEngine.drawCard(0);
+            const entry = GameState.getState().actionLog[0];
+            expect(entry.type).toBe('CARD_DRAWN');
+            expect(entry.description).toBe('Player 1 drew a card');
+            expect(entry.cardType).toBeUndefined();
+            expect(entry.cardEmoji).toBeUndefined();
+        });
+
+        it('logs an EK draw with the card details', () => {
+            giveHand(0, ['defuse']);
+            setupDrawPile(['exploding_kitten']);
+            TurnEngine.drawCard(0);
+            const entry = GameState.getState().actionLog[0];
+            expect(entry.type).toBe('CARD_DRAWN');
+            expect(entry.description).toBe('Player 1 drew an Exploding Kitten!');
+            expect(entry.cardType).toBe('exploding_kitten');
+            expect(entry.cardEmoji).toBe(CARD_TYPES.exploding_kitten.emoji);
         });
     });
 

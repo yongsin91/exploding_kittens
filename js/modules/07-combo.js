@@ -390,7 +390,6 @@ function canComboBeNoped(comboInfo) {
         return false;
     }
 
-    // All combos can be noped per official rules
     return (
         comboInfo.type === 'two_of_a_kind' ||
         comboInfo.type === 'three_of_a_kind' ||

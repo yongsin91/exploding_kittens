@@ -1,6 +1,24 @@
-import {describe, it, expect, beforeEach} from 'vitest';
+import {describe, it, expect, beforeEach, vi} from 'vitest';
 import './setup.js';
-import {AI, GameState, Player, setupPlayers, setupDrawPile, giveHand, makeCard} from './setup.js';
+import {
+    AI,
+    DECK_COMPOSITION,
+    GameState,
+    Player,
+    setupPlayers,
+    setupDrawPile,
+    giveHand,
+    makeCard
+} from './setup.js';
+
+function depleteCardType(type) {
+    const total = DECK_COMPOSITION.find((entry) => entry.type === type).count;
+    GameState.mutate(function (state) {
+        state.discardPile = state.discardPile.concat(
+            Array.from({length: total}, () => makeCard(type))
+        );
+    });
+}
 
 describe('Module 09 — AI Decision Logic', () => {
     beforeEach(() => {
@@ -321,16 +339,42 @@ describe('Module 09 — AI Decision Logic', () => {
             ];
             expect(priorities).toContain(named);
         });
+
+        it('medium AI names a card from the top 3 non-depleted priorities', () => {
+            AI.setDifficulty('medium');
+            depleteCardType('defuse');
+            depleteCardType('see_the_future');
+            depleteCardType('attack');
+
+            vi.spyOn(Math, 'random').mockReturnValue(0);
+            expect(AI.aiNameCardForThreeOfKind(1)).toBe('skip');
+
+            vi.spyOn(Math, 'random').mockReturnValue(0.9999);
+            expect(AI.aiNameCardForThreeOfKind(1)).toBe('favor');
+        });
+
+        it('medium AI never names a card whose copies are all in the discard pile', () => {
+            AI.setDifficulty('medium');
+            ['defuse', 'see_the_future', 'attack'].forEach(depleteCardType);
+            const random = vi.spyOn(Math, 'random');
+
+            for (let r = 0; r < 1; r += 0.1) {
+                random.mockReturnValue(r);
+                const named = AI.aiNameCardForThreeOfKind(1);
+                expect(['skip', 'nope', 'favor', 'shuffle']).toContain(named);
+                expect(['defuse', 'see_the_future', 'attack']).not.toContain(named);
+            }
+        });
     });
 
     describe('Peek memory', () => {
-        it('stores and retrieves peeked cards', () => {
+        it('stores peeked cards in draw order with index 0 as the next draw', () => {
             const cards = [makeCard('skip'), makeCard('attack'), makeCard('exploding_kitten')];
             AI.rememberPeekedCards(1, cards);
             const memory = AI.getPeekMemory(1);
             expect(memory).not.toBeNull();
             expect(memory.topCard).toBe('skip');
-            expect(memory.top3).toHaveLength(3);
+            expect(memory.top3).toEqual(['skip', 'attack', 'exploding_kitten']);
         });
 
         it('clearPeekMemory removes stored memory', () => {

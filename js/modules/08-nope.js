@@ -102,10 +102,6 @@ function openNopeWindow(action) {
 
         scheduleAINopeChecks();
 
-        // Start hard window expiry timeout in AI mode.
-        // After NOPE_WINDOW_DURATION_MS, auto-closes with "Let It Happen"
-        // (action proceeds). In hot-seat mode, the HotSeat module manages
-        // the nope window lifecycle via pass-screen flow.
         const alivePlayersExpiry = Player.getAlivePlayers();
         const hasAliveAIExpiry = alivePlayersExpiry.some(function (p) {
             return p.isAI;
@@ -113,9 +109,6 @@ function openNopeWindow(action) {
         if (hasAliveAIExpiry) {
             startNopeWindowExpiry();
         } else if (HotSeat && HotSeat.isHotSeatMode()) {
-            // Hot-seat mode: HotSeat module drives the nope window by
-            // iterating through players with pass-screen prompts.
-            // (Issue #71, Bug 2 — previously never called.)
             HotSeat.onNopeWindow(action.playerId);
         }
 
@@ -220,7 +213,6 @@ function playNope(playerId) {
             `[Module 8] ${player.name} played Nope! Stack: ${nopeStack.length} (${isActionNoped() ? 'CANCELLED' : 'PROCEEDS'})`
         );
 
-        // No timeout reset — nope modal stays open for counter-noping
         scheduleAINopeChecks();
 
         if (windowExpiryTimeout) {
@@ -412,11 +404,6 @@ function scheduleAINopeChecks() {
         return;
     }
 
-    // Guard: skip AI scheduling entirely if no alive AI players exist.
-    // In hot-seat mode (all human players), the HotSeat module manages the
-    // nope window lifecycle. Running AI scheduling here would set unnecessary
-    // auto-close timeouts that can race with HotSeat's pass-screen flow.
-    // (Issue #31)
     const alivePlayers = Player.getAlivePlayers();
     const hasAliveAI = alivePlayers.some(function (p) {
         return p.isAI;
@@ -454,7 +441,6 @@ function scheduleAINopeChecks() {
                     }
                 }, 500);
             }
-            // If human players are eligible, wait for their input via UI
         }
     } else {
         autoCloseTimeout = setTimeout(() => {
@@ -512,7 +498,6 @@ function processAINopeDecisions() {
     if (eligibleHumans.length === 0) {
         closeNopeWindow();
     }
-    // If human players are eligible, wait for their input via UI
 }
 
 function startNopeWindowExpiry() {
