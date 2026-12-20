@@ -4,6 +4,7 @@ const FACE_WIDTH = 80;
 const FACE_HEIGHT = 112;
 const ICON_WIDTH = 32;
 const ICON_HEIGHT = 32;
+const TABLE_SIZE = 64;
 
 // Card type ids that have art. Must match the keys of CARD_TYPES in module 01.
 const CARD_TYPE_IDS = [
@@ -42,7 +43,8 @@ const CARDS = Object.freeze(
 
 const ASSETS = Object.freeze({
     cards: CARDS,
-    back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT)
+    back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT),
+    table: image('assets/table/felt.png', TABLE_SIZE, TABLE_SIZE)
 });
 
 export default ASSETS;

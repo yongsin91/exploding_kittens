@@ -14,6 +14,8 @@ const ICON_WIDTH = 32;
 const ICON_HEIGHT = 32;
 const BACK_WIDTH = 80;
 const BACK_HEIGHT = 112;
+const TABLE_WIDTH = 64;
+const TABLE_HEIGHT = 64;
 const MAX_UNIQUE_COLOURS = 32;
 
 /**
@@ -37,6 +39,7 @@ function flattenEntries(manifest) {
     });
 
     entries.push({name: 'back', ...manifest.back});
+    entries.push({name: 'table', ...manifest.table});
 
     return entries;
 }
@@ -73,13 +76,13 @@ describe('Module 00 — Asset Manifest', () => {
             expect(ASSETS.back).toBeTruthy();
         });
 
-        it('has only the cards and back sections', () => {
-            expect(Object.keys(ASSETS).sort()).toEqual(['back', 'cards']);
+        it('has the cards, back and table sections', () => {
+            expect(Object.keys(ASSETS).sort()).toEqual(['back', 'cards', 'table']);
         });
 
         it('every entry has src, width and height', () => {
             const entries = flattenEntries(ASSETS);
-            expect(entries).toHaveLength(13 * 2 + 1);
+            expect(entries).toHaveLength(13 * 2 + 2);
 
             entries.forEach((entry) => {
                 expect(typeof entry.src, entry.name).toBe('string');
@@ -93,6 +96,11 @@ describe('Module 00 — Asset Manifest', () => {
             CARD_TYPE_IDS.forEach((type) => {
                 expect(Object.keys(ASSETS.cards[type]).sort(), type).toEqual(['face', 'icon']);
             });
+        });
+
+        it('has a table entry of the same shape as the card images', () => {
+            expect(ASSETS.table).toBeTruthy();
+            expect(Object.keys(ASSETS.table).sort()).toEqual(['height', 'src', 'width']);
         });
     });
 
@@ -120,6 +128,12 @@ describe('Module 00 — Asset Manifest', () => {
             expect(ASSETS.back.width).toBe(BACK_WIDTH);
             expect(ASSETS.back.height).toBe(BACK_HEIGHT);
         });
+
+        it('declares a 64x64 table tile under assets/table/', () => {
+            expect(ASSETS.table.src).toMatch(/^assets\/table\/[a-z]+\.png$/);
+            expect(ASSETS.table.width).toBe(TABLE_WIDTH);
+            expect(ASSETS.table.height).toBe(TABLE_HEIGHT);
+        });
     });
 
     describe('files on disk', () => {
@@ -127,6 +141,15 @@ describe('Module 00 — Asset Manifest', () => {
             ENTRIES.forEach((entry) => {
                 expect(fs.existsSync(path.join(REPO_ROOT, entry.src)), entry.src).toBe(true);
             });
+        });
+
+        it('has the table tile on disk at the declared 64x64 size', () => {
+            const png = PNG.sync.read(fs.readFileSync(path.join(REPO_ROOT, ASSETS.table.src)));
+            expect({width: png.width, height: png.height}).toEqual({
+                width: TABLE_WIDTH,
+                height: TABLE_HEIGHT
+            });
+            expect(countUniqueColours(png)).toBeLessThanOrEqual(MAX_UNIQUE_COLOURS);
         });
 
         it('has PNG dimensions matching the manifest for every entry', () => {
@@ -152,6 +175,7 @@ describe('Module 00 — Asset Manifest', () => {
             expect(Object.isFrozen(ASSETS)).toBe(true);
             expect(Object.isFrozen(ASSETS.cards)).toBe(true);
             expect(Object.isFrozen(ASSETS.back)).toBe(true);
+            expect(Object.isFrozen(ASSETS.table)).toBe(true);
 
             CARD_TYPE_IDS.forEach((type) => {
                 expect(Object.isFrozen(ASSETS.cards[type]), type).toBe(true);
@@ -175,10 +199,17 @@ describe('Module 00 — Asset Manifest', () => {
             expect(() => {
                 ASSETS.back = null;
             }).toThrow(TypeError);
+            expect(() => {
+                ASSETS.table = null;
+            }).toThrow(TypeError);
+            expect(() => {
+                ASSETS.table.src = 'assets/table/hacked.png';
+            }).toThrow(TypeError);
 
             expect(ASSETS.cards.defuse.face.src).toBe(originalSrc);
             expect(ASSETS.cards.skip).toBeTruthy();
             expect(ASSETS.back).toBeTruthy();
+            expect(ASSETS.table).toBeTruthy();
         });
     });
 });

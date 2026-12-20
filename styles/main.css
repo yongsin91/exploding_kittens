@@ -748,12 +748,23 @@ input::placeholder {
 }
 
 /* ========== GAME SCREEN ========== */
+
+/* The table texture is set as an inline background-image by the renderer from
+   the asset manifest (#92). The 64×64 tile is drawn at 2× — an integer scale,
+   so the pixel art stays crisp and the tile repeats seamlessly. */
+#game-screen {
+    background-color: var(--color-bg-dark);
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    image-rendering: pixelated;
+}
+
 .game-container {
     display: flex;
     flex-direction: column;
     height: 100vh;
     width: 100%;
-    background-color: var(--color-bg-dark);
+    background-color: transparent;
 }
 
 .game-header {
