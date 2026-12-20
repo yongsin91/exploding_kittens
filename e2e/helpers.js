@@ -118,6 +118,7 @@ async function getGameState(page) {
  * @param {object} options
  * @param {string[]} [options.handCards] - Card types for human player's hand
  * @param {string[]} [options.deckCards] - Card types for draw pile
+ * @param {string[]} [options.aiHandCards] - Card types for every AI player's hand
  * @param {number} [options.playerCount=2]
  * @param {string} [options.gameMode='ai']
  */
@@ -125,6 +126,7 @@ async function setupControlledGame(page, options = {}) {
     const {
         handCards = ['skip', 'attack', 'favor', 'shuffle', 'see_the_future'],
         deckCards = [],
+        aiHandCards = null,
         playerCount = 2,
         gameMode = 'ai'
     } = options;
@@ -154,6 +156,25 @@ async function setupControlledGame(page, options = {}) {
 
                 state.players[state.currentPlayerIndex].hand = hand;
 
+                if (opts.aiHandCards) {
+                    let aiIndex = 0;
+                    state.players
+                        .filter((p) => p.isAI)
+                        .forEach((aiPlayer) => {
+                            aiPlayer.hand = opts.aiHandCards.map((type, i) => {
+                                const aiDef = window.CARD_TYPES[type];
+                                return {
+                                    instanceId: 'test-ai-card-' + aiIndex + '-' + i,
+                                    type: type,
+                                    emoji: aiDef.emoji,
+                                    name: aiDef.name,
+                                    cornerIcon: aiDef.cornerIcon || null
+                                };
+                            });
+                            aiIndex++;
+                        });
+                }
+
                 if (opts.deckCards.length > 0) {
                     state.drawPile = opts.deckCards.map((type, i) => {
                         const def = window.CARD_TYPES[type];
@@ -173,7 +194,7 @@ async function setupControlledGame(page, options = {}) {
             });
             window.UIRenderer.forceRender();
         },
-        {handCards, deckCards}
+        {handCards, deckCards, aiHandCards}
     );
 
     await page.waitForTimeout(300);

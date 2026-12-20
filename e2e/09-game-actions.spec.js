@@ -378,87 +378,43 @@ test.describe('Shuffle Card', () => {
 
 test.describe('See the Future Card', () => {
     test('playing see the future opens peek modal', async ({page}) => {
+        // The AI hand is controlled so it holds no Nope: a random AI hand can
+        // contain one and the medium AI then nopes See-the-Future on a coin
+        // flip, which cancels the effect and means no peek modal ever opens.
         await setupControlledGame(page, {
             handCards: ['see_the_future', 'defuse', 'nope', 'skip', 'attack'],
-            deckCards: ['skip', 'attack', 'favor', 'shuffle']
+            deckCards: ['skip', 'attack', 'favor', 'shuffle'],
+            aiHandCards: ['skip', 'defuse', 'tacocat']
         });
 
         const seeFutureCard = page
             .locator('#player-hand .card[data-card-type="see_the_future"]')
             .first();
         await seeFutureCard.click();
-        await page.waitForTimeout(500);
 
-        // Wait for nope to resolve and peek modal to appear
-        const peekModal = page.locator('#peek-modal');
-        let opened = false;
-        for (let i = 0; i < 20; i++) {
-            await page.waitForTimeout(500);
-            const isActive = await peekModal.evaluate((el) =>
-                el.classList.contains('modal--active')
-            );
-            if (isActive) {
-                opened = true;
-                break;
-            }
-            // Try dismissing nope if present
-            const nopeActive = await page
-                .locator('#nope-modal')
-                .evaluate((el) => el.classList.contains('modal--active'));
-            if (nopeActive) {
-                const letItBtn = page.locator('#nope-no-btn');
-                if (await letItBtn.isVisible()) {
-                    await letItBtn.click();
-                    await page.waitForTimeout(300);
-                }
-            }
-        }
-        expect(opened).toBe(true);
+        // The human is the actor and the AI holds no Nope, so no nope window
+        // opens and the effect resolves immediately.
+        await expect(page.locator('#peek-modal')).toHaveClass(/modal--active/);
     });
 
     test('peek modal shows top 3 cards from deck', async ({page}) => {
         await setupControlledGame(page, {
             handCards: ['see_the_future', 'defuse', 'nope', 'skip', 'attack'],
-            deckCards: ['skip', 'attack', 'favor', 'shuffle']
+            deckCards: ['skip', 'attack', 'favor', 'shuffle'],
+            aiHandCards: ['skip', 'defuse', 'tacocat']
         });
 
         const seeFutureCard = page
             .locator('#player-hand .card[data-card-type="see_the_future"]')
             .first();
         await seeFutureCard.click();
-        await page.waitForTimeout(500);
 
-        // Wait for nope to resolve and peek modal to appear
         const peekModal = page.locator('#peek-modal');
-        let opened = false;
-        for (let i = 0; i < 20; i++) {
-            await page.waitForTimeout(500);
-            const isActive = await peekModal.evaluate((el) =>
-                el.classList.contains('modal--active')
-            );
-            if (isActive) {
-                opened = true;
-                break;
-            }
-            const nopeActive = await page
-                .locator('#nope-modal')
-                .evaluate((el) => el.classList.contains('modal--active'));
-            if (nopeActive) {
-                const letItBtn = page.locator('#nope-no-btn');
-                if (await letItBtn.isVisible()) {
-                    await letItBtn.click();
-                    await page.waitForTimeout(300);
-                }
-            }
-        }
+        await expect(peekModal).toHaveClass(/modal--active/);
 
-        if (opened) {
-            const peekCards = page.locator('#peek-cards .card');
-            const count = await peekCards.count();
-            // Should show up to 3 cards (deck has 4)
-            expect(count).toBeLessThanOrEqual(3);
-            expect(count).toBeGreaterThan(0);
-        }
+        // The 4-card deck is enough for a full 3-card peek.
+        const peekCards = page.locator('#peek-cards .card');
+        await expect(peekCards).toHaveCount(3);
     });
 });
 
