@@ -50,8 +50,8 @@
     --spacing-2xl: 3rem;
 
     /* ===== Typography ===== */
-    --font-family:
-        -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    /* --font-body / --font-display are defined in styles/fonts.css */
+    --font-family: var(--font-body);
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.875rem;
     --font-size-base: 1rem;
@@ -105,7 +105,7 @@ html {
 }
 
 body {
-    font-family: var(--font-family);
+    font-family: var(--font-body);
     background-color: var(--color-bg-dark);
     color: var(--color-text-light);
     line-height: 1.6;
@@ -114,9 +114,27 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
+/* ========== DISPLAY FONT ========== */
+/* Headings, screen titles, card names and buttons use the pixel display font. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.setup-title,
+.game-over-title,
+.pass-screen-title,
+.current-player,
+.modal-title,
+.card-name,
+button {
+    font-family: var(--font-display);
+}
+
 /* ========== FORM ELEMENTS ========== */
 button {
-    font-family: var(--font-family);
+    font-family: var(--font-display);
     cursor: pointer;
     border: none;
     background: none;
@@ -1169,7 +1187,7 @@ input::placeholder {
 /* Mobile Screens */
 @media (max-width: 480px) {
     :root {
-        --font-size-base: 0.875rem;
+        --font-size-base: 1rem;
         --font-size-lg: 1rem;
         --font-size-xl: 1.125rem;
         --font-size-2xl: 1.25rem;
@@ -1180,7 +1198,7 @@ input::placeholder {
     }
 
     body {
-        font-size: 14px;
+        font-size: 16px;
     }
 
     .setup-container {
