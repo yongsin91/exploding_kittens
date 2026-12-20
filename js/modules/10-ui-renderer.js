@@ -4,7 +4,7 @@
  * Renders game state to DOM via observer pattern:
  * - Subscribes to GameState changes for reactive updates
  * - Renders game board: deck, discard, opponents, hand, log
- * - Card rendering with emoji + type-specific styling
+ * - Card rendering from the asset manifest (no emoji, integer pixel scaling)
  * - Opponent panels with card counts and status
  * - Action log with formatted entries
  * - Modal management driven by gameState.activeModal
@@ -16,6 +16,7 @@
  */
 
 import {CARD_TYPES, debug} from './01-constants.js';
+import ASSETS from './00-assets.js';
 import {GameState} from './03-game-state.js';
 // Events is imported at runtime via window.Events to avoid circular
 // dependency issues during module initialization. The Events module
@@ -95,6 +96,59 @@ function cacheDOM() {
 // ========== CARD RENDERING ==========
 
 /**
+ * Short two-letter corner pip per card type, shown in the pixel font.
+ * Purely a DOM concern — the data model keeps its emoji in module 01.
+ * @type {Object<string, string>}
+ */
+const CARD_ABBREVIATIONS = Object.freeze({
+    exploding_kitten: 'EK',
+    defuse: 'DF',
+    nope: 'NO',
+    attack: 'AT',
+    skip: 'SK',
+    favor: 'FA',
+    shuffle: 'SH',
+    see_the_future: 'SF',
+    tacocat: 'TC',
+    cattermelon: 'CM',
+    hairy_potato_cat: 'HP',
+    beard_cat: 'BC',
+    rainbow_cat: 'RC'
+});
+
+/**
+ * Short type abbreviation for the corner pips.
+ * @param {string} cardType - Card type id
+ * @returns {string} Two-letter abbreviation, or '' for unknown types
+ * @private
+ */
+function getCardAbbreviation(cardType) {
+    return CARD_ABBREVIATIONS[cardType] || '';
+}
+
+/**
+ * Create one card art <img> from a manifest entry (icon or face).
+ * The width/height attributes carry the base size; CSS picks the integer
+ * display scale, so replacing the placeholder art needs no code change.
+ * @param {{src: string, width: number, height: number}} asset - Manifest entry
+ * @param {string} alt - Accessible name (card name, or "Card back")
+ * @returns {HTMLImageElement|null} Image element, or null without art
+ * @private
+ */
+function createCardImage(asset, alt) {
+    if (!asset) return null;
+
+    const img = document.createElement('img');
+    img.className = 'card-art';
+    img.src = asset.src;
+    img.alt = alt;
+    img.width = asset.width;
+    img.height = asset.height;
+    img.draggable = false;
+    return img;
+}
+
+/**
  * Map card type to CSS class suffix.
  * @private
  */
@@ -119,12 +173,13 @@ function getCardClass(cardType) {
 
 /**
  * Create a card DOM element.
- * @param {Object} card - Card instance { instanceId, type, emoji, name, cornerIcon }
+ * @param {Object} card - Card instance { instanceId, type, name, cornerIcon }
  * @param {Object} [options] - Rendering options
  * @param {boolean} [options.clickable=false] - Add click handler
  * @param {boolean} [options.selected=false] - Show as selected
  * @param {boolean} [options.disabled=false] - Show as disabled
- * @param {boolean} [options.showCorner=true] - Show corner icons for cat cards
+ * @param {boolean} [options.showCorner=true] - Show corner pips
+ * @param {string} [options.variant='icon'] - Manifest art: 'icon' (small) or 'face' (large)
  * @param {Function} [options.onClick] - Click callback
  * @returns {HTMLElement} Card div element
  */
@@ -138,6 +193,7 @@ function renderCard(card, options) {
     const selected = options.selected || false;
     const disabled = options.disabled || false;
     const showCorner = options.showCorner !== false;
+    const variant = options.variant === 'face' ? 'face' : 'icon';
     const onClick = options.onClick || null;
 
     const cardEl = document.createElement('div');
@@ -149,12 +205,15 @@ function renderCard(card, options) {
 
     if (selected) cardEl.classList.add('card--selected');
     if (disabled) cardEl.classList.add('card--disabled');
+    // Large cards leave room for the 80×112 face plus the name.
+    if (variant === 'face') cardEl.classList.add('card--large');
 
-    // Emoji
-    const emojiEl = document.createElement('span');
-    emojiEl.className = 'card-emoji';
-    emojiEl.textContent = card.emoji || '🃏';
-    cardEl.appendChild(emojiEl);
+    // Card art from the asset manifest
+    const assets = ASSETS.cards[card.type];
+    if (assets) {
+        const img = createCardImage(assets[variant], card.name || card.type);
+        if (img) cardEl.appendChild(img);
+    }
 
     // Name
     const nameEl = document.createElement('span');
@@ -162,17 +221,18 @@ function renderCard(card, options) {
     nameEl.textContent = card.name || card.type || 'Unknown';
     cardEl.appendChild(nameEl);
 
-    // Corner icons for cat cards
-    if (showCorner && card.cornerIcon) {
+    // Corner pips — the type abbreviation, never an emoji
+    const abbreviation = getCardAbbreviation(card.type);
+    if (showCorner && abbreviation) {
         const cornerTL = document.createElement('span');
         cornerTL.className = 'card-corner card-corner--tl';
-        cornerTL.textContent = card.emoji || '';
+        cornerTL.textContent = abbreviation;
         cardEl.appendChild(cornerTL);
 
-        const cornerBR = document.createElement('span');
-        cornerBR.className = 'card-corner card-corner--br';
-        cornerBR.textContent = card.emoji || '';
-        cardEl.appendChild(cornerBR);
+        const cornerTR = document.createElement('span');
+        cornerTR.className = 'card-corner card-corner--tr';
+        cornerTR.textContent = abbreviation;
+        cardEl.appendChild(cornerTR);
     }
 
     // Click handler
@@ -202,8 +262,26 @@ function renderCardBack() {
     const el = document.createElement('div');
     el.classList.add('card');
     el.classList.add('card-back');
-    el.textContent = '🂠';
+    const img = createCardImage(ASSETS.back, 'Card back');
+    if (img) el.appendChild(img);
     return el;
+}
+
+/**
+ * Swap the static glyph in the deck pile for the manifest card back.
+ * Runs once at init; the deck pile markup itself is static HTML.
+ * @private
+ */
+function renderDeckBack() {
+    const pile = document.querySelector('.deck-pile');
+    if (!pile) return;
+
+    const slot = pile.querySelector('.card-back');
+    if (!slot || slot.querySelector('img')) return;
+
+    slot.textContent = '';
+    const img = createCardImage(ASSETS.back, 'Card back');
+    if (img) slot.appendChild(img);
 }
 
 // ========== GAME SCREEN RENDERING ==========
@@ -369,20 +447,17 @@ function populateOpponentPanel(panel, player) {
     }
     panel.appendChild(nameEl);
 
-    // Card count (face-down cards)
+    // Card count (face-down cards) — one manifest back at 1×
     const cardCountEl = document.createElement('div');
     cardCountEl.className = 'opponent-card-count';
     cardCountEl.textContent = player.hand.length + ' cards';
 
-    // Mini card backs
     const cardsVisual = document.createElement('div');
     cardsVisual.className = 'opponent-cards-visual';
-    const maxVisible = Math.min(player.hand.length, 5);
-    for (let i = 0; i < maxVisible; i++) {
-        const back = document.createElement('span');
-        back.className = 'card-back-mini';
-        back.textContent = '🂠';
-        cardsVisual.appendChild(back);
+    const backImg = createCardImage(ASSETS.back, 'Card back');
+    if (backImg) {
+        backImg.classList.add('card-back-mini');
+        cardsVisual.appendChild(backImg);
     }
     cardCountEl.appendChild(cardsVisual);
     panel.appendChild(cardCountEl);
@@ -760,7 +835,7 @@ function renderPeekModal(state) {
 
     const cards = (state.modalData && state.modalData.peekedCards) || [];
     cards.forEach(function (card) {
-        const cardEl = renderCard(card, {disabled: true});
+        const cardEl = renderCard(card, {disabled: true, variant: 'face'});
         dom.peekCards.appendChild(cardEl);
     });
 }
@@ -862,6 +937,7 @@ function renderFavorGiveModal(state) {
     targetPlayer.hand.forEach(function (card) {
         const cardEl = renderCard(card, {
             clickable: true,
+            variant: 'face',
             onClick: function (clickedCard) {
                 if (window.Events && typeof window.Events.handleFavorGive === 'function') {
                     window.Events.handleFavorGive(clickedCard.instanceId);
@@ -896,6 +972,7 @@ function renderComboModal(state) {
     catCards.forEach(function (card) {
         const cardEl = renderCard(card, {
             clickable: true,
+            variant: 'face',
             onClick: function (clickedCard) {
                 cardEl.classList.toggle('card--selected');
                 if (window.Events && typeof window.Events.handleComboCardToggle === 'function') {
@@ -969,6 +1046,8 @@ function renderNopeModal(state) {
 
 /**
  * Render Three of a Kind naming modal — dropdown of card types.
+ * Options are text-only (a native <option> cannot hold an image), so the
+ * selected type's 32×32 manifest icon is previewed next to the dropdown.
  * @private
  */
 function renderThreeKindModal(state) {
@@ -997,10 +1076,49 @@ function renderThreeKindModal(state) {
         if (cardDef) {
             const option = document.createElement('option');
             option.value = type;
-            option.textContent = cardDef.emoji + ' ' + cardDef.name;
+            option.textContent = cardDef.name;
             dom.cardNameSelect.appendChild(option);
         }
     });
+
+    ensureThreeKindPreview();
+    renderThreeKindPreview(dom.cardNameSelect.value || stealableTypes[0]);
+}
+
+/**
+ * Create the icon preview element once and keep it in sync with the dropdown.
+ * @private
+ */
+function ensureThreeKindPreview() {
+    if (document.getElementById('card-name-preview')) return;
+
+    const select = dom.cardNameSelect;
+    const previewEl = document.createElement('div');
+    previewEl.id = 'card-name-preview';
+    previewEl.className = 'card-name-preview';
+    select.parentNode.insertBefore(previewEl, select.nextSibling);
+
+    select.addEventListener('change', function () {
+        renderThreeKindPreview(select.value);
+    });
+}
+
+/**
+ * Draw the 32×32 manifest icon for the named card type.
+ * @param {string} type - Card type id
+ * @private
+ */
+function renderThreeKindPreview(type) {
+    const previewEl = document.getElementById('card-name-preview');
+    if (!previewEl) return;
+
+    previewEl.textContent = '';
+    const assets = ASSETS.cards[type];
+    const cardDef = CARD_TYPES[type];
+    if (!assets) return;
+
+    const img = createCardImage(assets.icon, cardDef ? cardDef.name : type);
+    if (img) previewEl.appendChild(img);
 }
 
 /**
@@ -1018,6 +1136,7 @@ function renderDiscardBrowserModal(state) {
     reversed.forEach(function (card) {
         const cardEl = renderCard(card, {
             clickable: true,
+            variant: 'face',
             onClick: function (clickedCard) {
                 if (window.Events && typeof window.Events.handleDiscardPick === 'function') {
                     window.Events.handleDiscardPick(clickedCard.instanceId);
@@ -1139,6 +1258,7 @@ function renderStats(state) {
  */
 function init() {
     cacheDOM();
+    renderDeckBack();
     GameState.subscribe(render);
     debug('[Module 10] Subscribed to GameState changes');
 }
