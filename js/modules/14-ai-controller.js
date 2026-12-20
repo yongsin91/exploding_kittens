@@ -1,23 +1,4 @@
-/**
- * Module 14: AI Turn Controller
- *
- * Manages AI player turn execution:
- * - AI turn dispatch with natural pacing delays
- * - AI card play with nope window integration
- * - AI combo play with nope window integration
- * - AI multi-card play (up to 3 per turn)
- * - AI draw and defuse/explode handling
- *
- * Post-effect handling (shuffle, see the future) is now handled by
- * GameFlow.handleEffectPost (Module 13), shared by both human and AI paths.
- *
- * Extracted from Module 13 (Game Flow) to separate AI concerns from
- * general game lifecycle management.
- *
- * @module AIController
- * @requires Modules 1, 3, 4, 5, 6, 7, 8, 9, 10, 13
- * @exports {Object} AIController
- */
+// Module 14 — AI Controller (overview: TECHNICAL.md § Module 14)
 
 import {debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
@@ -32,17 +13,9 @@ import {GameFlow} from './13-flow.js';
 
 debug('[Module 14: AI Turn Controller] Loading...');
 
-// ========== CONSTANTS ==========
-
 const MAX_PLAYS_PER_TURN = 3;
 const AI_TURN_DELAY_MS = 1500;
 
-// ========== AI TURN DISPATCH ==========
-
-/**
- * Handle AI turn with delay for natural pacing.
- * @param {number} playerId - AI player ID
- */
 function handleAITurn(playerId) {
     setTimeout(function () {
         const state = GameState.getState();
@@ -65,14 +38,6 @@ function handleAITurn(playerId) {
     }, AI_TURN_DELAY_MS);
 }
 
-// ========== AI CARD PLAY ==========
-
-/**
- * Execute AI play decision.
- * Supports multi-card play: after playing a card, re-evaluates if AI wants to play more.
- * @param {number} playerId - AI player ID
- * @param {Object} decision - AI decision from getAIDecision
- */
 function executeAIPlay(playerId, decision) {
     const state = GameState.getState();
     const player = state.players[playerId];
@@ -92,10 +57,6 @@ function executeAIPlay(playerId, decision) {
     }
 }
 
-/**
- * Execute AI combo play.
- * @private
- */
 function executeAICombo(playerId, decision, player) {
     const cards = decision.comboCards
         .map(function (id) {
@@ -127,7 +88,6 @@ function executeAICombo(playerId, decision, player) {
             targetId: decision.targetId,
             description: player.name + ' plays ' + comboInfo.comboType,
             resolver: function () {
-                // Resolve combo only after nope window resolves (action proceeds)
                 const result = Combo.resolveCombo(
                     comboInfo,
                     playerId,
@@ -141,19 +101,14 @@ function executeAICombo(playerId, decision, player) {
                 scheduleNextAIAction(playerId);
             }
         });
-        return true; // Nope window was opened
+        return true;
     }
 
-    // No nope window — resolve directly (should not happen for steal combos)
     const result = Combo.resolveCombo(comboInfo, playerId, decision.targetId, decision.namedCard);
     debug('[AIController] AI combo result:', result);
-    return false; // No nope window
+    return false;
 }
 
-/**
- * Execute AI single card play.
- * @private
- */
 function executeAISingleCard(playerId, decision, player) {
     const card = player.hand.find(function (c) {
         return c.instanceId === decision.cardInstanceId;
@@ -230,24 +185,17 @@ function executeAISingleCard(playerId, decision, player) {
                 }
             }
         });
-        return true; // Nope window was opened
+        return true;
     } else {
-        // Not nopeable — execute effect directly
         GameFlow.handleEffectPost(effectResult, playerId);
 
         if (card.type === 'skip' || card.type === 'attack') {
             GameFlow.handleTurnEnd();
         }
-        return false; // No nope window
+        return false;
     }
 }
 
-// ========== AI MULTI-CARD SCHEDULING ==========
-
-/**
- * Schedule the next AI action: play more cards or draw.
- * @param {number} playerId - AI player ID
- */
 function scheduleNextAIAction(playerId) {
     setTimeout(function () {
         const state = GameState.getState();
@@ -275,12 +223,6 @@ function scheduleNextAIAction(playerId) {
     }, AI_TURN_DELAY_MS);
 }
 
-// ========== AI DRAW ==========
-
-/**
- * Execute AI draw — handles Exploding Kitten encounter.
- * @param {number} playerId - AI player ID
- */
 function executeAIDraw(playerId) {
     const result = TurnEngine.drawCard(playerId);
     if (!result.success) {
@@ -328,8 +270,6 @@ function executeAIDraw(playerId) {
         GameFlow.handleTurnEnd();
     }
 }
-
-// ========== PUBLIC API ==========
 
 const AIController = Object.freeze({
     handleAITurn: handleAITurn,
