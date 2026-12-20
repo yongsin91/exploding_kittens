@@ -324,7 +324,6 @@ function renderDiscardPile(state) {
             cardEl.classList.add('card--slide-to-discard');
         }
 
-        cardEl.classList.add('card--slide-to-discard');
         lastDiscardTopInstanceId = topCard.instanceId;
         dom.discardPile.appendChild(cardEl);
     } else {
