@@ -121,6 +121,10 @@ Deck creation and shuffle logic. Depends on Module 1.
 - `window.Deck.removeExplodingKittens(deck)` — Separates EKs from deck for setup
 - `window.Deck.removeDefuses(deck)` — Separates Defuses for initial dealing
 
+`createDeck()` returns the whole deck and deals nothing: Module 13 removes the Exploding Kittens and
+Defuses, deals the opening hands and puts the remainder back, so the size is `non-EK cards + (players − 1)`
+(see `GAME_RULES.md` § Dealing).
+
 **Card instance format:**
 
 ```javascript
@@ -139,23 +143,23 @@ Single source of truth for all game data. Observer pattern for reactive UI. Depe
 
 **Exports:**
 
-| Method                          | Purpose                                                    |
-| ------------------------------- | ---------------------------------------------------------- |
-| `getState()`                    | Returns the live state object (not a copy)                 |
-| `mutate(fn)`                    | Calls `fn(state)` with live state, then notifies observers |
-| `setState(updates)`             | Shallow-merge top-level fields, notifies if changed        |
-| `setStateProperty(path, value)` | Set nested property via dot-notation                       |
-| `getStateProperty(path)`        | Get nested property via dot-notation                       |
-| `subscribe(callback)`           | Register observer — called on every state change           |
-| `reset()`                       | Reinitialize state to defaults, keep observers             |
-| `logAction(action)`             | Append to action log, notify observers                     |
-| `getStateSummary()`             | Debug snapshot of key state fields                         |
+| Method                          | Purpose                                                         |
+| ------------------------------- | --------------------------------------------------------------- |
+| `getState()`                    | Live state object in production, deep-frozen clone when `DEBUG` |
+| `mutate(fn)`                    | Calls `fn(state)` with live state, then notifies observers      |
+| `setState(updates)`             | Shallow-merge top-level fields, notifies if changed             |
+| `setStateProperty(path, value)` | Set nested property via dot-notation                            |
+| `getStateProperty(path)`        | Get nested property via dot-notation                            |
+| `subscribe(callback)`           | Register observer — called on every state change                |
+| `reset()`                       | Reinitialize state to defaults, keep observers                  |
+| `logAction(action)`             | Append to action log, notify observers                          |
+| `getStateSummary()`             | Debug snapshot of key state fields                              |
 
 **State management patterns:**
 
 - **`mutate(fn)`** — For read-modify-write patterns. Always notifies observers. Used for hand changes, discard pile, card transfers.
 - **`setState(updates)`** — For simple top-level field updates (e.g., `activeModal`, `turnPhase`). Only notifies if value actually changed.
-- **`getState()`** — Returns the live object. Safe for read-only access. Never call `setState` with values read from `getState` for the same field — use `mutate` instead.
+- **`getState()`** — Returns the live object. Safe for read-only access. Never call `setState` with values read from `getState` for the same field — use `mutate` instead. With `DEBUG` on (`window.GAME_CONFIG.DEBUG`), `getState()` returns a deep-frozen clone and writes to it throw in strict mode; either way, writes that bypass `mutate()`/`setState()` never notify observers.
 
 **Game state fields:**
 
@@ -166,9 +170,11 @@ Single source of truth for all game data. Observer pattern for reactive UI. Depe
     currentPlayerIndex: 0,
     drawPile: [],                 // Cards in deck (pop() takes from end = top)
     discardPile: [],
-    turnPhase: 'action',          // 'action' | 'nope-window' | 'defuse-placement' | 'peek'
+    turnPhase: 'action',          // 'action' (cards playable) | 'defuse-placement'
     cardsPlayed: [],              // Instance IDs played this turn
-    attackTurnsRemaining: 0,      // Current player's remaining attack turns
+    lastPlayedCardId: null,       // Instance ID of the last played card — discard slide animation
+    lastDrawnCardId: null,        // Instance ID of the last drawn card — hand slide animation
+    attackTurnsRemaining: 0,      // 0 = no attack, >0 = turns left for the current player
     pendingAttackForNext: 0,      // Turns to pass when next player starts
     nopeWindowActive: false,
     activeModal: null,            // 'peek-modal' | 'defuse-modal' | 'combo-modal' | etc.
@@ -211,9 +217,14 @@ Player creation, hand management, and player queries. Depends on Modules 1, 3.
     isAlive: true,
     hand: [],                    // Array of card instances
     turnCount: 0,
+    consecutiveAttackTurns: 0,   // Unused: attack turns live in state.attackTurnsRemaining
+    hasTakenTurn: false,
     stats: { cardsPlayed, cardsDrawn, combosUsed, nopesPlayed, timesEliminated }
 }
 ```
+
+`stats.cardsDrawn`, `stats.nopesPlayed` and `stats.timesEliminated` are incremented by Modules 5, 8 and 4;
+`cardsPlayed` and `combosUsed` are rendered on the game-over screen but not counted yet.
 
 ### Module 5 — Turn Engine (`05-turn-engine.js`)
 
@@ -374,6 +385,11 @@ GameState.setState() or GameState.mutate()
 ```
 
 **Modal management:** `renderModals()` is the **only** place that adds/removes `modal--active` CSS classes. All other code changes modal state via `GameState.setState({ activeModal })`.
+
+**Workarounds:** this module and `12-events.js` call each other, so `Events` is reached only at runtime
+through `window.Events` (inside click handlers) and never imported. `renderDiscardPile`,
+`renderPlayerHand` and `renderOpponents` re-render only when their content changed and otherwise keep the
+existing DOM nodes, so running CSS animations/transitions survive a state update.
 
 ### Module 11 — Hot-Seat (`11-hotseat.js`)
 
@@ -573,7 +589,9 @@ Close (code): GameState.setState({ activeModal: null, modalData: {} })
 See Module 3 reference above for the full state object. Key design decisions:
 
 - **`gamePhase`** — Single field: `'setup' | 'active' | 'game-over'`. No separate `gameStatus`.
-- **`turnPhase`** — `'action'` is the main phase. Transient phases: `'nope-window'`, `'defuse-placement'`, `'peek'`.
+- **`turnPhase`** — `'action'` while the current player may act (the only phase in which cards are
+  playable), `'defuse-placement'` while the defuse modal is open. `gamePhase` carries the `'nope-window'`
+  and `'peek'` values, not `turnPhase`.
 - **`drawPile`** — Array where the last element is the top (next to draw). `pop()` draws, `slice(-3).reverse()` peeks.
 - **`pendingAttackForNext`** — When a player plays Attack, this stores turns to pass. Applied when the next player's turn starts via `startTurn()`.
 - **`activeModal`** — Single field drives all modal visibility. `modalData` holds context.
@@ -655,7 +673,7 @@ Tests use `page.evaluate()` to call `window.GameState.mutate()` for controlled s
 
 ### Enable Debug Logging
 
-Set `GAME_CONFIG.DEBUG = true` in `js/modules/01-constants.js` before loading the page. This enables all `window.debug()` calls throughout the codebase.
+Set `GAME_CONFIG.DEBUG = true` in `js/modules/01-constants.js` before loading the page. This enables all `window.debug()` calls throughout the codebase. `getState()` reads `window.GAME_CONFIG` first (the E2E suite replaces it to toggle `DEBUG` at runtime) and falls back to the imported constant in unit tests.
 
 `console.error` (66 calls) and `console.warn` (14 calls) always output regardless of the debug flag.
 

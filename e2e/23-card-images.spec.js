@@ -176,6 +176,43 @@ test.describe('Card images (#90)', () => {
         await expect(deckImg).toHaveAttribute('height', '112');
     });
 
+    test('three-of-a-kind options stay text-only and preview the named icon', async ({page}) => {
+        await setupControlledGame(page);
+
+        await page.evaluate(() => {
+            window.GameState.mutate(function (state) {
+                state.activeModal = 'three-kind-modal';
+            });
+            window.UIRenderer.forceRender();
+        });
+        await expect(page.locator('#three-kind-modal')).toHaveClass(/modal--active/);
+
+        const dropdown = await page.evaluate(() => {
+            const select = document.querySelector('#card-name-select');
+            const preview = document.querySelector('#card-name-preview');
+            const img = preview && preview.querySelector('img');
+            return {
+                optionHtml: select.innerHTML,
+                optionCount: select.options.length,
+                selected: select.value,
+                previewCount: preview ? preview.querySelectorAll('img').length : 0,
+                previewSrc: img && img.getAttribute('src'),
+                previewWidth: img && img.getAttribute('width'),
+                previewHeight: img && img.getAttribute('height')
+            };
+        });
+
+        // A native <option> cannot hold an image, so the dropdown stays text-only.
+        expect(dropdown.optionHtml).not.toMatch(/<img/i);
+        expect(dropdown.optionCount).toBe(13);
+
+        // The named type's 32x32 manifest icon is previewed next to the dropdown.
+        expect(dropdown.previewCount).toBe(1);
+        expect(dropdown.previewSrc).toBe(`assets/icons/${dropdown.selected}.png`);
+        expect(dropdown.previewWidth).toBe('32');
+        expect(dropdown.previewHeight).toBe('32');
+    });
+
     test('the manifest is the single source of truth for card art paths', async ({page}) => {
         await setupControlledGame(page, {
             handCards: ['defuse', 'rainbow_cat', 'exploding_kitten']

@@ -25,13 +25,12 @@ function createPlayer(id, name, isAI = false) {
         hand: [],
 
         turnCount: 0,
-        consecutiveAttackTurns: 0, // Turns remaining in attack
+        consecutiveAttackTurns: 0,
         hasTakenTurn: false,
 
         joinedAt: new Date().toISOString(),
         lastCardPlayedAt: null,
 
-        // Statistics (for future use)
         stats: {
             cardsPlayed: 0,
             cardsDrawn: 0,
