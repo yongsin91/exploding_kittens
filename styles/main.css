@@ -614,10 +614,33 @@ input::placeholder {
     flex-shrink: 0;
 }
 
-.card-emoji {
-    font-size: 2.5rem;
-    line-height: 1;
+/* Card art comes from the asset manifest; base sizes are icon 32×32 and
+   face 80×112, displayed only at integer multiples (#90). */
+.card-art {
     display: block;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+/* Small surfaces (hand, discard top): icon at 2× on desktop. */
+.card .card-art {
+    width: 64px;
+    height: 64px;
+}
+
+/* Large surfaces (peek, discard browser, favor, combo modals):
+   80 px face at 1× inside a 2 px border + 4 px padding frame, plus room
+   for the (wrapping) card name. */
+.card--large {
+    width: 92px;
+    min-height: 160px;
+    height: auto;
+    padding: var(--spacing-xs);
+}
+
+.card--large .card-art {
+    width: 80px;
+    height: 112px;
 }
 
 .card-name {
@@ -633,19 +656,22 @@ input::placeholder {
     margin-top: var(--spacing-xs);
 }
 
+/* Corner pips sit in the two top corners so the centred card name never
+   collides with them. */
 .card-corner {
     position: absolute;
+    top: 2px;
     font-size: 0.7rem;
+    line-height: 1;
     opacity: 0.6;
+    font-family: var(--font-display);
 }
 
 .card-corner--tl {
-    top: 2px;
     left: 4px;
 }
 
-.card-corner--br {
-    bottom: 2px;
+.card-corner--tr {
     right: 4px;
 }
 
@@ -711,9 +737,14 @@ input::placeholder {
 }
 
 .card-back {
-    font-size: 3rem;
-    line-height: 1;
     display: block;
+    line-height: 0;
+}
+
+/* The deck pile holds the 80×112 manifest back at 1× inside its 1 px border. */
+.deck-pile {
+    width: 82px;
+    height: 114px;
 }
 
 /* ========== GAME SCREEN ========== */
@@ -1037,6 +1068,19 @@ input::placeholder {
     overflow-y: auto;
 }
 
+/* Three-of-a-kind naming: the selected type's manifest icon at 1×, since a
+   native <option> cannot hold an <img>. */
+.card-name-preview {
+    display: flex;
+    justify-content: center;
+    margin: var(--spacing-sm) 0;
+}
+
+.card-name-preview .card-art {
+    width: 32px;
+    height: 32px;
+}
+
 .target-item {
     padding: var(--spacing-md);
     border: 1px solid var(--color-border-light);
@@ -1056,10 +1100,11 @@ input::placeholder {
 
 .peek-cards {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: var(--spacing-md);
     margin: var(--spacing-lg) 0;
     align-items: center;
+    justify-content: center;
 }
 
 .deck-picker {
@@ -1182,6 +1227,12 @@ input::placeholder {
     .card-selection {
         grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
     }
+
+    /* Hand inner width drops below 64 px — show the icon at 1×. */
+    .card:not(.card--large) .card-art {
+        width: 32px;
+        height: 32px;
+    }
 }
 
 /* Mobile Screens */
@@ -1300,14 +1351,6 @@ input::placeholder {
     .card-selection {
         grid-template-columns: repeat(3, 1fr);
     }
-
-    .card-emoji {
-        font-size: 2rem;
-    }
-
-    .card-name {
-        font-size: var(--font-size-xs);
-    }
 }
 
 /* Small Mobile Screens */
@@ -1316,10 +1359,6 @@ input::placeholder {
         --card-width: 60px;
         --card-height: 85px;
         --spacing-lg: 0.75rem;
-    }
-
-    .card-emoji {
-        font-size: 1.75rem;
     }
 
     .card-grid {
@@ -1477,8 +1516,9 @@ input::placeholder {
 }
 
 .card-back-mini {
-    font-size: 1rem;
-    line-height: 1;
+    display: block;
+    width: 80px;
+    height: 112px;
 }
 
 .opponent-status {

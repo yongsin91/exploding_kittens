@@ -133,15 +133,19 @@ test.describe('Game Screen — Initial State', () => {
         await expect(firstCard).toHaveAttribute('data-card-type');
     });
 
-    test('hand cards display emoji and name', async ({page}) => {
+    test('hand cards display card art and name', async ({page}) => {
         await gotoGame(page);
         await startGame(page, {playerCount: 2, gameMode: 'ai'});
 
         const firstCard = page.locator('#player-hand .card').first();
-        await expect(firstCard.locator('.card-emoji')).toBeVisible();
+        const art = firstCard.locator('img');
+        await expect(art).toBeVisible();
         await expect(firstCard.locator('.card-name')).toBeVisible();
-        const name = await firstCard.locator('.card-name').textContent();
+        const name = (await firstCard.locator('.card-name').textContent()).trim();
         expect(name.length).toBeGreaterThan(0);
+        // The art comes from the asset manifest and names the card it shows.
+        await expect(art).toHaveAttribute('alt', name);
+        await expect(art).toHaveAttribute('src', /assets\/icons\/[a-z_]+\.png$/);
     });
 
     test('5-player AI game renders 4 opponent panels', async ({page}) => {
