@@ -1,33 +1,10 @@
-/**
- * Module 4: Player Manager
- *
- * Manages player data and operations:
- * - Player creation and initialization
- * - Hand management (add/remove/search cards)
- * - Player alive/dead status
- * - Turn counting and Attack mechanics
- * - Player elimination and filtering
- *
- * @module Player
- * @requires Module 1 (Constants)
- * @requires Module 3 (GameState)
- * @exports {Object} Player with methods for player management
- */
+// Module 4 — Player (overview: TECHNICAL.md § Module 4)
 
 import {GAME_CONFIG, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
 
 debug('[Module 4: Player Manager] Loading...');
 
-// ========== PLAYER OBJECT DEFINITION ==========
-
-/**
- * Create a player object
- * @param {number} id - Unique player ID (0-indexed)
- * @param {string} name - Player name
- * @param {boolean} isAI - Whether this is an AI opponent
- * @returns {Object} Player object
- */
 function createPlayer(id, name, isAI = false) {
     if (!Number.isInteger(id) || id < 0) {
         throw new Error('createPlayer(): id must be a non-negative integer');
@@ -37,25 +14,20 @@ function createPlayer(id, name, isAI = false) {
     }
 
     return {
-        // Identity
         id,
         name,
         isAI,
         isHuman: !isAI,
 
-        // Status
         isAlive: true,
         isEliminated: false,
 
-        // Hand and cards
-        hand: [], // Array of card instances
+        hand: [],
 
-        // Turn mechanics
-        turnCount: 0, // Number of turns taken
+        turnCount: 0,
         consecutiveAttackTurns: 0, // Turns remaining in attack
-        hasTakenTurn: false, // Whether player has acted this turn
+        hasTakenTurn: false,
 
-        // Metadata
         joinedAt: new Date().toISOString(),
         lastCardPlayedAt: null,
 
@@ -70,16 +42,6 @@ function createPlayer(id, name, isAI = false) {
     };
 }
 
-// ========== PLAYER HAND MANAGEMENT ==========
-
-/**
- * Add a card to a player's hand
- * Updates game state if needed
- *
- * @param {number} playerId - Player ID
- * @param {Object} card - Card instance to add
- * @returns {boolean} Whether operation was successful
- */
 function addCardToHand(playerId, card) {
     if (!Number.isInteger(playerId)) {
         console.error('[Module 4] addCardToHand: playerId must be an integer');
@@ -105,12 +67,6 @@ function addCardToHand(playerId, card) {
     }
 }
 
-/**
- * Remove a card from a player's hand by instance ID
- * @param {number} playerId - Player ID
- * @param {string} cardInstanceId - Card instance ID to remove
- * @returns {Object|null} Removed card or null if not found
- */
 function removeCardFromHand(playerId, cardInstanceId) {
     if (!Number.isInteger(playerId)) {
         console.error('[Module 4] removeCardFromHand: playerId must be an integer');
@@ -148,12 +104,6 @@ function removeCardFromHand(playerId, cardInstanceId) {
     }
 }
 
-/**
- * Find a card in player's hand by type
- * @param {number} playerId - Player ID
- * @param {string} cardType - Card type to find
- * @returns {Object|null} First card of type or null
- */
 function findCardInHand(playerId, cardType) {
     if (!Number.isInteger(playerId)) {
         return null;
@@ -177,12 +127,6 @@ function findCardInHand(playerId, cardType) {
     }
 }
 
-/**
- * Get count of card type in player's hand
- * @param {number} playerId - Player ID
- * @param {string} cardType - Card type
- * @returns {number} Count of cards of type
- */
 function getCardCountByType(playerId, cardType) {
     if (!Number.isInteger(playerId)) {
         return 0;
@@ -206,11 +150,6 @@ function getCardCountByType(playerId, cardType) {
     }
 }
 
-/**
- * Get player's current hand size
- * @param {number} playerId - Player ID
- * @returns {number} Hand size
- */
 function getHandSize(playerId) {
     if (!Number.isInteger(playerId)) {
         return 0;
@@ -225,13 +164,6 @@ function getHandSize(playerId) {
     }
 }
 
-// ========== PLAYER STATUS MANAGEMENT ==========
-
-/**
- * Mark a player as dead (drew Exploding Kitten without Defuse)
- * @param {number} playerId - Player ID
- * @returns {boolean} Whether operation was successful
- */
 function killPlayer(playerId) {
     if (!Number.isInteger(playerId)) {
         console.error('[Module 4] killPlayer: playerId must be an integer');
@@ -256,7 +188,6 @@ function killPlayer(playerId) {
             player.stats.timesEliminated++;
         });
 
-        // Log action
         const player = getPlayerById(playerId);
         GameState.logAction({
             type: 'PLAYER_ELIMINATED',
@@ -272,12 +203,6 @@ function killPlayer(playerId) {
     }
 }
 
-// ========== PLAYER QUERIES ==========
-
-/**
- * Get the current active player
- * @returns {Object|null} Current player or null
- */
 function getActivePlayer() {
     try {
         const state = GameState.getState();
@@ -289,12 +214,6 @@ function getActivePlayer() {
     }
 }
 
-/**
- * Get the next alive player (after current)
- * Handles elimination by skipping dead players
- *
- * @returns {number} Index of next alive player
- */
 function getNextAlivePlayerIndex() {
     try {
         const state = GameState.getState();
@@ -308,7 +227,6 @@ function getNextAlivePlayerIndex() {
         let nextIndex = (currentIndex + 1) % playerCount;
         let checked = 0;
 
-        // Find next alive player
         while (checked < playerCount) {
             if (state.players[nextIndex].isAlive) {
                 return nextIndex;
@@ -317,20 +235,13 @@ function getNextAlivePlayerIndex() {
             checked++;
         }
 
-        return -1; // No alive players
+        return -1;
     } catch (error) {
         console.error('[Module 4] getNextAlivePlayerIndex error:', error);
         return -1;
     }
 }
 
-/**
- * Get the next alive player after a specific player.
- * Handles elimination by skipping dead players.
- *
- * @param {number} afterPlayerId - Find next alive player after this ID
- * @returns {Object|null} Next alive player object or null
- */
 function getNextAlivePlayerAfter(afterPlayerId) {
     try {
         const state = GameState.getState();
@@ -356,10 +267,6 @@ function getNextAlivePlayerAfter(afterPlayerId) {
     }
 }
 
-/**
- * Get array of all alive players
- * @returns {Array} Array of alive player objects
- */
 function getAlivePlayers() {
     try {
         const state = GameState.getState();
@@ -370,11 +277,6 @@ function getAlivePlayers() {
     }
 }
 
-/**
- * Get alive players excluding a specific player
- * @param {number} excludeId - Player ID to exclude
- * @returns {Array} Array of alive players (excluding specified)
- */
 function getOtherAlivePlayers(excludeId) {
     if (!Number.isInteger(excludeId)) {
         return getAlivePlayers();
@@ -389,11 +291,6 @@ function getOtherAlivePlayers(excludeId) {
     }
 }
 
-/**
- * Get player by ID
- * @param {number} playerId - Player ID
- * @returns {Object|null} Player object or null
- */
 function getPlayerById(playerId) {
     if (!Number.isInteger(playerId)) {
         return null;
@@ -408,10 +305,6 @@ function getPlayerById(playerId) {
     }
 }
 
-/**
- * Get player count summary
- * @returns {Object} Summary with alive, dead, total counts
- */
 function getPlayerCountSummary() {
     try {
         const state = GameState.getState();
@@ -425,8 +318,6 @@ function getPlayerCountSummary() {
         return {total: 0, alive: 0, dead: 0};
     }
 }
-
-// ========== PUBLIC API ==========
 
 const Player = Object.freeze({
     createPlayer,

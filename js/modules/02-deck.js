@@ -1,74 +1,27 @@
-/**
- * MODULE 2: Deck & Shuffle Logic
- *
- * Manages all deck operations:
- * - Deck creation with unique card instances
- * - Fisher-Yates shuffle algorithm
- * - Exploding Kitten removal
- * - Defuse card removal
- * - Full setup sequence orchestration
- *
- * Input: CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG (from Module 1)
- *
- * Output:
- * - shuffle(array) → shuffled copy of array
- * - createDeck(playerCount) → shuffled deck with (playerCount - 1) Exploding Kittens
- * - removeExplodingKittens(deck) → { cleanDeck, removedKittens }
- * - removeDefuses(deck) → { cleanDeck, removedDefuses }
- *
- * Dependencies: Module 1 (CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug)
- *
- * Implementation: Complete
- */
+// Module 2 — Deck (overview: TECHNICAL.md § Module 2)
 
 import {CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug} from './01-constants.js';
 
 debug('[Module 2: Deck & Shuffle] Loading...');
 
-// ========== SHUFFLE ALGORITHM ==========
-
-/**
- * Fisher-Yates shuffle algorithm
- * Creates a new shuffled copy of an array without mutating the original
- *
- * Time Complexity: O(n)
- * Space Complexity: O(n)
- *
- * @param {Array} array - Array to shuffle
- * @returns {Array} New shuffled array
- */
 function shuffle(array) {
     if (!array || !Array.isArray(array)) {
         console.warn('[Module 2] shuffle() called with non-array:', array);
         return [];
     }
 
-    // Create a copy to avoid mutation
     const shuffled = [...array];
     const length = shuffled.length;
 
-    // Fisher-Yates algorithm
     for (let i = length - 1; i > 0; i--) {
-        // Random index from 0 to i (inclusive)
         const randomIndex = Math.floor(Math.random() * (i + 1));
 
-        // Swap elements
         [shuffled[i], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[i]];
     }
 
     return shuffled;
 }
 
-// ========== DECK CREATION HELPERS ==========
-
-/**
- * Create instances of all cards in the deck
- * Each card instance gets a unique ID for tracking
- *
- * Format of card instance: { instanceId, type, cornerIcon, emoji, name }
- *
- * @returns {Array} Array of card instances
- */
 function generateCardInstances() {
     const cards = [];
 
@@ -94,13 +47,6 @@ function generateCardInstances() {
     return cards;
 }
 
-/**
- * Remove all Exploding Kittens from a deck
- * Used in setup sequence to segregate dangerous cards
- *
- * @param {Array} deck - Deck array
- * @returns {Object} { cleanDeck, removedKittens }
- */
 function removeExplodingKittens(deck) {
     const removedKittens = [];
     const cleanDeck = [];
@@ -116,13 +62,6 @@ function removeExplodingKittens(deck) {
     return {cleanDeck, removedKittens};
 }
 
-/**
- * Remove all Defuse cards from a deck
- * Used in setup sequence to distribute starting defuses
- *
- * @param {Array} deck - Deck array
- * @returns {Object} { cleanDeck, removedDefuses }
- */
 function removeDefuses(deck) {
     const removedDefuses = [];
     const cleanDeck = [];
@@ -138,25 +77,12 @@ function removeDefuses(deck) {
     return {cleanDeck, removedDefuses};
 }
 
-// ========== MAIN DECK CREATION ==========
-
-/**
- * Create and initialize a deck sized for the given player count.
- * Returns a shuffled deck containing (playerCount - 1) Exploding Kittens,
- * 6 Defuses, and 46 other cards — ready for gameplay.
- *
- * The playerCount parameter controls the Exploding Kitten count so that
- * there is exactly one fewer EK than players (per the game rules).
- * Initial hand dealing and Defuse distribution are handled by Module 13
- * (Game Flow), which temporarily removes EKs/Defuses before dealing and
- * re-inserts them afterwards.
- *
- * @param {number} playerCount - Number of players (2-5); controls EK count
- * @returns {Array} Shuffled deck with (playerCount - 1) EKs, ready for gameplay
- * @throws {Error} If playerCount is invalid
- */
+// The playerCount parameter controls the Exploding Kitten count so that
+// there is exactly one fewer EK than players (per the game rules).
+// Initial hand dealing and Defuse distribution are handled by Module 13
+// (Game Flow), which temporarily removes EKs/Defuses before dealing and
+// re-inserts them afterwards.
 function createDeck(playerCount) {
-    // Validate input
     if (!Number.isInteger(playerCount)) {
         throw new Error(`createDeck(): playerCount must be an integer, got ${playerCount}`);
     }
@@ -175,12 +101,9 @@ function createDeck(playerCount) {
     );
 
     try {
-        // Generate all 56 card instances (includes 4 EKs)
         let deck = generateCardInstances();
         debug(`[Module 2] Generated ${deck.length} card instances`);
 
-        // Adjust Exploding Kitten count to playerCount - 1
-        // generateCardInstances always produces 4 EKs; keep only ekCount
         const ekResult = removeExplodingKittens(deck);
         deck = ekResult.cleanDeck.concat(ekResult.removedKittens.slice(0, ekCount));
 
@@ -188,11 +111,9 @@ function createDeck(playerCount) {
             throw new Error(`Expected ${expectedDeckSize} cards, generated ${deck.length}`);
         }
 
-        // Shuffle the deck
         deck = shuffle(deck);
         debug(`[Module 2] Shuffled ${expectedDeckSize}-card deck`);
 
-        // Validate composition
         const summary = getDeckSummary(deck);
         const expectedCounts = {
             exploding_kitten: ekCount,
@@ -231,15 +152,6 @@ function createDeck(playerCount) {
     }
 }
 
-// ========== DEBUGGING & TESTING ==========
-
-/**
- * Get deck composition summary for debugging
- * Useful for verifying deck creation results
- *
- * @param {Array} deck - Deck to analyze
- * @returns {Object} Composition breakdown by card type
- */
 function getDeckSummary(deck) {
     const summary = {};
 
@@ -252,8 +164,6 @@ function getDeckSummary(deck) {
 
     return summary;
 }
-
-// ========== EXPORTS ==========
 
 const Deck = Object.freeze({shuffle, createDeck, removeExplodingKittens, removeDefuses});
 

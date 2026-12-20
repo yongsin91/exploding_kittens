@@ -1,85 +1,44 @@
-/**
- * Module 3: Game State Manager
- *
- * Manages the complete game state with observer pattern for reactive updates.
- * All game data flows through this module for consistency and debugging.
- *
- * Features:
- * - Single source of truth for game state
- * - Observer/subscription pattern for reactive state changes
- * - State validation and normalization
- * - Complete state snapshots for debugging
- * - Transaction-based updates for consistency
- *
- * @module GameState
- * @requires Module 1 (Constants)
- * @exports {Object} GameState with methods: getState, setState, subscribe, logAction, reset
- */
+// Module 3 — Game State (overview: TECHNICAL.md § Module 3)
 
 import {GAME_CONFIG, debug} from './01-constants.js';
 
 debug('[Module 3: Game State Manager] Loading...');
 
-// ========== INITIAL STATE DEFINITION ==========
-
-/**
- * Creates the initial game state object
- * @returns {Object} Initial game state
- */
 function createInitialState() {
     return {
-        // Game metadata
         gamePhase: GAME_CONFIG.PHASES.SETUP,
 
-        // Players
-        players: [], // Array of player objects (populated by Module 4)
+        players: [],
         currentPlayerIndex: 0,
 
-        // Deck and discard
-        drawPile: [], // Array of card instances
-        discardPile: [], // Array of card instances
+        drawPile: [],
+        discardPile: [],
 
-        // Current turn state
         turnPhase: 'action', // draw, play, resolve
-        cardsPlayed: [], // Cards played this turn
+        cardsPlayed: [],
         lastPlayedCardId: null, // Instance ID of the most recently played card (for animation)
         lastDrawnCardId: null, // Instance ID of the most recently drawn card (for animation)
         attackTurnsRemaining: 0, // 0 = no attack, >0 = turns remaining for current player
-        pendingAttackForNext: 0, // Turns to pass to next player when their turn starts
+        pendingAttackForNext: 0,
 
-        // Nope window state
         nopeWindowActive: false,
-        nopeWindowCard: null, // The card being noped
-        nopeWindowExpires: null, // Timestamp when nope window closes
+        nopeWindowCard: null,
+        nopeWindowExpires: null,
 
-        // Modal/dialog state
-        activeModal: null, // Which modal is open (peek, defuse, etc.)
-        modalData: {}, // Data for the active modal
+        activeModal: null,
+        modalData: {},
 
-        // Game events
-        actionLog: [], // History of game actions
-        lastAction: null, // Most recent action
+        actionLog: [],
+        lastAction: null,
 
-        // Game metadata
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     };
 }
 
-// ========== STATE STORAGE ==========
-
 let gameState = createInitialState();
-const observers = []; // Array of subscriber functions
+const observers = [];
 
-// ========== OBSERVER PATTERN ==========
-
-/**
- * Subscribe to state changes
- * Callback receives (newState, changes) when state updates
- *
- * @param {Function} callback - Function called on state changes
- * @returns {Function} Unsubscribe function
- */
 function subscribe(callback) {
     if (typeof callback !== 'function') {
         throw new Error('subscribe(): callback must be a function');
@@ -88,7 +47,6 @@ function subscribe(callback) {
     observers.push(callback);
     debug(`[Module 3] Subscriber added (${observers.length} total)`);
 
-    // Return unsubscribe function
     return function unsubscribe() {
         const index = observers.indexOf(callback);
         if (index > -1) {
@@ -98,10 +56,6 @@ function subscribe(callback) {
     };
 }
 
-/**
- * Notify all observers of state change
- * @private
- */
 function notifyObservers(changes) {
     observers.forEach((callback) => {
         try {
@@ -112,15 +66,7 @@ function notifyObservers(changes) {
     });
 }
 
-// ========== STATE GETTERS AND SETTERS ==========
-
-/**
- * Deep-clone a plain object/array (no functions, Dates, etc. in game state).
- * Uses structuredClone when available; falls back to JSON round-trip.
- * @private
- * @param {*} obj - Value to clone
- * @returns {*} Deep clone
- */
+// Deep-clone a plain object/array (no functions, Dates, etc. in game state).
 function deepClone(obj) {
     if (typeof structuredClone === 'function') {
         return structuredClone(obj);
@@ -128,12 +74,6 @@ function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
 }
 
-/**
- * Recursively freeze an object and all nested objects/arrays.
- * @private
- * @param {*} obj - Value to freeze
- * @returns {*} The frozen value (same reference, now frozen)
- */
 function deepFreeze(obj) {
     if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
         Object.freeze(obj);
@@ -170,14 +110,6 @@ function getState() {
     return gameState;
 }
 
-/**
- * Mutate game state atomically.
- * Calls fn(state) with the live state object, then notifies observers.
- * Use this for read-modify-write patterns instead of getState()+setState().
- *
- * @param {Function} fn - Mutator function receiving live state
- * @returns {boolean} Whether mutation was successful
- */
 function mutate(fn) {
     if (typeof fn !== 'function') {
         console.error('[Module 3] mutate: fn must be a function');
@@ -195,11 +127,6 @@ function mutate(fn) {
     }
 }
 
-/**
- * Get a specific property from the game state
- * @param {string} path - Dot-notation path (e.g., 'players.0.hand')
- * @returns {*} State value or undefined
- */
 function getStateProperty(path) {
     if (!path || typeof path !== 'string') {
         return undefined;
@@ -219,13 +146,6 @@ function getStateProperty(path) {
     return value;
 }
 
-/**
- * Update game state with new values
- * Validates changes and notifies observers
- *
- * @param {Object} updates - Object with properties to update
- * @returns {boolean} Whether update was successful
- */
 function setState(updates) {
     if (!updates || typeof updates !== 'object') {
         console.error('[Module 3] setState: updates must be an object');
@@ -236,7 +156,6 @@ function setState(updates) {
         const changes = {};
         let hasChanges = false;
 
-        // Collect changes and apply
         Object.entries(updates).forEach(([key, value]) => {
             if (gameState[key] !== value) {
                 changes[key] = {
@@ -248,14 +167,12 @@ function setState(updates) {
         });
 
         if (!hasChanges) {
-            return true; // No changes needed
+            return true;
         }
 
-        // Apply changes
         Object.assign(gameState, updates);
         gameState.updatedAt = new Date().toISOString();
 
-        // Notify observers
         notifyObservers(changes);
 
         return true;
@@ -265,12 +182,6 @@ function setState(updates) {
     }
 }
 
-/**
- * Update a specific property using dot-notation path
- * @param {string} path - Dot-notation path (e.g., 'players.0.isAlive')
- * @param {*} value - New value
- * @returns {boolean} Whether update was successful
- */
 function setStateProperty(path, value) {
     if (!path || typeof path !== 'string') {
         console.error('[Module 3] setStateProperty: path must be a non-empty string');
@@ -282,7 +193,6 @@ function setStateProperty(path, value) {
         const lastKey = keys.pop();
         let target = gameState;
 
-        // Navigate to parent object
         for (const key of keys) {
             if (!(key in target)) {
                 console.error(`[Module 3] setStateProperty: Path not found: ${path}`);
@@ -293,13 +203,12 @@ function setStateProperty(path, value) {
 
         const oldValue = target[lastKey];
         if (oldValue === value) {
-            return true; // No change needed
+            return true;
         }
 
         target[lastKey] = value;
         gameState.updatedAt = new Date().toISOString();
 
-        // Notify observers
         const changes = {};
         changes[path] = {old: oldValue, new: value};
         notifyObservers(changes);
@@ -311,24 +220,13 @@ function setStateProperty(path, value) {
     }
 }
 
-// ========== STATE MANAGEMENT ==========
-
-/**
- * Reset game state to initial values
- * Keeps observers registered
- */
 function reset() {
     gameState = createInitialState();
     debug('[Module 3] Game state reset');
 
-    // Notify observers of reset
     notifyObservers({_reset: true});
 }
 
-/**
- * Add an entry to the action log
- * @param {Object} action - Action object with type, description, etc.
- */
 function logAction(action) {
     if (!action || typeof action !== 'object') {
         return;
@@ -352,10 +250,6 @@ function logAction(action) {
     });
 }
 
-/**
- * Get a summary of the game state for debugging
- * @returns {Object} Summary object
- */
 function getStateSummary() {
     return {
         gamePhase: gameState.gamePhase,
@@ -369,8 +263,6 @@ function getStateSummary() {
         updatedAt: gameState.updatedAt
     };
 }
-
-// ========== PUBLIC API ==========
 
 const GameState = Object.freeze({
     getState,

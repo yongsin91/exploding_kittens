@@ -1,34 +1,6 @@
-/**
- * MODULE 1: Constants & Card Definitions
- *
- * Defines all static game constants:
- * - Card types with metadata (9 types + 5 cat subtypes)
- * - Deck composition (56 total cards)
- * - Game configuration constants
- * - Combo type definitions
- *
- * Output:
- * - CARD_TYPES — object mapping card IDs to metadata
- * - DECK_COMPOSITION — array of card type IDs in deck
- * - GAME_CONFIG — game constants (turn counts, peek size, etc.)
- * - COMBO_TYPES — combo definitions and requirements
- * - debug — conditional logging function
- *
- * Dependencies: None
- *
- * Implementation: Complete
- */
+// Module 1 — Constants (overview: TECHNICAL.md § Module 1)
 
-// ========== CARD TYPE DEFINITIONS ==========
-
-/**
- * All card types in the game
- * Each card has metadata used for gameplay and UI
- *
- * @type {Object<string, {id, name, emoji, color, description, count, isCat, cornerIcon}>}
- */
 const CARD_TYPES = {
-    // ===== Action Cards =====
     exploding_kitten: {
         id: 'exploding_kitten',
         name: 'Exploding Kitten',
@@ -117,7 +89,6 @@ const CARD_TYPES = {
         cornerIcon: null
     },
 
-    // ===== Cat Cards (5 types × 4 each) =====
     tacocat: {
         id: 'tacocat',
         name: 'Tacocat',
@@ -174,14 +145,6 @@ const CARD_TYPES = {
     }
 };
 
-// ========== DECK COMPOSITION ==========
-
-/**
- * Defines the exact composition of the deck (56 cards total)
- * Each entry specifies how many of each card type to include
- *
- * @type {Array<{type: string, count: number}>}
- */
 const DECK_COMPOSITION = [
     {type: 'exploding_kitten', count: 4},
     {type: 'defuse', count: 6},
@@ -198,14 +161,6 @@ const DECK_COMPOSITION = [
     {type: 'rainbow_cat', count: 4}
 ];
 
-// ========== COMBO DEFINITIONS ==========
-
-/**
- * Defines all possible card combos
- * Combos are played by matching corner icons on cat cards
- *
- * @type {Object<string, {id, name, requirement, description}>}
- */
 const COMBO_TYPES = {
     two_of_a_kind: {
         id: 'two_of_a_kind',
@@ -235,32 +190,19 @@ const COMBO_TYPES = {
     }
 };
 
-// ========== GAME CONFIGURATION ==========
-
-/**
- * Game constants and configuration values
- * Used throughout game logic for consistency
- *
- * @type {Object}
- */
 const GAME_CONFIG = {
-    // Player management
     MIN_PLAYERS: 2,
     MAX_PLAYERS: 5,
     STARTING_HAND_SIZE: 8,
     STARTING_DEFUSES: 1,
 
-    // Attack mechanics
     ATTACK_TURNS_PER_CARD: 2,
     BASE_DRAW_COUNT: 1,
 
-    // See the Future
     PEEK_CARD_COUNT: 3,
 
-    // Nope window timing
     NOPE_WINDOW_DURATION_MS: 5000,
 
-    // Phase names
     PHASES: {
         SETUP: 'setup',
         ACTIVE: 'active',
@@ -270,10 +212,8 @@ const GAME_CONFIG = {
         GAME_OVER: 'game-over'
     },
 
-    // Debug logging — set to true to enable console.log output
     DEBUG: false,
 
-    // Action types
     ACTIONS: {
         PLAY_CARD: 'play_card',
         DRAW_CARD: 'draw_card',
@@ -282,24 +222,12 @@ const GAME_CONFIG = {
     }
 };
 
-// ========== DEBUG HELPER ==========
-
-/**
- * Debug logging function — only logs when GAME_CONFIG.DEBUG is true.
- * Use instead of console.log throughout the codebase.
- * @param {...*} args - Arguments to log
- */
 function debug() {
     if (GAME_CONFIG && GAME_CONFIG.DEBUG) {
         console.log.apply(console, arguments);
     }
 }
 
-// ========== VALIDATION ==========
-
-/**
- * Verify deck composition totals 56 cards
- */
 function validateDeckComposition() {
     const total = DECK_COMPOSITION.reduce((sum, item) => sum + item.count, 0);
     if (total !== 56) {
@@ -307,9 +235,6 @@ function validateDeckComposition() {
     }
 }
 
-/**
- * Verify all card types referenced in composition exist
- */
 function validateCardTypes() {
     DECK_COMPOSITION.forEach((item) => {
         if (!CARD_TYPES[item.type]) {
@@ -318,11 +243,7 @@ function validateCardTypes() {
     });
 }
 
-// ========== INITIALIZATION ==========
-
 validateDeckComposition();
 validateCardTypes();
-
-// ========== EXPORTS ==========
 
 export {CARD_TYPES, DECK_COMPOSITION, COMBO_TYPES, GAME_CONFIG, debug};
