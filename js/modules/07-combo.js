@@ -1,19 +1,4 @@
-/**
- * Module 7: Combo Resolver
- *
- * Manages card combo detection and resolution:
- * - Two of a Kind: 2 same corner icons → steal random card
- * - Three of a Kind: 3 same corner icons → name card to steal
- * - Five Different: 5 different corner icons → pick from discard pile
- *
- * Combo Rules:
- * - All combos subject to Nope resolution
- * - Five Different must resolve before Nope window
- *
- * @module Combo
- * @requires Modules 1, 3, 4 (Constants, GameState, Player)
- * @exports {Object} Combo with combo detection/resolution methods
- */
+// Module 7 — Combo (overview: TECHNICAL.md § Module 7)
 
 import {CARD_TYPES, COMBO_TYPES, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
@@ -21,33 +6,21 @@ import {Player} from './04-player.js';
 
 debug('[Module 7: Combo Resolver] Loading...');
 
-// ========== COMBO DETECTION ==========
-
-/**
- * Detect if cards form a combo
- * Returns combo type if found, null otherwise
- *
- * @param {Array} cards - Array of card objects
- * @returns {Object|null} Combo info or null
- */
 function detectCombo(cards) {
     if (!Array.isArray(cards) || cards.length === 0) {
         return null;
     }
 
-    // Check for Five Different first (highest value combo)
     const fiveDifferent = detectFiveDifferent(cards);
     if (fiveDifferent) {
         return fiveDifferent;
     }
 
-    // Check for Three of a Kind
     const threeOfAKind = detectThreeOfAKind(cards);
     if (threeOfAKind) {
         return threeOfAKind;
     }
 
-    // Check for Two of a Kind
     const twoOfAKind = detectTwoOfAKind(cards);
     if (twoOfAKind) {
         return twoOfAKind;
@@ -56,19 +29,13 @@ function detectCombo(cards) {
     return null;
 }
 
-/**
- * Detect Two of a Kind combo (2 cards with same corner icon)
- * @private
- */
 function detectTwoOfAKind(cards) {
-    // Filter cards with corner icons only
     const iconCards = cards.filter((c) => c.cornerIcon);
 
     if (iconCards.length < 2) {
         return null;
     }
 
-    // Group by corner icon
     const groups = {};
     iconCards.forEach((card) => {
         if (!groups[card.cornerIcon]) {
@@ -77,7 +44,6 @@ function detectTwoOfAKind(cards) {
         groups[card.cornerIcon].push(card);
     });
 
-    // Find first icon with 2+ cards
     for (const [icon, cardsWithIcon] of Object.entries(groups)) {
         if (cardsWithIcon.length >= 2) {
             return {
@@ -95,19 +61,13 @@ function detectTwoOfAKind(cards) {
     return null;
 }
 
-/**
- * Detect Three of a Kind combo (3 cards with same corner icon)
- * @private
- */
 function detectThreeOfAKind(cards) {
-    // Filter cards with corner icons only
     const iconCards = cards.filter((c) => c.cornerIcon);
 
     if (iconCards.length < 3) {
         return null;
     }
 
-    // Group by corner icon
     const groups = {};
     iconCards.forEach((card) => {
         if (!groups[card.cornerIcon]) {
@@ -116,7 +76,6 @@ function detectThreeOfAKind(cards) {
         groups[card.cornerIcon].push(card);
     });
 
-    // Find first icon with 3+ cards
     for (const [icon, cardsWithIcon] of Object.entries(groups)) {
         if (cardsWithIcon.length >= 3) {
             return {
@@ -134,19 +93,13 @@ function detectThreeOfAKind(cards) {
     return null;
 }
 
-/**
- * Detect Five Different combo (5 cards with different corner icons)
- * @private
- */
 function detectFiveDifferent(cards) {
-    // Filter cards with corner icons only
     const iconCards = cards.filter((c) => c.cornerIcon);
 
     if (iconCards.length < 5) {
         return null;
     }
 
-    // Get unique icons
     const uniqueIcons = new Set();
     const usedCards = [];
 
@@ -156,7 +109,6 @@ function detectFiveDifferent(cards) {
             usedCards.push(card);
 
             if (uniqueIcons.size === 5) {
-                // Found 5 different icons
                 return {
                     type: 'five_different',
                     comboType: 'five_different',
@@ -172,18 +124,6 @@ function detectFiveDifferent(cards) {
     return null;
 }
 
-// ========== COMBO RESOLUTION ==========
-
-/**
- * Resolve a detected combo
- * Routes to specific combo handler
- *
- * @param {Object} comboInfo - Combo info from detectCombo()
- * @param {number} playerId - Player playing the combo
- * @param {number} targetId - Target player (if applicable)
- * @param {string} namedCard - Named card (for Three of a Kind)
- * @returns {Object} Combo result
- */
 function resolveCombo(comboInfo, playerId, targetId = null, namedCard = null) {
     if (!comboInfo || !comboInfo.type) {
         return {
@@ -217,11 +157,6 @@ function resolveCombo(comboInfo, playerId, targetId = null, namedCard = null) {
     }
 }
 
-/**
- * Resolve Two of a Kind combo
- * Player steals a random card from target
- * @private
- */
 function resolveTwoOfAKind(comboInfo, playerId, targetId) {
     const player = Player.getPlayerById(playerId);
     const target = targetId !== null ? Player.getPlayerById(targetId) : null;
@@ -233,7 +168,6 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
         };
     }
 
-    // Get random card from target's hand
     const targetHand = target.hand;
     if (targetHand.length === 0) {
         return {
@@ -248,7 +182,6 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
     const randomIndex = Math.floor(Math.random() * targetHand.length);
     const stolenCard = targetHand[randomIndex];
 
-    // Transfer card
     Player.removeCardFromHand(targetId, stolenCard.instanceId);
     Player.addCardToHand(playerId, stolenCard);
 
@@ -273,11 +206,6 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
     };
 }
 
-/**
- * Resolve Three of a Kind combo
- * Player names a card type and steals it from target
- * @private
- */
 function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
     const player = Player.getPlayerById(playerId);
     const target = targetId !== null ? Player.getPlayerById(targetId) : null;
@@ -297,7 +225,6 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
         };
     }
 
-    // Find named card in target's hand
     const cardToSteal = Player.findCardInHand(targetId, namedCard);
 
     if (!cardToSteal) {
@@ -311,7 +238,6 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
         };
     }
 
-    // Transfer card
     Player.removeCardFromHand(targetId, cardToSteal.instanceId);
     Player.addCardToHand(playerId, cardToSteal);
 
@@ -338,11 +264,6 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
     };
 }
 
-/**
- * Resolve Five Different combo
- * Player picks a card from the discard pile
- * @private
- */
 function resolveFiveDifferent(comboInfo, playerId) {
     const player = Player.getPlayerById(playerId);
     const state = GameState.getState();
@@ -353,11 +274,10 @@ function resolveFiveDifferent(comboInfo, playerId) {
             comboType: 'five_different',
             pickedCard: null,
             description: 'Discard pile is empty!',
-            requiresNopeResolution: false // Five Different bypasses nope window
+            requiresNopeResolution: false
         };
     }
 
-    // Open discard browser modal
     GameState.setState({
         activeModal: 'discard-browser-modal',
         modalData: {
@@ -384,12 +304,6 @@ function resolveFiveDifferent(comboInfo, playerId) {
     };
 }
 
-/**
- * Player picks a card from discard pile (after Five Different)
- * @param {number} playerId - Player ID
- * @param {string} cardInstanceId - Instance ID of card to pick
- * @returns {Object} Result
- */
 function pickFromDiscard(playerId, cardInstanceId) {
     const player = Player.getPlayerById(playerId);
 
@@ -400,7 +314,6 @@ function pickFromDiscard(playerId, cardInstanceId) {
     let pickedCard = null;
 
     GameState.mutate(function (state) {
-        // Find and remove card from discard
         const cardIndex = state.discardPile.findIndex((c) => c.instanceId === cardInstanceId);
 
         if (cardIndex === -1) {
@@ -414,7 +327,6 @@ function pickFromDiscard(playerId, cardInstanceId) {
         return {success: false, error: 'Card not found in discard pile'};
     }
 
-    // Add to player's hand
     Player.addCardToHand(playerId, pickedCard);
     GameState.setState({activeModal: null});
 
@@ -433,16 +345,6 @@ function pickFromDiscard(playerId, cardInstanceId) {
     };
 }
 
-// ========== COMBO UTILITIES ==========
-
-/**
- * Remove played cards from player's hand after combo
- * Used after combo is resolved
- *
- * @param {number} playerId - Player ID
- * @param {Array} cardInstanceIds - Card IDs to remove
- * @returns {boolean} Success status
- */
 function removeComboCards(playerId, cardInstanceIds) {
     if (!Array.isArray(cardInstanceIds) || cardInstanceIds.length === 0) {
         return false;
@@ -469,11 +371,6 @@ function removeComboCards(playerId, cardInstanceIds) {
     return allRemoved;
 }
 
-/**
- * Get combo description text for UI
- * @param {Object} comboInfo - Combo info
- * @returns {string} Description
- */
 function getComboDescription(comboInfo) {
     if (!comboInfo) {
         return 'Unknown combo';
@@ -488,13 +385,6 @@ function getComboDescription(comboInfo) {
     return descriptions[comboInfo.type] || comboInfo.description || 'No description';
 }
 
-/**
- * Check if combo is nopeable
- * Five Different cannot be noped
- *
- * @param {Object} comboInfo - Combo info
- * @returns {boolean} True if can be noped
- */
 function canComboBeNoped(comboInfo) {
     if (!comboInfo) {
         return false;
@@ -507,8 +397,6 @@ function canComboBeNoped(comboInfo) {
         comboInfo.type === 'five_different'
     );
 }
-
-// ========== PUBLIC API ==========
 
 const Combo = Object.freeze({
     detectCombo,

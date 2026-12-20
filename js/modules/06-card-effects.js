@@ -1,19 +1,4 @@
-/**
- * Module 6: Card Effect Resolver
- *
- * Resolves individual card effects:
- * - Attack: pass multiple turns
- * - Skip: end turn without drawing (can counter Attack)
- * - Favor: force player to give random card
- * - Shuffle: shuffle draw pile
- * - See the Future: peek top 3 cards
- * - Exploding Kitten: only via draw (handled by Turn Engine)
- * - Cat Cards: no individual effect (handled by Combo Resolver)
- *
- * @module CardEffects
- * @requires Modules 1, 3, 4, 5, 10 (Constants, GameState, Player, TurnEngine, UIRenderer)
- * @exports {Object} CardEffects with effect resolution methods
- */
+// Module 6 — Card Effects (overview: TECHNICAL.md § Module 6)
 
 import {CARD_TYPES, GAME_CONFIG, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
@@ -23,17 +8,6 @@ import {UIRenderer} from './10-ui-renderer.js';
 
 debug('[Module 6: Card Effect Resolver] Loading...');
 
-// ========== EFFECT RESOLUTION ==========
-
-/**
- * Resolve a card's effect
- * Routes to specific effect handler based on card type
- *
- * @param {string} cardType - Type of card being played
- * @param {number} playerId - Player playing the card
- * @param {number} targetId - Target player (if applicable)
- * @returns {Object} Effect result
- */
 function resolveCardEffect(cardType, playerId, targetId = null) {
     if (!cardType || typeof cardType !== 'string') {
         return {
@@ -50,7 +24,6 @@ function resolveCardEffect(cardType, playerId, targetId = null) {
         };
     }
 
-    // Dispatch to specific handler
     switch (cardType) {
         case 'attack':
             return handleAttack(playerId);
@@ -65,7 +38,6 @@ function resolveCardEffect(cardType, playerId, targetId = null) {
         case 'nope':
             return handleNope(playerId);
 
-        // Cat cards have no individual effect
         case 'tacocat':
         case 'cattermelon':
         case 'hairy_potato_cat':
@@ -77,7 +49,6 @@ function resolveCardEffect(cardType, playerId, targetId = null) {
                 description: `${cardDef.name} played (check for combos)`
             };
 
-        // Exploding Kitten is drawn only
         case 'exploding_kitten':
             return {
                 success: false,
@@ -92,12 +63,6 @@ function resolveCardEffect(cardType, playerId, targetId = null) {
     }
 }
 
-// ========== INDIVIDUAL EFFECT HANDLERS ==========
-
-/**
- * Attack effect: Next player gets 2 turns
- * @private
- */
 function handleAttack(playerId) {
     try {
         const player = Player.getPlayerById(playerId);
@@ -105,8 +70,6 @@ function handleAttack(playerId) {
             return {success: false, error: 'Player not found'};
         }
 
-        // Calculate turns to pass to next player
-        // If not under attack, just pass 2
         const state = GameState.getState();
         const currentRemaining = state.attackTurnsRemaining;
         const turnsToPass = (currentRemaining > 0 ? currentRemaining : 0) + 2;
@@ -138,11 +101,6 @@ function handleAttack(playerId) {
     }
 }
 
-/**
- * Skip effect: End turn without drawing
- * Under Attack, Skip ends ONE turn — remaining turns still owed
- * @private
- */
 function handleSkip(playerId) {
     try {
         const player = Player.getPlayerById(playerId);
@@ -170,7 +128,6 @@ function handleSkip(playerId) {
                 requiresNopeResolution: true
             };
         } else {
-            // Just skip the draw
             GameState.logAction({
                 type: 'CARD_PLAYED',
                 cardType: 'skip',
@@ -192,10 +149,6 @@ function handleSkip(playerId) {
     }
 }
 
-/**
- * Favor effect: Player chooses to steal card from target
- * @private
- */
 function handleFavor(playerId, targetId) {
     try {
         const player = Player.getPlayerById(playerId);
@@ -222,7 +175,7 @@ function handleFavor(playerId, targetId) {
         return {
             success: true,
             effectType: 'favor',
-            requiresUI: true, // Player must choose target and card
+            requiresUI: true,
             requiresNopeResolution: true
         };
     } catch (error) {
@@ -254,11 +207,6 @@ function executeShuffle() {
     }
 }
 
-/**
- * Handle Shuffle card effect.
- * Logs the action and returns the effect result. The actual shuffle
- * is performed by executeShuffle() after nope resolution completes.
- */
 function handleShuffle(playerId) {
     try {
         const player = Player.getPlayerById(playerId);
@@ -288,23 +236,6 @@ function handleShuffle(playerId) {
     }
 }
 
-/**
- * See the Future effect: Peek top 3 cards of the draw pile.
- *
- * IMPORTANT: The draw pile uses pop() to draw cards, meaning the LAST element
- * in the array (drawPile[drawPile.length - 1]) is the TOP of the deck
- * (the next card to be drawn).
- *
- * To get the top 3 cards in draw order (top first):
- * - slice(-3) returns [3rd-from-top, 2nd-from-top, top]
- * - .reverse() returns [top, 2nd-from-top, 3rd-from-top]
- *
- * So peekedCards[0] = next card to be drawn (top of deck)
- *    peekedCards[1] = second card to be drawn
- *    peekedCards[2] = third card to be drawn
- *
- * @private
- */
 function handleSeeTheFuture(playerId) {
     try {
         const player = Player.getPlayerById(playerId);
@@ -337,7 +268,7 @@ function handleSeeTheFuture(playerId) {
             effectType: 'see_the_future',
             peekedCards: topCards,
             peekCount,
-            requiresUI: true, // Show peek modal
+            requiresUI: true,
             requiresNopeResolution: true
         };
     } catch (error) {
@@ -346,11 +277,6 @@ function handleSeeTheFuture(playerId) {
     }
 }
 
-/**
- * Nope effect: Cancel a card effect
- * This is special - it responds to other cards being played
- * @private
- */
 function handleNope(playerId) {
     try {
         const player = Player.getPlayerById(playerId);
@@ -378,13 +304,6 @@ function handleNope(playerId) {
     }
 }
 
-// ========== UTILITY FUNCTIONS ==========
-
-/**
- * Get card effect description
- * @param {string} cardType - Card type
- * @returns {string} Effect description
- */
 function getEffectDescription(cardType) {
     const cardDef = CARD_TYPES[cardType];
 
@@ -410,8 +329,6 @@ function getEffectDescription(cardType) {
 
     return descriptions[cardType] || 'No description available';
 }
-
-// ========== PUBLIC API ==========
 
 const CardEffects = Object.freeze({
     resolveCardEffect,

@@ -1,18 +1,4 @@
-/**
- * Module 5: Turn Engine
- *
- * Orchestrates turn flow and phase management:
- * - Turn start/end logic
- * - Card drawing and validation
- * - Exploding Kitten defuse flow
- * - Attack turn chaining
- * - Skip under Attack handling
- * - Phase management (play, draw, nope-window, defuse-placement, peek)
- *
- * @module TurnEngine
- * @requires Modules 1, 3, 4 (Constants, GameState, Player)
- * @exports {Object} TurnEngine with turn management methods
- */
+// Module 5 — Turn Engine (overview: TECHNICAL.md § Module 5)
 
 import {GAME_CONFIG, debug} from './01-constants.js';
 import {GameState} from './03-game-state.js';
@@ -20,21 +6,10 @@ import {Player} from './04-player.js';
 
 debug('[Module 5: Turn Engine] Loading...');
 
-// ========== TURN PHASE MANAGEMENT ==========
-
-/**
- * Get current turn phase
- * @returns {string} Current phase
- */
 function getTurnPhase() {
     return GameState.getStateProperty('turnPhase') || 'action';
 }
 
-/**
- * Set turn phase
- * @param {string} phase - New phase (draw, play, resolve, nope-window, etc.)
- * @returns {boolean} Success status
- */
 function setTurnPhase(phase) {
     const validPhases = ['action', 'nope-window', 'defuse-placement', 'peek'];
 
@@ -46,15 +21,6 @@ function setTurnPhase(phase) {
     return GameState.setStateProperty('turnPhase', phase);
 }
 
-// ========== TURN START/END ==========
-
-/**
- * Start a player's turn
- * Resets turn state and sets phase to draw
- *
- * @param {number} playerId - Player ID
- * @returns {boolean} Success status
- */
 function startTurn(playerId) {
     if (!Number.isInteger(playerId)) {
         console.error('[Module 5] startTurn: playerId must be integer');
@@ -75,7 +41,6 @@ function startTurn(playerId) {
             return false;
         }
 
-        // Update state — apply pending attack for this player
         const pendingAttack = state.pendingAttackForNext || 0;
         const currentAttackRemaining = state.attackTurnsRemaining || 0;
 
@@ -120,10 +85,6 @@ function startTurn(playerId) {
     }
 }
 
-/**
- * End current player's turn and advance to next
- * @returns {boolean} Success status
- */
 function endTurn() {
     try {
         const state = GameState.getState();
@@ -134,7 +95,6 @@ function endTurn() {
             return false;
         }
 
-        // Log action
         GameState.logAction({
             type: 'TURN_END',
             playerId: currentPlayer.id,
@@ -143,7 +103,6 @@ function endTurn() {
             description: `${currentPlayer.name}'s turn ended`
         });
 
-        // Advance to next player
         return advanceToNextPlayer();
     } catch (error) {
         console.error('[Module 5] endTurn error:', error);
@@ -151,10 +110,6 @@ function endTurn() {
     }
 }
 
-/**
- * Advance to next alive player
- * @returns {boolean} Success status
- */
 function advanceToNextPlayer() {
     try {
         const nextIndex = Player.getNextAlivePlayerIndex();
@@ -178,16 +133,6 @@ function advanceToNextPlayer() {
     }
 }
 
-// ========== CARD DRAWING ==========
-
-/**
- * Draw a card from the deck
- * Handles Exploding Kitten draw and defuse placement
- *
- * @param {number} playerId - Player ID
- * @returns {Object} Result object with shape:
- *   { success: boolean, card: Object|null, error: string|null }
- */
 function drawCard(playerId) {
     if (!Number.isInteger(playerId)) {
         console.error('[Module 5] drawCard: playerId must be integer');
@@ -208,7 +153,6 @@ function drawCard(playerId) {
 
         let drawnCard = null;
 
-        // Draw top card via mutate
         GameState.mutate(function (state) {
             const drawPile = state.drawPile;
             if (drawPile.length === 0) {
@@ -246,11 +190,9 @@ function drawCard(playerId) {
             });
         }
 
-        // Handle Exploding Kitten — do NOT add to hand
         if (drawnCard.type === 'exploding_kitten') {
             debug(`[Module 5] ⚠️ EXPLODING KITTEN DRAWN by ${player.name}`);
 
-            // Check if player has Defuse
             const defuseCard = Player.findCardInHand(playerId, 'defuse');
 
             if (defuseCard) {
@@ -274,19 +216,15 @@ function drawCard(playerId) {
             } else {
                 debug(`[Module 5] ${player.name} has no Defuse - ELIMINATED`);
 
-                // Move EK to discard (it was never in hand)
                 GameState.mutate(function (state) {
                     state.discardPile.push(drawnCard);
                 });
 
-                // Kill player
                 Player.killPlayer(playerId);
 
-                // Update state
                 GameState.setState({turnPhase: 'action'});
             }
         } else {
-            // Regular card — add to hand
             Player.addCardToHand(playerId, drawnCard);
         }
 
@@ -297,21 +235,13 @@ function drawCard(playerId) {
     }
 }
 
-/**
- * Place Exploding Kitten back in draw pile (after using Defuse)
- * Player chooses position (handled by UI/Module 12)
- *
- * @param {Object} ekCard - Exploding Kitten card
- * @param {number} position - Position in deck (0 = top, deck.length = bottom)
- * @returns {boolean} Success status
- */
 function placeExplodingKitten(ekCard, position = -1) {
     try {
         GameState.mutate(function (state) {
             const drawPile = state.drawPile;
 
             if (position < 0 || position > drawPile.length) {
-                position = drawPile.length; // Default to bottom
+                position = drawPile.length;
             }
 
             drawPile.splice(position, 0, ekCard);
@@ -326,47 +256,23 @@ function placeExplodingKitten(ekCard, position = -1) {
     }
 }
 
-// ========== ATTACK MECHANICS ==========
-
-/**
- * Activate Attack mode (player gets extra turns)
- * @param {number} turns - Number of turns granted (usually 2)
- * @returns {boolean} Success status
- */
 function activateAttack(turns = 2) {
     return GameState.setState({
         pendingAttackForNext: turns
     });
 }
 
-/**
- * Deactivate Attack mode
- * @returns {boolean} Success status
- */
 function deactivateAttack() {
     return GameState.setState({
         attackTurnsRemaining: 0
     });
 }
 
-/**
- * Check if current turn is under Attack
- * @returns {boolean} True if in Attack mode
- */
 function isUnderAttack() {
     const state = GameState.getState();
     return state.attackTurnsRemaining > 0;
 }
 
-// ========== NOPE WINDOW ==========
-
-/**
- * Open Nope window (players can nope the card)
- * Lasts 5 seconds before auto-closing
- *
- * @param {Object} card - Card being played
- * @returns {boolean} Success status
- */
 function openNopeWindow(card) {
     return GameState.setState({
         nopeWindowActive: true,
@@ -375,10 +281,6 @@ function openNopeWindow(card) {
     });
 }
 
-/**
- * Close Nope window
- * @returns {boolean} Success status
- */
 function closeNopeWindow() {
     return GameState.setState({
         nopeWindowActive: false,
@@ -387,10 +289,6 @@ function closeNopeWindow() {
     });
 }
 
-/**
- * Check if Nope window is still active
- * @returns {boolean} True if window still open
- */
 function isNopeWindowActive() {
     const state = GameState.getState();
 
@@ -403,12 +301,6 @@ function isNopeWindowActive() {
     return true;
 }
 
-// ========== TURN SUMMARY ==========
-
-/**
- * Get current turn summary
- * @returns {Object} Turn state summary
- */
 function getTurnSummary() {
     const state = GameState.getState();
     const player = Player.getActivePlayer();
@@ -425,8 +317,6 @@ function getTurnSummary() {
         nopeWindowActive: state.nopeWindowActive
     };
 }
-
-// ========== PUBLIC API ==========
 
 const TurnEngine = Object.freeze({
     startTurn,
