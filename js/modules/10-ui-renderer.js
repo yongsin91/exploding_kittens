@@ -1,19 +1,4 @@
-/**
- * Module 10: UI Renderer
- *
- * Renders game state to DOM via observer pattern:
- * - Subscribes to GameState changes for reactive updates
- * - Renders game board: deck, discard, opponents, hand, log
- * - Card rendering from the asset manifest (no emoji, integer pixel scaling)
- * - Opponent panels with card counts and status
- * - Action log with formatted entries
- * - Modal management driven by gameState.activeModal
- * - Action button state management (draw/end turn)
- *
- * @module UIRenderer
- * @requires Modules 1, 3 (Constants, GameState)
- * @exports {Object} UIRenderer with rendering methods
- */
+// Module 10 — UI Renderer (overview: TECHNICAL.md § Module 10)
 
 import {CARD_TYPES, debug} from './01-constants.js';
 import ASSETS from './00-assets.js';
@@ -26,11 +11,8 @@ import {GameState} from './03-game-state.js';
 
 debug('[Module 10: UI Renderer] Loading...');
 
-// ========== DOM REFERENCES ==========
-
 let dom = {};
 
-// ========== ANIMATION TRACKING ==========
 // Track state between renders to detect new cards and preserve animated elements
 let lastDiscardTopInstanceId = null;
 let lastHandKey = '';
@@ -38,38 +20,28 @@ let lastHandPlayerIndex = -1;
 let lastHandInstanceIds = new Set();
 let lastOpponentSignature = '';
 
-/**
- * Cache DOM element references for performance.
- * @private
- */
 function cacheDOM() {
     dom = {
-        // Screens
         setupScreen: document.getElementById('setup-screen'),
         gameScreen: document.getElementById('game-screen'),
         gameOverScreen: document.getElementById('game-over-screen'),
 
-        // Game header
         deckCount: document.getElementById('deck-count'),
         currentPlayerName: document.getElementById('current-player-name'),
         attackTurnCounter: document.getElementById('attack-turn-counter'),
         discardPile: document.getElementById('discard-pile'),
         discardLabel: document.getElementById('discard-label'),
 
-        // Game board
         opponentsArea: document.getElementById('opponents-area'),
         actionLog: document.getElementById('action-log'),
 
-        // Game footer
         playerHand: document.getElementById('player-hand'),
         drawBtn: document.getElementById('draw-btn'),
         endTurnBtn: document.getElementById('end-turn-btn'),
 
-        // Game over
         winnerText: document.getElementById('winner-text'),
         statsContainer: document.getElementById('stats-container'),
 
-        // Modals
         peekModal: document.getElementById('peek-modal'),
         peekCards: document.getElementById('peek-cards'),
         defuseModal: document.getElementById('defuse-modal'),
@@ -93,13 +65,6 @@ function cacheDOM() {
     };
 }
 
-// ========== CARD RENDERING ==========
-
-/**
- * Short two-letter corner pip per card type, shown in the pixel font.
- * Purely a DOM concern — the data model keeps its emoji in module 01.
- * @type {Object<string, string>}
- */
 const CARD_ABBREVIATIONS = Object.freeze({
     exploding_kitten: 'EK',
     defuse: 'DF',
@@ -116,12 +81,6 @@ const CARD_ABBREVIATIONS = Object.freeze({
     rainbow_cat: 'RC'
 });
 
-/**
- * Short type abbreviation for the corner pips.
- * @param {string} cardType - Card type id
- * @returns {string} Two-letter abbreviation, or '' for unknown types
- * @private
- */
 function getCardAbbreviation(cardType) {
     return CARD_ABBREVIATIONS[cardType] || '';
 }
@@ -148,10 +107,6 @@ function createCardImage(asset, alt) {
     return img;
 }
 
-/**
- * Map card type to CSS class suffix.
- * @private
- */
 function getCardClass(cardType) {
     const classMap = {
         exploding_kitten: 'exploding',
@@ -171,18 +126,6 @@ function getCardClass(cardType) {
     return classMap[cardType] || 'cat';
 }
 
-/**
- * Create a card DOM element.
- * @param {Object} card - Card instance { instanceId, type, name, cornerIcon }
- * @param {Object} [options] - Rendering options
- * @param {boolean} [options.clickable=false] - Add click handler
- * @param {boolean} [options.selected=false] - Show as selected
- * @param {boolean} [options.disabled=false] - Show as disabled
- * @param {boolean} [options.showCorner=true] - Show corner pips
- * @param {string} [options.variant='icon'] - Manifest art: 'icon' (small) or 'face' (large)
- * @param {Function} [options.onClick] - Click callback
- * @returns {HTMLElement} Card div element
- */
 function renderCard(card, options) {
     options = options || {};
     if (!card) {
@@ -208,20 +151,17 @@ function renderCard(card, options) {
     // Large cards leave room for the 80×112 face plus the name.
     if (variant === 'face') cardEl.classList.add('card--large');
 
-    // Card art from the asset manifest
     const assets = ASSETS.cards[card.type];
     if (assets) {
         const img = createCardImage(assets[variant], card.name || card.type);
         if (img) cardEl.appendChild(img);
     }
 
-    // Name
     const nameEl = document.createElement('span');
     nameEl.className = 'card-name';
     nameEl.textContent = card.name || card.type || 'Unknown';
     cardEl.appendChild(nameEl);
 
-    // Corner pips — the type abbreviation, never an emoji
     const abbreviation = getCardAbbreviation(card.type);
     if (showCorner && abbreviation) {
         const cornerTL = document.createElement('span');
@@ -235,7 +175,6 @@ function renderCard(card, options) {
         cardEl.appendChild(cornerTR);
     }
 
-    // Click handler
     if (clickable && onClick && !disabled) {
         cardEl.style.cursor = 'pointer';
         cardEl.addEventListener('click', function () {
@@ -254,10 +193,6 @@ function renderCard(card, options) {
     return cardEl;
 }
 
-/**
- * Create a face-down card back element.
- * @returns {HTMLElement} Card back div
- */
 function renderCardBack() {
     const el = document.createElement('div');
     el.classList.add('card');
@@ -267,11 +202,6 @@ function renderCardBack() {
     return el;
 }
 
-/**
- * Swap the static glyph in the deck pile for the manifest card back.
- * Runs once at init; the deck pile markup itself is static HTML.
- * @private
- */
 function renderDeckBack() {
     const pile = document.querySelector('.deck-pile');
     if (!pile) return;
@@ -295,35 +225,21 @@ function renderTableBackground() {
     dom.gameScreen.style.backgroundImage = `url(${ASSETS.table.src})`;
 }
 
-// ========== GAME SCREEN RENDERING ==========
-
-/**
- * Main render function — called on every state change.
- * Dispatches to sub-renderers based on game phase.
- * @param {Object} state - Current game state
- */
 function render(state) {
     if (!state) return;
 
-    // Game over phase
     if (state.gamePhase === 'game-over') {
         renderGameOver(state);
         return;
     }
 
-    // Only render game screen if active
     if (state.gamePhase === 'active' || state.gamePhase === 'setup') {
         renderGameScreen(state);
     }
 
-    // Handle modals (driven by activeModal)
     renderModals(state);
 }
 
-/**
- * Render the complete game screen.
- * @private
- */
 function renderGameScreen(state) {
     renderDeckInfo(state);
     renderDiscardPile(state);
@@ -335,10 +251,6 @@ function renderGameScreen(state) {
     renderAttackTurnCounter(state);
 }
 
-/**
- * Update current player name display.
- * @private
- */
 function updateCurrentPlayerName(state) {
     if (dom.currentPlayerName) {
         const player = state.players[state.currentPlayerIndex];
@@ -346,13 +258,6 @@ function updateCurrentPlayerName(state) {
     }
 }
 
-/**
- * Render the attack turn counter indicator.
- * Shows "⚔️ N turns remaining" when attackTurnsRemaining > 0,
- * color-coded: red for 3+, yellow for 2, green for 1.
- * Hidden when attackTurnsRemaining is 0.
- * @private
- */
 function renderAttackTurnCounter(state) {
     if (!dom.attackTurnCounter) return;
 
@@ -384,10 +289,6 @@ function renderAttackTurnCounter(state) {
     }
 }
 
-/**
- * Render deck count info.
- * @private
- */
 function renderDeckInfo(state) {
     if (dom.deckCount) {
         dom.deckCount.textContent = state.drawPile.length;
@@ -403,7 +304,6 @@ function renderDeckInfo(state) {
 function renderDiscardPile(state) {
     if (!dom.discardPile) return;
 
-    // Update discard label with count badge
     if (dom.discardLabel) {
         dom.discardLabel.textContent = 'Discard (' + state.discardPile.length + ')';
     }
@@ -411,23 +311,19 @@ function renderDiscardPile(state) {
     const topCard =
         state.discardPile.length > 0 ? state.discardPile[state.discardPile.length - 1] : null;
 
-    // Skip card re-render if the top card hasn't changed
     if (topCard && topCard.instanceId === lastDiscardTopInstanceId) {
         return;
     }
 
-    // Top card changed (or pile emptied) — full re-render
     dom.discardPile.innerHTML = '';
 
     if (topCard) {
         const cardEl = renderCard(topCard, {disabled: true});
 
-        // Trigger slide-to-discard animation on the most recently played card
         if (state.lastPlayedCardId && topCard.instanceId === state.lastPlayedCardId) {
             cardEl.classList.add('card--slide-to-discard');
         }
 
-        // Animate the card sliding into the discard pile
         cardEl.classList.add('card--slide-to-discard');
         lastDiscardTopInstanceId = topCard.instanceId;
         dom.discardPile.appendChild(cardEl);
@@ -440,16 +336,9 @@ function renderDiscardPile(state) {
     }
 }
 
-/**
- * Populate an opponent panel's inner content (name, card count, status).
- * @private
- * @param {HTMLElement} panel - The panel element to populate
- * @param {Object} player - Player object
- */
 function populateOpponentPanel(panel, player) {
     panel.innerHTML = '';
 
-    // Player name
     const nameEl = document.createElement('div');
     nameEl.className = 'opponent-name';
     nameEl.textContent = player.name + (player.isAI ? ' 🤖' : '');
@@ -473,7 +362,6 @@ function populateOpponentPanel(panel, player) {
     cardCountEl.appendChild(cardsVisual);
     panel.appendChild(cardCountEl);
 
-    // Status indicator
     if (!player.isAlive) {
         const status = document.createElement('div');
         status.className = 'opponent-status opponent-status--dead';
@@ -481,7 +369,6 @@ function populateOpponentPanel(panel, player) {
         panel.appendChild(status);
     }
 
-    // Brief stats summary
     const stats = player.stats || {};
     const statsEl = document.createElement('div');
     statsEl.className = 'opponent-stats';
@@ -507,7 +394,6 @@ function renderOpponents(state) {
 
     const currentPlayerId = state.currentPlayerIndex;
 
-    // Build list of opponent players (exclude current player)
     const opponentPlayers = [];
     state.players.forEach(function (player, index) {
         if (index !== currentPlayerId) {
@@ -515,25 +401,21 @@ function renderOpponents(state) {
         }
     });
 
-    // Build a signature to detect changes
     const signature = opponentPlayers
         .map(function (p) {
             return p.id + ':' + p.isAlive + ':' + p.hand.length + ':' + p.name;
         })
         .join('|');
 
-    // Skip re-render entirely if nothing changed
     if (signature === lastOpponentSignature) {
         return;
     }
 
-    // Get existing panels keyed by player ID
     const existingPanels = {};
     Array.from(dom.opponentsArea.querySelectorAll('.opponent-panel')).forEach(function (panel) {
         existingPanels[panel.dataset.playerId] = panel;
     });
 
-    // Check if the set of opponent IDs matches existing panels
     const currentIds = opponentPlayers.map(function (p) {
         return String(p.id);
     });
@@ -545,11 +427,9 @@ function renderOpponents(state) {
         });
 
     if (sameSet) {
-        // Update in-place — preserve elements for CSS transitions
         opponentPlayers.forEach(function (player) {
             const panel = existingPanels[String(player.id)];
 
-            // Update dead/alive classes
             if (!player.isAlive) {
                 if (!panel.classList.contains('opponent-panel--dead')) {
                     panel.classList.add('opponent-panel--dead');
@@ -565,7 +445,6 @@ function renderOpponents(state) {
             dom.opponentsArea.appendChild(panel);
         });
     } else {
-        // Full rebuild — opponent set changed
         dom.opponentsArea.innerHTML = '';
         opponentPlayers.forEach(function (player) {
             const panel = document.createElement('div');
@@ -606,12 +485,10 @@ function renderPlayerHand(state) {
         return;
     }
 
-    // If current player is AI, don't render their cards face-up
-    // Show a waiting message instead
     if (player.isAI) {
         const existing = dom.playerHand.querySelector('.hand-empty');
         if (existing && existing.textContent.indexOf('thinking') !== -1) {
-            return; // Already showing AI thinking message
+            return;
         }
         dom.playerHand.innerHTML = '';
         const waitMsg = document.createElement('p');
@@ -624,18 +501,15 @@ function renderPlayerHand(state) {
         return;
     }
 
-    // Build hand signature for change detection
     const handIds = player.hand.map(function (c) {
         return c.instanceId;
     });
     const handKey = state.currentPlayerIndex + ':' + handIds.join(',');
 
-    // Skip re-render if hand content hasn't changed
     if (handKey === lastHandKey) {
         return;
     }
 
-    // Determine which cards are newly drawn (same player, new instanceId)
     const newCardIds = new Set();
     if (state.currentPlayerIndex === lastHandPlayerIndex) {
         handIds.forEach(function (id) {
@@ -645,7 +519,6 @@ function renderPlayerHand(state) {
         });
     }
 
-    // Full re-render
     dom.playerHand.innerHTML = '';
 
     const turnPhase = state.turnPhase;
@@ -658,14 +531,12 @@ function renderPlayerHand(state) {
             clickable: canPlay,
             disabled: !canPlay,
             onClick: function (clickedCard) {
-                // Delegate to event handler if available
                 if (window.Events && typeof window.Events.handleCardClick === 'function') {
                     window.Events.handleCardClick(clickedCard.instanceId);
                 }
             }
         });
 
-        // Fan effect — slight rotation per card
         const totalCards = player.hand.length;
         const maxRotation = 15;
         const rotation =
@@ -674,12 +545,10 @@ function renderPlayerHand(state) {
                 : 0;
         cardEl.style.transform = 'rotate(' + rotation + 'deg)';
 
-        // Trigger slide-to-hand animation on the most recently drawn card
         if (state.lastDrawnCardId && card.instanceId === state.lastDrawnCardId) {
             cardEl.classList.add('card--slide-to-hand');
         }
 
-        // Animate newly drawn card sliding from deck to hand
         if (newCardIds.has(card.instanceId)) {
             cardEl.classList.add('card--slide-to-hand');
         }
@@ -687,7 +556,6 @@ function renderPlayerHand(state) {
         dom.playerHand.appendChild(cardEl);
     });
 
-    // If hand is empty, show message
     if (player.hand.length === 0) {
         const emptyMsg = document.createElement('p');
         emptyMsg.className = 'hand-empty';
@@ -700,10 +568,6 @@ function renderPlayerHand(state) {
     lastHandInstanceIds = new Set(handIds);
 }
 
-/**
- * Render action log (last 50 entries).
- * @private
- */
 function renderLog(state) {
     if (!dom.actionLog) return;
 
@@ -730,14 +594,9 @@ function renderLog(state) {
         dom.actionLog.appendChild(logEl);
     });
 
-    // Auto-scroll to bottom
     dom.actionLog.scrollTop = dom.actionLog.scrollHeight;
 }
 
-/**
- * Update draw and end turn button states.
- * @private
- */
 function updateActionButtons(state) {
     const player = state.players[state.currentPlayerIndex];
     if (!player) return;
@@ -747,12 +606,10 @@ function updateActionButtons(state) {
     const nopeActive = state.nopeWindowActive;
     const modalActive = state.activeModal !== null;
 
-    // Draw button: enabled during draw/play phase, not during nope/modal/defuse
     if (dom.drawBtn) {
         const canDraw = isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
         dom.drawBtn.disabled = !canDraw;
 
-        // Pulse animation when it's the human player's turn and drawing is available
         if (canDraw) {
             dom.drawBtn.classList.add('draw-btn--pulse');
         } else {
@@ -760,8 +617,6 @@ function updateActionButtons(state) {
         }
     }
 
-    // End turn button: enabled during draw or play phase
-    // (player can end turn without playing cards — drawing is mandatory to end)
     if (dom.endTurnBtn) {
         const canEndTurn =
             isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
@@ -769,13 +624,6 @@ function updateActionButtons(state) {
     }
 }
 
-// ========== MODAL RENDERING ==========
-
-/**
- * Render modals based on gameState.activeModal.
- * Opens the active modal, closes all others.
- * @private
- */
 function renderModals(state) {
     const activeModal = state.activeModal;
     const allModals = [
@@ -789,7 +637,6 @@ function renderModals(state) {
         'discard-browser-modal'
     ];
 
-    // Close all modals first
     allModals.forEach(function (modalId) {
         const el = document.getElementById(modalId);
         if (el && el.classList.contains('modal--active') && modalId !== activeModal) {
@@ -798,7 +645,6 @@ function renderModals(state) {
         }
     });
 
-    // Open active modal and populate content
     if (activeModal && allModals.indexOf(activeModal) !== -1) {
         const el = document.getElementById(activeModal);
         if (el) {
@@ -806,7 +652,6 @@ function renderModals(state) {
             el.setAttribute('aria-hidden', 'false');
         }
 
-        // Populate modal content
         switch (activeModal) {
             case 'peek-modal':
                 renderPeekModal(state);
@@ -836,10 +681,6 @@ function renderModals(state) {
     }
 }
 
-/**
- * Render See the Future modal — show top 3 cards.
- * @private
- */
 function renderPeekModal(state) {
     if (!dom.peekCards) return;
     dom.peekCards.innerHTML = '';
@@ -851,17 +692,12 @@ function renderPeekModal(state) {
     });
 }
 
-/**
- * Render Defuse placement modal — deck position picker.
- * @private
- */
 function renderDefuseModal(state) {
     if (!dom.defuseDeckPicker) return;
     dom.defuseDeckPicker.innerHTML = '';
 
     const deckSize = state.drawPile.length;
 
-    // Create position selector
     const label = document.createElement('p');
     label.textContent = 'Choose a position (0 = top, ' + deckSize + ' = bottom):';
     dom.defuseDeckPicker.appendChild(label);
@@ -883,14 +719,9 @@ function renderDefuseModal(state) {
     });
     dom.defuseDeckPicker.appendChild(valueDisplay);
 
-    // Store reference for event handler
     dom.defusePositionSlider = slider;
 }
 
-/**
- * Render Favor target modal — list alive players.
- * @private
- */
 function renderFavorTargetModal(state) {
     if (!dom.favorTargetList) return;
     dom.favorTargetList.innerHTML = '';
@@ -921,10 +752,6 @@ function renderFavorTargetModal(state) {
     }
 }
 
-/**
- * Render Favor give modal — target player selects card to give.
- * @private
- */
 function renderFavorGiveModal(state) {
     if (!dom.favorGiveCards) return;
     dom.favorGiveCards.innerHTML = '';
@@ -965,10 +792,6 @@ function renderFavorGiveModal(state) {
     }
 }
 
-/**
- * Render Combo builder modal — select cards for combo.
- * @private
- */
 function renderComboModal(state) {
     if (!dom.comboCardSelector) return;
     dom.comboCardSelector.innerHTML = '';
@@ -1001,10 +824,6 @@ function renderComboModal(state) {
     }
 }
 
-/**
- * Render Nope modal — show nope prompt with stack info.
- * @private
- */
 function renderNopeModal(state) {
     const data = state.modalData || {};
     const nopeStack = data.nopeStack || [];
@@ -1065,7 +884,6 @@ function renderThreeKindModal(state) {
     if (!dom.cardNameSelect) return;
     dom.cardNameSelect.innerHTML = '';
 
-    // Add all stealable card types as options
     const stealableTypes = [
         'exploding_kitten',
         'defuse',
@@ -1096,10 +914,6 @@ function renderThreeKindModal(state) {
     renderThreeKindPreview(dom.cardNameSelect.value || stealableTypes[0]);
 }
 
-/**
- * Create the icon preview element once and keep it in sync with the dropdown.
- * @private
- */
 function ensureThreeKindPreview() {
     if (document.getElementById('card-name-preview')) return;
 
@@ -1114,11 +928,6 @@ function ensureThreeKindPreview() {
     });
 }
 
-/**
- * Draw the 32×32 manifest icon for the named card type.
- * @param {string} type - Card type id
- * @private
- */
 function renderThreeKindPreview(type) {
     const previewEl = document.getElementById('card-name-preview');
     if (!previewEl) return;
@@ -1132,17 +941,12 @@ function renderThreeKindPreview(type) {
     if (img) previewEl.appendChild(img);
 }
 
-/**
- * Render Discard browser modal — show discard pile cards.
- * @private
- */
 function renderDiscardBrowserModal(state) {
     if (!dom.discardCards) return;
     dom.discardCards.innerHTML = '';
 
     const discardPile = state.discardPile || [];
 
-    // Show cards in reverse order (most recent first)
     const reversed = discardPile.slice().reverse();
     reversed.forEach(function (card) {
         const cardEl = renderCard(card, {
@@ -1164,18 +968,10 @@ function renderDiscardBrowserModal(state) {
     }
 }
 
-// ========== GAME OVER ==========
-
-/**
- * Render game over screen with winner.
- * @private
- */
 function renderGameOver(state) {
-    // Show game over screen
     if (dom.gameScreen) dom.gameScreen.classList.remove('screen--active');
     if (dom.gameOverScreen) dom.gameOverScreen.classList.add('screen--active');
 
-    // Find winner
     const alivePlayers = (state.players || []).filter(function (p) {
         return p.isAlive;
     });
@@ -1189,14 +985,9 @@ function renderGameOver(state) {
         }
     }
 
-    // Render per-player stats
     renderStats(state);
 }
 
-/**
- * Render per-player stats table on the game-over screen.
- * @private
- */
 function renderStats(state) {
     if (!dom.statsContainer) return;
     dom.statsContainer.innerHTML = '';
@@ -1211,7 +1002,6 @@ function renderStats(state) {
             card.classList.add('stats-card--winner');
         }
 
-        // Header
         const header = document.createElement('div');
         header.className = 'stats-card__header';
         const nameSpan = document.createElement('span');
@@ -1221,7 +1011,6 @@ function renderStats(state) {
         header.appendChild(nameSpan);
         card.appendChild(header);
 
-        // Stats grid
         const grid = document.createElement('div');
         grid.className = 'stats-card__grid';
 
@@ -1261,12 +1050,6 @@ function renderStats(state) {
     });
 }
 
-// ========== PUBLIC API ==========
-
-/**
- * Initialize the UI renderer.
- * Caches DOM references and subscribes to GameState.
- */
 function init() {
     cacheDOM();
     renderDeckBack();
@@ -1275,10 +1058,6 @@ function init() {
     debug('[Module 10] Subscribed to GameState changes');
 }
 
-/**
- * Get the current defuse position slider value.
- * @returns {number} Selected position
- */
 function getDefusePosition() {
     if (dom.defusePositionSlider) {
         return parseInt(dom.defusePositionSlider.value, 10);
@@ -1286,10 +1065,6 @@ function getDefusePosition() {
     return 0;
 }
 
-/**
- * Get selected combo cards from combo modal.
- * @returns {Array} Array of selected card instance IDs
- */
 function getSelectedComboCards() {
     if (!dom.comboCardSelector) return [];
     const selected = dom.comboCardSelector.querySelectorAll('.card--selected');
@@ -1300,10 +1075,6 @@ function getSelectedComboCards() {
         .filter(Boolean);
 }
 
-/**
- * Get selected card name from three-kind modal.
- * @returns {string} Selected card type
- */
 function getSelectedCardName() {
     if (dom.cardNameSelect) {
         return dom.cardNameSelect.value;
@@ -1311,9 +1082,6 @@ function getSelectedCardName() {
     return '';
 }
 
-/**
- * Force a manual re-render.
- */
 function forceRender() {
     render(GameState.getState());
 }
