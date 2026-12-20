@@ -407,6 +407,8 @@ Pass-the-device multiplayer. Depends on Modules 3, 8, 10.
 | `handleNopeResponse(wantNope)`          | Route nope through hot-seat player queue |
 | `reset()`                               | Clear hot-seat state                     |
 
+**Pass-screen ordering:** `showFavorGiveScreen()` only shows the pass screen; `UIRenderer` renders the favor-give modal from `activeModal`, and the pass-screen overlay (z-index 9999) covers it until the player presses "I'm Ready". `hideHandForNonCurrentPlayers()` is the defensive privacy check that hides `#player-hand` while the pass screen is active; opponents are already rendered as card backs.
+
 ### Module 12 — Events (`12-events.js`)
 
 User input handlers. Depends on most modules. Depends on Modules 3-10, 13, 14.
@@ -476,6 +478,8 @@ scheduleNextAIAction → 1.5s delay → check max plays → AI decision
   └─ draw → executeAIDraw → handleTurnEnd
 ```
 
+**Favor hand-off:** when the AI plays Favor against a human, the open favor-give modal blocks the next scheduled action; `Events.handleFavorGive()` resumes the turn through `AIController.scheduleNextAIAction()` once the human picks a card.
+
 ### App Controller (`app.js`)
 
 Setup screen controller. Loaded last.
@@ -489,6 +493,8 @@ Setup screen controller. Loaded last.
 | `closeModal(modalId)`  | Close modal via state update (UIRenderer handles DOM) |
 | `getSetupState()`      | Returns copy of setup config                          |
 | `startGame()`          | Pass config to GameFlow.initGame()                    |
+
+Player-count defaults and validation bounds come from `GAME_CONFIG`: `DEFAULT_PLAYER_COUNT` is `MIN_PLAYERS`, and `validateSetup()` rejects counts outside `MIN_PLAYERS`–`MAX_PLAYERS`.
 
 ---
 
@@ -530,7 +536,8 @@ User clicks Draw → Events.handleDrawClick()
     → Pop from drawPile
     → If EK: check Defuse → open defuse modal OR kill player
     → If normal: add to hand
-  → GameFlow.handleTurnEnd() → advance to next player
+  → requestAnimationFrame(() => GameFlow.handleTurnEnd()) → advance to next player
+    (the one-frame defer keeps the drawn card's slide-in animation visible)
 ```
 
 ### AI Turn
@@ -665,7 +672,7 @@ Playwright E2E tests. 148 tests across 11 spec files. Tests run in Chromium.
 
 ### Test Strategy
 
-Tests use `page.evaluate()` to call `window.GameState.mutate()` for controlled state setup. This allows testing specific card combos and scenarios without relying on random deck order. Tests use polling loops for timing-dependent assertions (nope resolution, AI turns).
+Tests use `page.evaluate()` to call `window.GameState.mutate()` for controlled state setup. This allows testing specific card combos and scenarios without relying on random deck order. Tests use polling loops for timing-dependent assertions (nope resolution, AI turns). The specs drive the running app through the `window.*` compatibility layer installed by `app.js` (`window.GameState`, `window.Events`, `window.AIController`, …); that layer exists for E2E and the debug console.
 
 ---
 

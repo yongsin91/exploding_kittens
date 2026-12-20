@@ -50,8 +50,6 @@ function executeAIPlay(playerId, decision) {
         nopeWindowOpened = executeAISingleCard(playerId, decision, player);
     }
 
-    // Only schedule next action if no nope window was opened
-    // (the nope window's onComplete callback handles scheduling)
     if (!nopeWindowOpened) {
         scheduleNextAIAction(playerId);
     }
@@ -74,11 +72,6 @@ function executeAICombo(playerId, decision, player) {
         s.cardsPlayed.push('combo:' + comboInfo.comboType);
     });
 
-    // DEFER combo resolution to the nope resolver callback.
-    // Previously, Combo.resolveCombo() was called here — stealing the card
-    // BEFORE the nope window opened. If noped, the stolen card was never
-    // returned. Now the steal only happens if the action proceeds (not
-    // noped). (Issue #71, Bug 4.)
     if (Nope) {
         Nope.openNopeWindow({
             type: 'combo',
@@ -138,9 +131,6 @@ function executeAISingleCard(playerId, decision, player) {
             resolver: function () {
                 GameFlow.handleEffectPost(effectResult, playerId);
 
-                // Favor: prompt the target (human) to choose a card to give.
-                // The AI's turn resumes after the human picks a card
-                // (see Events.handleFavorGive).
                 if (
                     card.type === 'favor' &&
                     decision.targetId !== null &&
@@ -158,7 +148,6 @@ function executeAISingleCard(playerId, decision, player) {
                 }
 
                 if (card.type === 'skip' || card.type === 'attack') {
-                    // Activate attack only after nope resolves (Issue #71, Bug 3)
                     if (card.type === 'attack' && effectResult.turnsGranted) {
                         TurnEngine.activateAttack(effectResult.turnsGranted);
                     }
@@ -173,10 +162,6 @@ function executeAISingleCard(playerId, decision, player) {
                     scheduleNextAIAction(playerId);
                     return;
                 }
-                // If the favor-give modal is open (waiting for the human to
-                // give a card), do not schedule the next AI action —
-                // Events.handleFavorGive resumes the AI turn once the human
-                // picks a card.
                 if (currentState.activeModal === 'favor-give-modal') {
                     return;
                 }
@@ -231,7 +216,6 @@ function executeAIDraw(playerId) {
         return;
     }
 
-    // Drawing a card invalidates all AI See-the-Future memories (Issue #71, Bug 5)
     if (GameFlow && typeof GameFlow.clearAllAIPeekMemory === 'function') {
         GameFlow.clearAllAIPeekMemory();
     }

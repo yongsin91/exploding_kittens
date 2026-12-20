@@ -84,10 +84,6 @@ function showFavorGiveScreen(targetPlayerId) {
     if (!targetPlayer) return;
 
     showPassScreen(targetPlayer.name);
-
-    // After pass screen is dismissed, the favor-give-modal will be shown
-    // by UIRenderer since activeModal is set to 'favor-give-modal'
-    // The pass screen overlay covers the modal until dismissed
 }
 
 function showNopePrompt(excludePlayerId) {
@@ -145,8 +141,6 @@ function handleNopeResponse(wantNope) {
         if (Nope && typeof Nope.playNope === 'function') {
             Nope.playNope(playerId);
         }
-        // After a nope, other players can counter-nope
-        // Re-build queue with remaining alive players
         const state = GameState.getState();
         const action = Nope ? Nope.getPendingAction() : null;
         const originalPlayerId = action ? action.playerId : null;
@@ -167,8 +161,6 @@ function hideHandForNonCurrentPlayers() {
     const state = GameState.getState();
     if (!state.players || state.players.length === 0) return;
 
-    // In hot-seat, opponents area should show card backs only
-    // (UIRenderer already does this — this is a safety check)
     const hand = document.getElementById('player-hand');
     if (hand && passScreenActive) {
         hand.style.visibility = 'hidden';

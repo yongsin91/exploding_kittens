@@ -23,8 +23,7 @@ import {Events} from './modules/12-events.js';
 import {GameFlow} from './modules/13-flow.js';
 import {AIController} from './modules/14-ai-controller.js';
 
-// MIN_PLAYERS and MAX_PLAYERS come from GAME_CONFIG (Module 1)
-const DEFAULT_PLAYER_COUNT = 2;
+const DEFAULT_PLAYER_COUNT = GAME_CONFIG.MIN_PLAYERS;
 const DEFAULT_GAME_MODE = 'ai';
 const DEFAULT_AI_DIFFICULTY = 'medium';
 const STORAGE_KEY = 'explodingKittens_settings';
@@ -315,21 +314,8 @@ function showScreen(screenId) {
     }
 }
 
-/**
- * Modals that require a mandatory action and cannot be dismissed by the user
- * (backdrop click, Escape, or close button). The only way to close them is to
- * complete the required action (e.g. place the Exploding Kitten, give a card).
- */
 const MANDATORY_MODALS = new Set(['defuse-modal', 'favor-give-modal']);
 
-/**
- * Close a modal by updating game state.
- * The UIRenderer reacts to the state change and handles all DOM manipulation.
- * This is the single entry point for user-initiated modal closing.
- * Mandatory modals are ignored — they can only be closed by completing the
- * required action, never by backdrop click or Escape.
- * @param {string} modalId - ID of modal to close (used for combo cleanup)
- */
 function closeModal(modalId) {
     if (MANDATORY_MODALS.has(modalId)) {
         debug('[GameApp] Cannot dismiss mandatory modal:', modalId);
@@ -466,11 +452,6 @@ const GameApp = {
     startGame,
     log
 };
-
-// Attach all modules to window for E2E test access and debug console.
-// This is for testing/debugging only — production code should use ES imports.
-// The E2E tests (e2e/*.spec.js) use page.evaluate(() => window.GameState.mutate(...))
-// to interact with game state. Without this layer, those tests would break.
 
 window.CARD_TYPES = CARD_TYPES;
 window.DECK_COMPOSITION = DECK_COMPOSITION;
