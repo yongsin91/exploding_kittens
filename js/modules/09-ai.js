@@ -400,9 +400,6 @@ function aiNameCardForThreeOfKind(playerId) {
         }
     }
 
-    // Medium: Check discard pile to avoid naming cards that are fully
-    // depleted (all copies in discard → none in opponents' hands), then
-    // randomize among the top candidates for unpredictability.
     const discardCounts = countCardsByType(state.discardPile);
     const candidates = priorities.filter(function (type) {
         return (discardCounts[type] || 0) < getTotalDeckCount(type);
@@ -424,7 +421,6 @@ function aiTakeTurn(playerId) {
 const peekMemory = {};
 
 function rememberPeekedCards(playerId, peekedCards) {
-    // Store cards in draw order: [0] = top (next draw), [1] = second, [2] = third
     peekMemory[playerId] = {
         topCard: peekedCards[0] ? peekedCards[0].type : null,
         top3: peekedCards.map(function (c) {

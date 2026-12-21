@@ -160,8 +160,6 @@ function drawCard(playerId) {
             }
             drawnCard = drawPile.pop();
 
-            // Record draw stat — only actual deck draws count,
-            // not card transfers (favor, combo steals, five-different picks)
             state.players[playerId].stats.cardsDrawn++;
         });
 
@@ -170,8 +168,6 @@ function drawCard(playerId) {
             return {success: false, card: null, error: 'drawCard: Draw pile is empty'};
         }
 
-        // Log action — hide card details for non-EK draws (private information)
-        // EK draws are public knowledge (player either defuses or explodes)
         if (drawnCard.type === 'exploding_kitten') {
             GameState.logAction({
                 type: 'CARD_DRAWN',
@@ -296,8 +292,6 @@ function isNopeWindowActive() {
         return false;
     }
 
-    // Expiry timeout is managed by the Nope module (08-nope.js) via
-    // windowExpiryTimeout — it calls closeNopeWindow() when expired.
     return true;
 }
 

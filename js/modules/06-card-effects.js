@@ -74,12 +74,6 @@ function handleAttack(playerId) {
         const currentRemaining = state.attackTurnsRemaining;
         const turnsToPass = (currentRemaining > 0 ? currentRemaining : 0) + 2;
 
-        // NOTE: Attack activation is DEFERRED to the nope resolver callback.
-        // Previously, TurnEngine.activateAttack() was called here, queuing
-        // extra turns BEFORE the nope window opened — so noping an Attack
-        // had no effect. Now the resolver calls activateAttack only if the
-        // action proceeds (not noped). (Issue #71, Bug 3.)
-
         GameState.logAction({
             type: 'CARD_PLAYED',
             cardType: 'attack',
@@ -111,8 +105,6 @@ function handleSkip(playerId) {
         const wasUnderAttack = TurnEngine.isUnderAttack();
 
         if (wasUnderAttack) {
-            // Skip ends one attack turn, remaining turns are still owed
-            // handleTurnEnd() will decrement attackTurnsRemaining and same player goes again if > 1
             GameState.logAction({
                 type: 'CARD_PLAYED',
                 cardType: 'skip',
@@ -184,16 +176,6 @@ function handleFavor(playerId, targetId) {
     }
 }
 
-/**
- * Execute the shuffle effect: shuffle the draw pile and re-render.
- * This is the single shared implementation called by both the human
- * player path (12-events.js via handleEffectPost) and the AI path
- * (14-ai-controller.js handleEffectPost).
- *
- * NOTE: Uses window.Deck.shuffle (not the imported shuffle) so that E2E tests
- * can instrument the call via window.Deck.shuffle replacement (see 14-shuffle-logic.spec.js).
- * @returns {boolean} true if shuffle succeeded
- */
 function executeShuffle() {
     try {
         GameState.mutate(function (state) {
@@ -214,8 +196,6 @@ function handleShuffle(playerId) {
             return {success: false, error: 'Player not found'};
         }
 
-        // Log the action; actual shuffle is deferred to executeShuffle()
-        // which is called after nope resolution by the event/AI controllers.
         GameState.logAction({
             type: 'CARD_PLAYED',
             cardType: 'shuffle',
@@ -245,15 +225,7 @@ function handleSeeTheFuture(playerId) {
 
         const state = GameState.getState();
         const peekCount = GAME_CONFIG.PEEK_CARD_COUNT || 3;
-        // Draw pile uses pop() so last element = top of deck (next to draw)
-        // slice(-3) = [3rd-from-top, 2nd-from-top, top]
-        // .reverse() = [top, 2nd, 3rd] — correct draw order for display
         const topCards = state.drawPile.slice(-peekCount).reverse();
-
-        // Do NOT open the peek modal here — the action may be noped.
-        // The peek modal is opened in the nope resolver callback
-        // (12-events.js) only after nope resolution succeeds.
-        // peekedCards is returned in the effect result for the resolver to use.
 
         GameState.logAction({
             type: 'CARD_PLAYED',

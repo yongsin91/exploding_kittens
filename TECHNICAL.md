@@ -247,6 +247,8 @@ Turn lifecycle and card drawing. Depends on Modules 1, 3, 4.
 
 **Draw pile convention:** `drawPile[drawPile.length - 1]` is the **top** of the deck (next to be drawn). `pop()` draws from the top. `slice(-3).reverse()` gives the top 3 in draw order.
 
+**Nope window ownership:** `openNopeWindow()` records `nopeWindowExpires`, but the expiry timer belongs to Module 8 (`windowExpiryTimeout`), which calls `closeNopeWindow()` when it fires. `isNopeWindowActive()` therefore reads only the `nopeWindowActive` flag.
+
 ### Module 6 — Card Effects (`06-card-effects.js`)
 
 Routes card plays to effect handlers. Depends on Modules 1, 3, 4, 5.
