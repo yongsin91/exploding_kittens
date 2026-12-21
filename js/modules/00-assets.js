@@ -6,7 +6,6 @@ const ICON_WIDTH = 32;
 const ICON_HEIGHT = 32;
 const TABLE_SIZE = 64;
 
-// Card type ids that have art. Must match the keys of CARD_TYPES in module 01.
 const CARD_TYPE_IDS = [
     'exploding_kitten',
     'defuse',

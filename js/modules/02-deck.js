@@ -77,11 +77,6 @@ function removeDefuses(deck) {
     return {cleanDeck, removedDefuses};
 }
 
-// The playerCount parameter controls the Exploding Kitten count so that
-// there is exactly one fewer EK than players (per the game rules).
-// Initial hand dealing and Defuse distribution are handled by Module 13
-// (Game Flow), which temporarily removes EKs/Defuses before dealing and
-// re-inserts them afterwards.
 function createDeck(playerCount) {
     if (!Number.isInteger(playerCount)) {
         throw new Error(`createDeck(): playerCount must be an integer, got ${playerCount}`);
@@ -93,8 +88,12 @@ function createDeck(playerCount) {
         );
     }
 
+    const nonExplodingKittenCount = DECK_COMPOSITION.filter(
+        (entry) => entry.type !== 'exploding_kitten'
+    ).reduce((sum, entry) => sum + entry.count, 0);
+
     const ekCount = playerCount - 1;
-    const expectedDeckSize = 52 + ekCount; // 46 non-EK/Defuse + 6 Defuse + ekCount EKs
+    const expectedDeckSize = nonExplodingKittenCount + ekCount;
 
     debug(
         `[Module 2] Creating ${expectedDeckSize}-card deck for ${playerCount} players (${ekCount} Exploding Kittens)...`

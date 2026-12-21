@@ -14,11 +14,11 @@ function createInitialState() {
         drawPile: [],
         discardPile: [],
 
-        turnPhase: 'action', // draw, play, resolve
+        turnPhase: 'action',
         cardsPlayed: [],
-        lastPlayedCardId: null, // Instance ID of the most recently played card (for animation)
-        lastDrawnCardId: null, // Instance ID of the most recently drawn card (for animation)
-        attackTurnsRemaining: 0, // 0 = no attack, >0 = turns remaining for current player
+        lastPlayedCardId: null,
+        lastDrawnCardId: null,
+        attackTurnsRemaining: 0,
         pendingAttackForNext: 0,
 
         nopeWindowActive: false,
@@ -66,7 +66,6 @@ function notifyObservers(changes) {
     });
 }
 
-// Deep-clone a plain object/array (no functions, Dates, etc. in game state).
 function deepClone(obj) {
     if (typeof structuredClone === 'function') {
         return structuredClone(obj);
@@ -85,24 +84,7 @@ function deepFreeze(obj) {
     return obj;
 }
 
-/**
- * Get the game state object.
- *
- * In production (GAME_CONFIG.DEBUG === false) the live object is returned
- * directly — zero overhead, but callers MUST NOT mutate it outside mutate().
- *
- * In dev mode (GAME_CONFIG.DEBUG === true) a deep-frozen **clone** is
- * returned. This prevents accidental direct mutation while keeping the
- * internal live object mutable for mutate(). Any attempt to set a property
- * on the returned object throws in strict mode (silently fails otherwise).
- *
- * For modifications, always use mutate() to ensure observers are notified.
- *
- * @returns {Object} Game state object (frozen clone in dev mode, live in prod)
- */
 function getState() {
-    // Check window.GAME_CONFIG first (E2E tests replace it to toggle DEBUG),
-    // fall back to the imported GAME_CONFIG for unit tests / non-browser envs.
     const config = (typeof window !== 'undefined' && window.GAME_CONFIG) || GAME_CONFIG;
     if (config.DEBUG) {
         return deepFreeze(deepClone(gameState));

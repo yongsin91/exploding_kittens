@@ -3,17 +3,11 @@
 import {CARD_TYPES, debug} from './01-constants.js';
 import ASSETS from './00-assets.js';
 import {GameState} from './03-game-state.js';
-// Events is imported at runtime via window.Events to avoid circular
-// dependency issues during module initialization. The Events module
-// (12-events.js) calls UIRenderer methods, and UIRenderer calls Events
-// methods — both only at runtime (in event handlers), never at module
-// evaluation time.
 
 debug('[Module 10: UI Renderer] Loading...');
 
 let dom = {};
 
-// Track state between renders to detect new cards and preserve animated elements
 let lastDiscardTopInstanceId = null;
 let lastHandKey = '';
 let lastHandPlayerIndex = -1;
@@ -85,15 +79,6 @@ function getCardAbbreviation(cardType) {
     return CARD_ABBREVIATIONS[cardType] || '';
 }
 
-/**
- * Create one card art <img> from a manifest entry (icon or face).
- * The width/height attributes carry the base size; CSS picks the integer
- * display scale, so replacing the placeholder art needs no code change.
- * @param {{src: string, width: number, height: number}} asset - Manifest entry
- * @param {string} alt - Accessible name (card name, or "Card back")
- * @returns {HTMLImageElement|null} Image element, or null without art
- * @private
- */
 function createCardImage(asset, alt) {
     if (!asset) return null;
 
@@ -148,7 +133,6 @@ function renderCard(card, options) {
 
     if (selected) cardEl.classList.add('card--selected');
     if (disabled) cardEl.classList.add('card--disabled');
-    // Large cards leave room for the 80×112 face plus the name.
     if (variant === 'face') cardEl.classList.add('card--large');
 
     const assets = ASSETS.cards[card.type];
@@ -214,12 +198,6 @@ function renderDeckBack() {
     if (img) slot.appendChild(img);
 }
 
-/**
- * Paint the table texture behind the game screen from the manifest.
- * The tile's displayed scale and pixelated rendering are CSS rules, so new
- * table art only needs to keep the 64×64 base size (or update ASSETS.table).
- * @private
- */
 function renderTableBackground() {
     if (!dom.gameScreen) return;
     dom.gameScreen.style.backgroundImage = `url(${ASSETS.table.src})`;
@@ -295,12 +273,6 @@ function renderDeckInfo(state) {
     }
 }
 
-/**
- * Render discard pile (top card).
- * Skips re-render when the top card hasn't changed, preserving any running
- * CSS animation on the existing element.
- * @private
- */
 function renderDiscardPile(state) {
     if (!dom.discardPile) return;
 
@@ -346,7 +318,6 @@ function populateOpponentPanel(panel, player) {
     }
     panel.appendChild(nameEl);
 
-    // Card count (face-down cards) — one manifest back at 1×
     const cardCountEl = document.createElement('div');
     cardCountEl.className = 'opponent-card-count';
     cardCountEl.textContent = player.hand.length + ' cards';
@@ -381,13 +352,6 @@ function populateOpponentPanel(panel, player) {
     panel.appendChild(statsEl);
 }
 
-/**
- * Render opponent panels.
- * Updates existing panels in-place when the opponent set hasn't changed,
- * preserving DOM elements so CSS transitions (e.g. fade-out on elimination)
- * can play. Falls back to full rebuild when the opponent set changes.
- * @private
- */
 function renderOpponents(state) {
     if (!dom.opponentsArea) return;
 
@@ -440,7 +404,6 @@ function renderOpponents(state) {
             }
 
             populateOpponentPanel(panel, player);
-            // Re-append to maintain correct order
             dom.opponentsArea.appendChild(panel);
         });
     } else {
@@ -463,13 +426,6 @@ function renderOpponents(state) {
     lastOpponentSignature = signature;
 }
 
-/**
- * Render current player's hand.
- * Skips re-render when the hand content hasn't changed, preserving any
- * running CSS animation on existing card elements. New cards (drawn)
- * receive the `card--slide-to-hand` animation class.
- * @private
- */
 function renderPlayerHand(state) {
     if (!dom.playerHand) return;
 
@@ -873,12 +829,6 @@ function renderNopeModal(state) {
     }
 }
 
-/**
- * Render Three of a Kind naming modal — dropdown of card types.
- * Options are text-only (a native <option> cannot hold an image), so the
- * selected type's 32×32 manifest icon is previewed next to the dropdown.
- * @private
- */
 function renderThreeKindModal(state) {
     if (!dom.cardNameSelect) return;
     dom.cardNameSelect.innerHTML = '';
