@@ -12,8 +12,6 @@ import {HotSeat} from './11-hotseat.js';
 import {GameFlow} from './13-flow.js';
 import {AI} from './09-ai.js';
 
-// Mandatory modals cannot be dismissed via backdrop click or Escape —
-// they require completing the required action (place EK, give a card).
 const MANDATORY_MODALS = new Set(['defuse-modal', 'favor-give-modal']);
 
 debug('[Module 12: Event Handler] Loading...');
@@ -124,7 +122,6 @@ function playCard(cardInstanceId, targetId) {
         const resolver = () => {
             handleEffectUI(result, player.id);
 
-            // See the Future: re-open peek modal after nope resolves
             if (card.type === 'see_the_future' && result.peekedCards) {
                 GameState.setState({
                     activeModal: 'peek-modal',
@@ -139,7 +136,6 @@ function playCard(cardInstanceId, targetId) {
             }
 
             if (card.type === 'attack') {
-                // Activate attack only after nope resolves (Issue #71, Bug 3)
                 if (result.turnsGranted) {
                     TurnEngine.activateAttack(result.turnsGranted);
                 }
@@ -147,9 +143,6 @@ function playCard(cardInstanceId, targetId) {
                     GameFlow.handleTurnEnd();
                 }
             }
-
-            // Shuffle effect is handled by handleEffectUI → handleEffectPost
-            // → CardEffects.executeShuffle() above; no inline logic needed here.
         };
         Nope.openNopeWindow({
             type: 'play-card',
@@ -178,7 +171,6 @@ function handleEffectUI(effectResult, playerId) {
         GameFlow.handleEffectPost(effectResult, playerId);
     }
 
-    // If effect sets a modal, it will be handled by UIRenderer
     if (effectResult.requiresUI) {
         return;
     }
@@ -199,7 +191,6 @@ function handleDrawClick() {
         return;
     }
 
-    // Drawing a card invalidates all AI See-the-Future memories (Issue #71, Bug 5)
     if (GameFlow && typeof GameFlow.clearAllAIPeekMemory === 'function') {
         GameFlow.clearAllAIPeekMemory();
     }
@@ -216,7 +207,6 @@ function handleDrawClick() {
         return;
     }
 
-    // If player died (drew EK, no defuse) — TurnEngine already killed them
     if (!state.players[v.player.id] || !state.players[v.player.id].isAlive) {
         if (GameFlow && typeof GameFlow.handlePlayerDeath === 'function') {
             GameFlow.handlePlayerDeath(v.player.id);
@@ -224,7 +214,6 @@ function handleDrawClick() {
         return;
     }
 
-    // Normal draw — defer turn end so the draw animation is visible
     requestAnimationFrame(function () {
         if (GameFlow && typeof GameFlow.handleTurnEnd === 'function') {
             GameFlow.handleTurnEnd();
@@ -239,10 +228,6 @@ function handleEndTurnClick() {
         return;
     }
 
-    // End Turn ALWAYS draws a card. Skip and Attack exempt themselves by
-    // calling GameFlow.handleTurnEnd() directly from their nope resolver —
-    // they never reach this function. So if we are here, the player must
-    // draw to end their turn (Issue #71, Bug 1).
     handleDrawClick();
 }
 
@@ -272,7 +257,6 @@ function handleTargetSelect(targetPlayerId) {
         return;
     }
 
-    // The favor card was not yet played — play it now with the target
     const player = state.players[playerId];
     const favorCard = player.hand.find(function (c) {
         return c.type === 'favor';
@@ -287,8 +271,6 @@ function handleTargetSelect(targetPlayerId) {
         const resolver = () => {
             const favorState = GameState.getState();
             const favorTarget = favorState.players[targetPlayerId];
-            // If the target is an AI, the AI chooses which card to give.
-            // Do NOT reveal the AI's hand to the human — just transfer a card.
             if (favorTarget && favorTarget.isAI) {
                 const chosenId = AI.aiChooseFavorCard(targetPlayerId);
                 if (chosenId) {
@@ -355,8 +337,6 @@ function handleFavorGive(cardInstanceId) {
         description: targetPlayer.name + ' gave a card to ' + state.players[requesterId].name
     });
 
-    // If the requester is an AI, resume its turn — it was waiting for the
-    // human to choose which card to give up.
     const requester = state.players[requesterId];
     if (requester && requester.isAI) {
         if (window.AIController && typeof window.AIController.scheduleNextAIAction === 'function') {
@@ -368,10 +348,6 @@ function handleFavorGive(cardInstanceId) {
 }
 
 function handleNopeResponse(wantNope, playerId) {
-    // In hot-seat mode, delegate entirely to the HotSeat controller which
-    // manages the pass-screen queue, plays the nope card, and advances to
-    // the next player. (Issue #71, Bug 2 — previously the "wantNope" branch
-    // bypassed HotSeat, so the queue never advanced after a nope.)
     if (HotSeat && HotSeat.isHotSeatMode() && typeof HotSeat.handleNopeResponse === 'function') {
         HotSeat.handleNopeResponse(wantNope);
         return;
@@ -460,7 +436,6 @@ function handleComboCardToggle(cardInstanceId) {
 }
 
 function handleComboSubmit() {
-    // Don't use validateTurn() — combo modal is active, which would block it
     const state = GameState.getState();
     const player = state.players[state.currentPlayerIndex];
     if (!player || !player.isAlive || !player.isHuman) return;
@@ -562,7 +537,6 @@ function handleComboSubmit() {
 }
 
 function handleThreeKindName() {
-    // Don't use validateTurn() — three-kind modal is active
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const comboInfo = modalData.comboInfo;
@@ -586,7 +560,6 @@ function handleThreeKindName() {
 }
 
 function handleDiscardPick(cardInstanceId) {
-    // Don't use validateTurn() — discard browser modal is active
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const playerId = modalData.playerId;
@@ -628,7 +601,6 @@ function handleKeyboard(e) {
             handleEndTurnClick();
             break;
         case 'escape': {
-            // Close active modal via state — UIRenderer handles DOM
             const state = GameState.getState();
             if (state.activeModal) {
                 if (MANDATORY_MODALS.has(state.activeModal)) {

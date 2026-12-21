@@ -50,8 +50,6 @@ function initGame(config) {
 
     deck = Deck.shuffle(deck);
 
-    // In AI mode, always make the human player (index 0) go first for deterministic UX
-    // In hot-seat mode, randomize the first player
     const firstPlayerIndex =
         config.gameMode === 'ai' ? 0 : Math.floor(Math.random() * players.length);
     GameState.setState({
@@ -149,7 +147,6 @@ function handleTurnEnd() {
         return;
     }
 
-    // Handle attack turns — same player goes again if they still owe turns
     const state = GameState.getState();
     if (state.attackTurnsRemaining > 1) {
         GameState.setState({
@@ -238,7 +235,6 @@ function handleEffectPost(effectResult, playerId) {
 
     if (effectResult.effectType === 'shuffle') {
         CardEffects.executeShuffle();
-        // Shuffle invalidates all AI peek memories (Issue #71, Bug 5)
         clearAllAIPeekMemory();
     }
 
