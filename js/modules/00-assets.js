@@ -5,6 +5,8 @@ const FACE_HEIGHT = 112;
 const ICON_WIDTH = 32;
 const ICON_HEIGHT = 32;
 const TABLE_SIZE = 64;
+const AVATAR_SIZE = 48;
+const AVATAR_COUNT = 6;
 const EFFECT_FRAME_WIDTH = 80;
 const EFFECT_FRAME_HEIGHT = 112;
 
@@ -69,11 +71,21 @@ const EFFECTS = Object.freeze(
     }, {})
 );
 
+const AVATARS = Object.freeze(
+    Array.from({length: AVATAR_COUNT}, (unused, index) =>
+        Object.freeze({
+            src: `assets/avatars/avatar_${index + 1}.png`,
+            size: AVATAR_SIZE
+        })
+    )
+);
+
 const ASSETS = Object.freeze({
     cards: CARDS,
     back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT),
     table: image('assets/table/felt.png', TABLE_SIZE, TABLE_SIZE),
-    effects: EFFECTS
+    effects: EFFECTS,
+    avatars: AVATARS
 });
 
 export default ASSETS;
