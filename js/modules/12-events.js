@@ -413,8 +413,7 @@ function handleDefusePlace() {
     GameState.logAction({
         type: 'DEFUSED',
         playerId: playerId,
-        description:
-            player.name + ' defused the Exploding Kitten and placed it at position ' + position
+        description: player.name + ' defused the Exploding Kitten'
     });
 
     if (GameFlow && typeof GameFlow.handleTurnEnd === 'function') {

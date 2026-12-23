@@ -243,7 +243,7 @@ function placeExplodingKitten(ekCard, position = -1) {
             drawPile.splice(position, 0, ekCard);
         });
 
-        debug(`[Module 5] Exploding Kitten placed at position ${position} in deck`);
+        debug('[Module 5] Exploding Kitten placed back in deck');
 
         return true;
     } catch (error) {
