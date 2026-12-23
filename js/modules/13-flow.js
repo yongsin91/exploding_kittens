@@ -13,6 +13,7 @@ import {UIRenderer} from './10-ui-renderer.js';
 import {HotSeat} from './11-hotseat.js';
 import {Events} from './12-events.js';
 import {AIController} from './14-ai-controller.js';
+import {Sound} from './16-sound.js';
 
 debug('[Module 13: Game Flow Controller] Loading...');
 
@@ -196,12 +197,17 @@ function handlePlayerDeath(playerId) {
     const player = state.players[playerId];
 
     UIRenderer.playEffect('explosion', document.querySelector('#discard-pile'));
+    Sound.play('explode');
 
     GameState.logAction({
         type: 'PLAYER_ELIMINATED',
         playerId: playerId,
         description: player.name + ' exploded and is eliminated!'
     });
+
+    if (player.isHuman) {
+        Sound.play('lose');
+    }
 
     if (AI) {
         AI.clearPeekMemory(playerId);
@@ -238,6 +244,7 @@ function handleEffectPost(effectResult, playerId) {
     if (effectResult.effectType === 'shuffle') {
         CardEffects.executeShuffle();
         UIRenderer.playEffect('shuffle', document.querySelector('.deck-pile'));
+        Sound.play('shuffle');
         clearAllAIPeekMemory();
     }
 

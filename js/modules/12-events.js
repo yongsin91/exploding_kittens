@@ -11,6 +11,7 @@ import {UIRenderer} from './10-ui-renderer.js';
 import {HotSeat} from './11-hotseat.js';
 import {GameFlow} from './13-flow.js';
 import {AI} from './09-ai.js';
+import {Sound} from './16-sound.js';
 
 const MANDATORY_MODALS = new Set(['defuse-modal', 'favor-give-modal']);
 
@@ -164,6 +165,8 @@ function playCard(cardInstanceId, targetId) {
         state.lastPlayedCardId = card.instanceId;
     });
 
+    Sound.play('play');
+
     const result = CardEffects.resolveCardEffect(card.type, player.id, targetId);
 
     if (result.requiresNopeResolution) {
@@ -240,6 +243,7 @@ function handleDrawClick() {
     }
 
     UIRenderer.playEffect('draw', document.querySelector('.deck-pile'));
+    Sound.play('draw');
 
     if (GameFlow && typeof GameFlow.clearAllAIPeekMemory === 'function') {
         GameFlow.clearAllAIPeekMemory();
@@ -340,6 +344,7 @@ function handleTargetSelect(targetPlayerId) {
                         });
                     }
                 }
+                Sound.play('favor');
                 GameState.setState({activeModal: null, modalData: {}});
             } else {
                 GameState.setState({
@@ -378,6 +383,7 @@ function handleFavorGive(cardInstanceId) {
 
     Player.removeCardFromHand(targetPlayerId, cardInstanceId);
     Player.addCardToHand(requesterId, card);
+    Sound.play('favor');
 
     GameState.setState({activeModal: null, modalData: {}});
 
@@ -419,6 +425,7 @@ function handleNopeResponse(wantNope, playerId) {
             const noped = Nope.playNope(playerId);
             if (noped) {
                 UIRenderer.playEffect('nope', document.querySelector('#discard-pile'));
+                Sound.play('nope');
             }
         } else {
             Nope.closeNopeWindow();
@@ -457,6 +464,7 @@ function handleDefusePlace() {
     GameState.setState({activeModal: null, modalData: {}});
 
     UIRenderer.playEffect('defuse', document.getElementById('player-hand'));
+    Sound.play('defuse');
 
     GameState.logAction({
         type: 'DEFUSED',
