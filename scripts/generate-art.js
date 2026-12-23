@@ -5,6 +5,7 @@ import {PixelCanvas} from './art/canvas.js';
 import {drawFrame} from './art/frame.js';
 import {quantiseCanvas, verifyCanvas, dimensionsFor, encodeCanvas} from './art/verify.js';
 import EFFECTS from './art/effects/index.js';
+import AVATARS, {AVATAR_SIZE} from './art/avatars/index.js';
 import {
     FRAME_WIDTH,
     FRAME_HEIGHT,
@@ -153,6 +154,12 @@ export function composeEffectStrip(name) {
  * @param {string} [outDir] - Asset root directory
  * @returns {{name: string, file: string, buffer: Buffer|null, result: Object}} Write result
  */
+/**
+ * Generate one effect sheet, verify the buffer, then write the PNG.
+ * @param {string} name - Effect name
+ * @param {string} [outDir] - Asset root directory
+ * @returns {{name: string, file: string, buffer: Buffer|null, result: Object}} Write result
+ */
 export function generateEffect(name, outDir = 'assets') {
     const file = path.resolve(outDir, 'effects', `${name}.png`);
     const {canvas, failures, result} = composeEffectStrip(name);
@@ -166,6 +173,48 @@ export function generateEffect(name, outDir = 'assets') {
     fs.writeFileSync(file, buffer);
 
     return {name, file, buffer, result};
+}
+
+/**
+ * Compose one avatar and quantise it in memory.
+ * @param {number} index - One-based avatar index
+ * @returns {import('./art/canvas.js').PixelCanvas} Finished avatar canvas
+ */
+export function composeAvatar(index) {
+    const avatar = AVATARS.find((candidate) => candidate.index === index);
+
+    if (!avatar) {
+        throw new Error(`unknown avatar: ${index}`);
+    }
+
+    const canvas = new PixelCanvas(AVATAR_SIZE, AVATAR_SIZE);
+    avatar.draw(canvas);
+    canvas.outline();
+    quantiseCanvas(canvas);
+
+    return canvas;
+}
+
+/**
+ * Generate one avatar, verify the buffer, then write the PNG.
+ * @param {number} index - One-based avatar index
+ * @param {string} [outDir] - Asset root directory
+ * @returns {{index: number, file: string, buffer: Buffer|null, result: Object}} Write result
+ */
+export function generateAvatar(index, outDir = 'assets') {
+    const canvas = composeAvatar(index);
+    const file = path.resolve(outDir, 'avatars', `avatar_${index}.png`);
+    const result = verifyCanvas(canvas, {width: AVATAR_SIZE, height: AVATAR_SIZE});
+
+    if (result.failures.length > 0) {
+        return {index, file, buffer: null, result};
+    }
+
+    const buffer = encodeCanvas(canvas);
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.writeFileSync(file, buffer);
+
+    return {index, file, buffer, result};
 }
 
 function parseArgs(argv) {
@@ -206,14 +255,16 @@ function main(argv) {
 
     if (!target) {
         process.stderr.write(
-            'usage: node scripts/generate-art.js back|<card>|effects|all [--out DIR]\n'
+            'usage: node scripts/generate-art.js back|<card>|effects|avatars|all [--out DIR]\n'
         );
         process.exitCode = 1;
         return;
     }
 
     const wantsEffects = target === 'effects' || target === 'all';
-    const cardTargets = target === 'all' ? Object.keys(MOTIFS) : wantsEffects ? [] : [target];
+    const wantsAvatars = target === 'avatars' || target === 'all';
+    const cardTargets =
+        target === 'all' ? Object.keys(MOTIFS) : wantsEffects || wantsAvatars ? [] : [target];
     let failed = 0;
 
     cardTargets.forEach((type) => {
@@ -250,6 +301,23 @@ function main(argv) {
 
             process.stdout.write(
                 `✓ ${file} (${result.colourCount} colours, ${EFFECTS[name].frames} frames)\n`
+            );
+        });
+    }
+
+    if (wantsAvatars) {
+        AVATARS.forEach(({index}) => {
+            const {file, result, buffer} = generateAvatar(index, outDir);
+
+            if (!buffer) {
+                failed += 1;
+                process.stdout.write(`✗ ${file}\n`);
+                result.failures.forEach((failure) => process.stdout.write(`  - ${failure}\n`));
+                return;
+            }
+
+            process.stdout.write(
+                `✓ ${file} (${AVATAR_SIZE}×${AVATAR_SIZE}, ${result.colourCount} colours)\n`
             );
         });
     }

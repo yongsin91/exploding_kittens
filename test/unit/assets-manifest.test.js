@@ -17,6 +17,8 @@ const BACK_WIDTH = 80;
 const BACK_HEIGHT = 112;
 const TABLE_WIDTH = 64;
 const TABLE_HEIGHT = 64;
+const AVATAR_SIZE = 48;
+const AVATAR_COUNT = 6;
 const EFFECT_FRAME_WIDTH = 80;
 const EFFECT_FRAME_HEIGHT = 112;
 const MAX_UNIQUE_COLOURS = 32;
@@ -95,6 +97,7 @@ function countUniqueColours(png) {
 
 const ENTRIES = flattenEntries(ASSETS);
 const EFFECT_ENTRIES = flattenEffects(ASSETS);
+const AVATAR_ENTRIES = ASSETS.avatars || [];
 
 describe('Module 00 — Asset Manifest', () => {
     describe('manifest shape', () => {
@@ -104,8 +107,14 @@ describe('Module 00 — Asset Manifest', () => {
             expect(ASSETS.back).toBeTruthy();
         });
 
-        it('has the cards, back, table and effects sections', () => {
-            expect(Object.keys(ASSETS).sort()).toEqual(['back', 'cards', 'effects', 'table']);
+        it('has the avatars, cards, back, table and effects sections', () => {
+            expect(Object.keys(ASSETS).sort()).toEqual([
+                'avatars',
+                'back',
+                'cards',
+                'effects',
+                'table'
+            ]);
         });
 
         it('every entry has src, width and height', () => {
@@ -262,6 +271,47 @@ describe('Module 00 — Asset Manifest', () => {
         });
     });
 
+    describe('avatar set', () => {
+        it(`declares exactly ${AVATAR_COUNT} avatars of ${AVATAR_SIZE}px`, () => {
+            expect(ASSETS.avatars).toHaveLength(AVATAR_COUNT);
+
+            AVATAR_ENTRIES.forEach((entry, index) => {
+                expect(entry.src).toBe(`assets/avatars/avatar_${index + 1}.png`);
+                expect(entry.size).toBe(AVATAR_SIZE);
+            });
+        });
+
+        it('has a decodable 48x48 PNG on disk for every avatar', () => {
+            AVATAR_ENTRIES.forEach((entry) => {
+                const file = path.join(REPO_ROOT, entry.src);
+                expect(fs.existsSync(file), entry.src).toBe(true);
+
+                const png = PNG.sync.read(fs.readFileSync(file));
+                expect({width: png.width, height: png.height}, entry.src).toEqual({
+                    width: AVATAR_SIZE,
+                    height: AVATAR_SIZE
+                });
+            });
+        });
+
+        it(`uses at most ${MAX_UNIQUE_COLOURS} palette colours with hard alpha per avatar`, () => {
+            AVATAR_ENTRIES.forEach((entry) => {
+                const png = PNG.sync.read(fs.readFileSync(path.join(REPO_ROOT, entry.src)));
+                expect(countUniqueColours(png), entry.src).toBeLessThanOrEqual(MAX_UNIQUE_COLOURS);
+
+                for (let i = 0; i < png.data.length; i += 4) {
+                    const alpha = png.data[i + 3];
+                    expect([0, 255], `${entry.src} alpha`).toContain(alpha);
+                    if (alpha === 0) {
+                        continue;
+                    }
+                    const hex = toHex(png.data[i], png.data[i + 1], png.data[i + 2]);
+                    expect(PALETTE_HEX.has(hex), `${entry.src} ${hex}`).toBe(true);
+                }
+            });
+        });
+    });
+
     describe('manifest immutability', () => {
         it('is frozen at every level', () => {
             expect(Object.isFrozen(ASSETS)).toBe(true);
@@ -269,6 +319,11 @@ describe('Module 00 — Asset Manifest', () => {
             expect(Object.isFrozen(ASSETS.back)).toBe(true);
             expect(Object.isFrozen(ASSETS.table)).toBe(true);
             expect(Object.isFrozen(ASSETS.effects)).toBe(true);
+            expect(Object.isFrozen(ASSETS.avatars)).toBe(true);
+
+            AVATAR_ENTRIES.forEach((entry) => {
+                expect(Object.isFrozen(entry), entry.src).toBe(true);
+            });
 
             EFFECT_NAMES.forEach((name) => {
                 expect(Object.isFrozen(ASSETS.effects[name]), name).toBe(true);
@@ -301,6 +356,9 @@ describe('Module 00 — Asset Manifest', () => {
             }).toThrow(TypeError);
             expect(() => {
                 ASSETS.effects = null;
+            }).toThrow(TypeError);
+            expect(() => {
+                ASSETS.avatars = null;
             }).toThrow(TypeError);
             expect(() => {
                 ASSETS.effects.explosion.frames = 1;
