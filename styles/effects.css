@@ -1,0 +1,44 @@
+.game-board {
+    position: relative;
+}
+
+.effect {
+    position: absolute;
+    z-index: 30;
+    width: var(--effect-w);
+    height: var(--effect-h);
+    pointer-events: none;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    animation-fill-mode: forwards;
+}
+
+@keyframes effect-play-8 {
+    from {
+        background-position-x: 0;
+    }
+
+    to {
+        background-position-x: calc(-8 * var(--effect-frame-w));
+    }
+}
+
+@keyframes effect-play-10 {
+    from {
+        background-position-x: 0;
+    }
+
+    to {
+        background-position-x: calc(-10 * var(--effect-frame-w));
+    }
+}
+
+@keyframes effect-play-12 {
+    from {
+        background-position-x: 0;
+    }
+
+    to {
+        background-position-x: calc(-12 * var(--effect-frame-w));
+    }
+}
