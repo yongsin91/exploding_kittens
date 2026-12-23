@@ -632,7 +632,25 @@ function renderPlayerHand(state) {
 function renderLog(state) {
     if (!dom.actionLog) return;
 
+    // Rebuilt with the log: a close button inside the drawer (#163), so the
+    // log can be dismissed from within its own panel. DOM building stays here.
     dom.actionLog.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'log-drawer-header';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.id = 'log-close';
+    closeBtn.className = 'log-close';
+    closeBtn.setAttribute('aria-label', 'Close action log');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', function () {
+        setLogDrawer(false);
+    });
+
+    header.appendChild(closeBtn);
+    dom.actionLog.appendChild(header);
 
     const log = state.actionLog || [];
     const recentEntries = log.slice(-50);
