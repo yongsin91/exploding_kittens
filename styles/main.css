@@ -1101,6 +1101,10 @@ input::placeholder {
 }
 
 .stats-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
     font-family: var(--font-display);
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-bold);
@@ -1608,6 +1612,18 @@ input::placeholder {
     font-size: var(--font-size-md);
     color: var(--color-text-muted);
     margin: 0;
+}
+
+/* ========== PLAYER AVATARS ========== */
+.avatar {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.avatar--current {
+    margin-right: var(--spacing-sm);
 }
 
 /* ========== OPPONENT PANEL STYLES ========== */

@@ -254,20 +254,29 @@ describe('Module 00 — Asset Manifest', () => {
         });
 
         it('keeps every effect sheet palette-clean with hard alpha', () => {
+            const offenders = [];
+
             EFFECT_ENTRIES.forEach((entry) => {
                 const png = PNG.sync.read(fs.readFileSync(path.join(REPO_ROOT, entry.src)));
                 expect(countUniqueColours(png), entry.name).toBeLessThanOrEqual(MAX_UNIQUE_COLOURS);
 
                 for (let i = 0; i < png.data.length; i += 4) {
                     const alpha = png.data[i + 3];
-                    expect([0, 255], `${entry.name} alpha`).toContain(alpha);
+                    if (alpha !== 0 && alpha !== 255) {
+                        offenders.push(`${entry.name} alpha ${alpha}`);
+                        continue;
+                    }
                     if (alpha === 0) {
                         continue;
                     }
                     const hex = toHex(png.data[i], png.data[i + 1], png.data[i + 2]);
-                    expect(PALETTE_HEX.has(hex), `${entry.name} ${hex}`).toBe(true);
+                    if (!PALETTE_HEX.has(hex)) {
+                        offenders.push(`${entry.name} ${hex}`);
+                    }
                 }
             });
+
+            expect(offenders).toEqual([]);
         });
     });
 

@@ -131,6 +131,30 @@ function getOpponents(state) {
     });
 }
 
+function playerAvatarIndex(playerIndex) {
+    return playerIndex % ASSETS.avatars.length;
+}
+
+function updateAvatarImage(img, player) {
+    const avatar = ASSETS.avatars[playerAvatarIndex(player.id)];
+    if (!avatar) return;
+
+    img.src = avatar.src;
+    img.alt = player.name;
+    img.width = avatar.size;
+    img.height = avatar.size;
+}
+
+function createAvatarImage(player, extraClass) {
+    if (!player || !ASSETS.avatars.length) return null;
+
+    const img = document.createElement('img');
+    img.className = 'avatar' + (extraClass ? ' ' + extraClass : '');
+    img.draggable = false;
+    updateAvatarImage(img, player);
+    return img;
+}
+
 function renderCard(card, options) {
     options = options || {};
     if (!card) {
@@ -338,10 +362,27 @@ function renderGameScreen(state) {
 }
 
 function updateCurrentPlayerName(state) {
-    if (dom.currentPlayerName) {
-        const player = state.players[state.currentPlayerIndex];
-        dom.currentPlayerName.textContent = player ? player.name + "'s Turn" : 'Waiting...';
+    if (!dom.currentPlayerName) return;
+
+    const player = state.players[state.currentPlayerIndex];
+    dom.currentPlayerName.textContent = player ? player.name + "'s Turn" : 'Waiting...';
+
+    const container = dom.currentPlayerName.parentElement;
+    if (!container) return;
+
+    const existing = container.querySelector('.avatar--current');
+    if (!player) {
+        if (existing) existing.remove();
+        return;
     }
+
+    if (existing) {
+        updateAvatarImage(existing, player);
+        return;
+    }
+
+    const avatar = createAvatarImage(player, 'avatar--current');
+    if (avatar) container.insertBefore(avatar, dom.currentPlayerName);
 }
 
 function renderAttackTurnCounter(state) {
@@ -419,6 +460,9 @@ function renderDiscardPile(state) {
 
 function populateOpponentPanel(panel, player) {
     panel.innerHTML = '';
+
+    const avatar = createAvatarImage(player, 'avatar--opponent');
+    if (avatar) panel.appendChild(avatar);
 
     const nameEl = document.createElement('div');
     nameEl.className = 'opponent-name';
@@ -1140,6 +1184,8 @@ function renderStats(state) {
 
         const header = document.createElement('div');
         header.className = 'stats-card__header';
+        const avatar = createAvatarImage(player, 'avatar--stats');
+        if (avatar) header.appendChild(avatar);
         const nameSpan = document.createElement('span');
         nameSpan.className = 'stats-card__name';
         nameSpan.textContent =
@@ -1241,4 +1287,4 @@ const UIRenderer = Object.freeze({
     playEffect: playEffect
 });
 
-export {UIRenderer, effectScale, effectStyle, getOpponents, getLogToggleState};
+export {UIRenderer, effectScale, effectStyle, getOpponents, getLogToggleState, playerAvatarIndex};
