@@ -126,8 +126,82 @@ test.describe('Table board layout (#151)', () => {
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     });
 
+    // Issue #157 — the toggle must show its on/off state, not just look hovered.
+    test('the log toggle shows its on/off state via label, class and aria', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip']});
+
+        const toggle = page.locator('#log-toggle');
+
+        // Resting/closed: off label, no active class, not pressed.
+        await expect(toggle).toHaveText(/Log ▸/);
+        await expect(toggle).not.toHaveClass(/log-toggle--active/);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+        // Open: on label, active class, pressed.
+        await toggle.click();
+        await expect(toggle).toHaveText(/Log ✕/);
+        await expect(toggle).toHaveClass(/log-toggle--active/);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+        // Closed again: back to the off state.
+        await toggle.click();
+        await expect(toggle).toHaveText(/Log ▸/);
+        await expect(toggle).not.toHaveClass(/log-toggle--active/);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('the open log toggle is visually distinct from the closed one', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip']});
+
+        const toggle = page.locator('#log-toggle');
+        const readStyle = () =>
+            toggle.evaluate((el) => {
+                const style = getComputedStyle(el);
+                return {
+                    background: style.backgroundColor,
+                    color: style.color,
+                    text: el.textContent.trim()
+                };
+            });
+
+        const closed = await readStyle();
+        await toggle.click();
+
+        // `button { transition: all }` animates the fill in, so poll until the
+        // open state has settled rather than reading mid-transition.
+        await expect.poll(async () => (await readStyle()).background).not.toBe(closed.background);
+        await expect.poll(async () => (await readStyle()).color).not.toBe(closed.color);
+
+        const open = await readStyle();
+        expect(open.text).not.toBe(closed.text);
+
+        // Touch target stays at least 32px tall on every viewport (#157).
+        const box = await toggle.boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(32);
+    });
+
     test.describe('360 px phone viewport', () => {
         test.use({viewport: {width: 360, height: 740}});
+
+        test('the log toggle shows its on/off state on a 360 px phone', async ({page}) => {
+            await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+            const toggle = page.locator('#log-toggle');
+
+            await expect(toggle).toBeVisible();
+            await expect(toggle).toHaveText(/Log ▸/);
+
+            await toggle.click();
+            await expect(toggle).toHaveText(/Log ✕/);
+            await expect(toggle).toHaveClass(/log-toggle--active/);
+
+            const box = await toggle.boundingBox();
+            expect(box.height).toBeGreaterThanOrEqual(32);
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(360);
+        });
 
         test('both table zones stay visible and centred on a 360 px phone', async ({page}) => {
             await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});

@@ -697,12 +697,38 @@ function updateActionButtons(state) {
     }
 }
 
+// The toggle's on/off affordance: the label flips between the closed (▸) and
+// open (✕) glyphs, and the class/aria state follows the same boolean.
+const LOG_TOGGLE_LABELS = Object.freeze({
+    closed: 'Log ▸',
+    open: 'Log ✕'
+});
+
+/**
+ * Map the drawer's open state to everything the toggle button shows.
+ * @param {boolean} open - Whether the log drawer is open
+ * @returns {{label: string, active: boolean, ariaExpanded: string, ariaPressed: string}}
+ */
+function getLogToggleState(open) {
+    const isOpen = Boolean(open);
+    return {
+        label: isOpen ? LOG_TOGGLE_LABELS.open : LOG_TOGGLE_LABELS.closed,
+        active: isOpen,
+        ariaExpanded: String(isOpen),
+        ariaPressed: String(isOpen)
+    };
+}
+
 function setLogDrawer(open) {
     if (!dom.actionLog || !dom.logToggle) return;
 
-    dom.actionLog.classList.toggle('action-log--open', open);
-    dom.logToggle.classList.toggle('log-toggle--active', open);
-    dom.logToggle.setAttribute('aria-expanded', String(open));
+    const toggleState = getLogToggleState(open);
+
+    dom.actionLog.classList.toggle('action-log--open', toggleState.active);
+    dom.logToggle.classList.toggle('log-toggle--active', toggleState.active);
+    dom.logToggle.setAttribute('aria-expanded', toggleState.ariaExpanded);
+    dom.logToggle.setAttribute('aria-pressed', toggleState.ariaPressed);
+    dom.logToggle.textContent = toggleState.label;
 }
 
 function toggleLogDrawer() {
@@ -1159,6 +1185,8 @@ function init() {
     if (dom.logToggle) {
         dom.logToggle.addEventListener('click', toggleLogDrawer);
     }
+    // Sync the resting (closed) label/aria with the initial drawer state.
+    setLogDrawer(false);
     renderDeckBack();
     renderTableBackground();
     GameState.subscribe(render);
@@ -1207,4 +1235,4 @@ const UIRenderer = Object.freeze({
     playEffect: playEffect
 });
 
-export {UIRenderer, effectScale, effectStyle, getOpponents};
+export {UIRenderer, effectScale, effectStyle, getOpponents, getLogToggleState};
