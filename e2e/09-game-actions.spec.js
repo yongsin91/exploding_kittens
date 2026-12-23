@@ -238,6 +238,8 @@ test.describe('Attack Card', () => {
 test.describe('Favor Card', () => {
     test('playing favor opens target selection modal', async ({page}) => {
         await setupControlledGame(page, {
+            // 3 players keeps a genuine target choice, so the modal still opens.
+            playerCount: 3,
             handCards: ['favor', 'defuse', 'nope', 'skip', 'attack'],
             deckCards: ['skip', 'attack', 'favor', 'shuffle']
         });
@@ -253,6 +255,7 @@ test.describe('Favor Card', () => {
 
     test('favor target modal lists alive opponents', async ({page}) => {
         await setupControlledGame(page, {
+            playerCount: 3,
             handCards: ['favor', 'defuse', 'nope', 'skip', 'attack'],
             deckCards: ['skip', 'attack', 'favor', 'shuffle']
         });
@@ -291,13 +294,10 @@ test.describe('Favor Card', () => {
 
         const favorCard = page.locator('#player-hand .card[data-card-type="favor"]').first();
         await favorCard.click();
-        await page.waitForTimeout(500);
 
-        // Select first target (the AI in a 2-player game).
-        const targetBtn = page.locator('#favor-target-list .target-btn').first();
-        await targetBtn.click();
-
-        // Nope window auto-resolves in AI mode (~1s). Wait for resolution.
+        // 2 players: the only opponent is auto-targeted (issue #173), so no
+        // target modal appears. The nope window auto-resolves in AI mode (~1s).
+        await expect(page.locator('#favor-target-modal')).not.toHaveClass(/modal--active/);
         await page.waitForTimeout(3000);
 
         // Targeting the AI must NOT open the favor-give modal - the AI chooses
@@ -454,25 +454,10 @@ test.describe('Two of a Kind Combo', () => {
         await page.locator('#combo-confirm-btn').click();
         await page.waitForTimeout(500);
 
-        // Nope window should open first — dismiss it
+        // Nope window should open first — dismiss it. The nope resolver then
+        // auto-targets the only opponent (issue #173) instead of opening the
+        // target modal.
         await dismissNopeIfPresent(page);
-        await page.waitForTimeout(500);
-
-        // Target modal should open after nope resolves (for two of a kind)
-        const targetModal = page.locator('#favor-target-modal');
-        let targetOpen = false;
-        for (let i = 0; i < 10; i++) {
-            await page.waitForTimeout(300);
-            targetOpen = await targetModal
-                .evaluate((el) => el.classList.contains('modal--active'))
-                .catch(() => false);
-            if (targetOpen) break;
-        }
-        expect(targetOpen).toBe(true);
-
-        // Select target
-        const targetBtn = page.locator('#favor-target-list .target-btn').first();
-        await targetBtn.click();
         await page.waitForTimeout(1000);
 
         // Combo should have resolved — check hand sizes
@@ -552,6 +537,8 @@ test.describe('Two of a Kind Combo', () => {
 test.describe('Three of a Kind Combo', () => {
     test('three of a kind opens target then naming modal', async ({page}) => {
         await setupControlledGame(page, {
+            // 3 players keeps a genuine target choice, so the modal still opens.
+            playerCount: 3,
             handCards: ['cattermelon', 'cattermelon', 'cattermelon', 'defuse', 'nope'],
             deckCards: ['skip', 'attack', 'favor', 'shuffle']
         });

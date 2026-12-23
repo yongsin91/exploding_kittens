@@ -125,6 +125,8 @@ test.describe('Module 11 — hot-seat privacy screens', () => {
 test.describe('Module 12 — event constraints', () => {
     test('the favor card is discarded only when a target is chosen', async ({page}) => {
         await setupControlledGame(page, {
+            // 3 players keeps a genuine target choice, so the modal still opens.
+            playerCount: 3,
             handCards: ['favor', 'skip', 'attack'],
             deckCards: ['skip', 'attack', 'shuffle', 'see_the_future', 'favor'],
             aiHandCards: ['tacocat', 'skip', 'defuse']

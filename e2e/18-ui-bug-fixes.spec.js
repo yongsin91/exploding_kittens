@@ -219,12 +219,10 @@ test.describe('Issue #72 + #71 — UI-driven bug-fix tests', () => {
             const aiHandBefore = await getOpponentCardCount(page, 0);
             expect(aiHandBefore).toBe(2);
 
-            // Play Favor via real hand click.
+            // Play Favor via real hand click. In a 2-player game the only
+            // opponent is auto-targeted (issue #173) - no target modal.
             await page.locator('#player-hand .card[data-card-type="favor"]').click();
-            await expect(page.locator('#favor-target-modal')).toHaveClass(/modal--active/);
-
-            // Target the AI via the target modal.
-            await page.locator('#favor-target-list .target-btn').first().click();
+            await expect(page.locator('#favor-target-modal')).not.toHaveClass(/modal--active/);
 
             // Nope window auto-resolves in AI mode (~1-3s). Wait for resolution.
             await page.waitForTimeout(3000);
