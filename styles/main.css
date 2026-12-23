@@ -812,6 +812,12 @@ input::placeholder {
     box-shadow: var(--shadow-sm);
 }
 
+/* Deck-count badge (issue #172). 12 px Pixelify Sans digits were below the
+   font's readable threshold: the coarse "2" curve closed and read as an
+   "8", and a two-digit count barely fit a 24 px circle. The badge is 32 px
+   with --font-size-base (16 px) - the smallest token size at which the "2"
+   keeps its diagonal leg and flat base on a 360 px phone; "29" measures
+   20 px wide, leaving 6 px clearance either side. */
 .deck-count {
     font-family: var(--font-display);
     position: absolute;
@@ -820,13 +826,15 @@ input::placeholder {
     background-color: var(--color-primary);
     color: var(--color-bg-dark);
     border-radius: 50%;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-base);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 
 .game-status {
