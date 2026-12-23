@@ -29,6 +29,23 @@ async function pushDiscardCard(page, type) {
 }
 
 /**
+ * Assert a pile label renders below its pile (issue #165): the label's top
+ * edge sits at or below the pile's bottom edge, and both share a centre.
+ * @param {import('@playwright/test').Locator} pile
+ * @param {import('@playwright/test').Locator} label
+ */
+async function expectLabelBelowPile(pile, label) {
+    await expect(label).toBeVisible();
+    const pileBox = await pile.boundingBox();
+    const labelBox = await label.boundingBox();
+
+    expect(labelBox.y).toBeGreaterThanOrEqual(pileBox.y + pileBox.height - 1);
+    expect(
+        Math.abs(labelBox.x + labelBox.width / 2 - (pileBox.x + pileBox.width / 2))
+    ).toBeLessThanOrEqual(2);
+}
+
+/**
  * Left / right / centre x of a locator's bounding box.
  * @param {import('@playwright/test').Page} page
  * @param {import('@playwright/test').Locator} locator
@@ -70,6 +87,20 @@ test.describe('Table board layout (#151)', () => {
         expect(Math.abs(pairCenter - center.center)).toBeLessThanOrEqual(4);
         // Draw sits left of discard.
         expect(draw.right).toBeLessThanOrEqual(discard.left);
+    });
+
+    // Issue #165 — both labels sit below their piles so the zones mirror.
+    test('both pile labels render below their piles', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+        await expectLabelBelowPile(
+            page.locator('.table-zone--draw .deck-pile'),
+            page.locator('.table-zone--draw .table-zone__label')
+        );
+        await expectLabelBelowPile(
+            page.locator('.table-zone--discard #discard-pile'),
+            page.locator('.table-zone--discard #discard-label')
+        );
     });
 
     test('opponents render at the top as compact card-back rows', async ({page}) => {
@@ -201,6 +232,20 @@ test.describe('Table board layout (#151)', () => {
             expect(box.height).toBeGreaterThanOrEqual(32);
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(360);
+        });
+
+        // Issue #165 — the label-below-pile ordering holds on a 360 px phone.
+        test('both pile labels render below their piles', async ({page}) => {
+            await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+            await expectLabelBelowPile(
+                page.locator('.table-zone--draw .deck-pile'),
+                page.locator('.table-zone--draw .table-zone__label')
+            );
+            await expectLabelBelowPile(
+                page.locator('.table-zone--discard #discard-pile'),
+                page.locator('.table-zone--discard #discard-label')
+            );
         });
 
         test('both table zones stay visible and centred on a 360 px phone', async ({page}) => {
