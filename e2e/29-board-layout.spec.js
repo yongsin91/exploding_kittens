@@ -482,3 +482,56 @@ test.describe('Log drawer keeps its controls reachable (#163)', () => {
         });
     });
 });
+
+// Issue #168 — font consistency: the game's player-facing labels must use the
+// pixel display font (Pixelify Sans, --font-display), not the system body font.
+/**
+ * Return the first family in a CSS font-family list, normalised for comparison.
+ * @param {string} value - CSS font-family declaration/computed value
+ * @returns {string}
+ */
+function firstFamily(value) {
+    return value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
+}
+
+/**
+ * Assert a locator resolves to the game's display font, comparing against the
+ * resolved --font-display value rather than hard-coding the family name.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ */
+async function expectDisplayFont(page, locator) {
+    await expect(locator).toBeVisible();
+    const displayFamily = firstFamily(
+        await page.evaluate(() =>
+            getComputedStyle(document.documentElement).getPropertyValue('--font-display')
+        )
+    );
+    expect(displayFamily).toBe('pixelify sans');
+    const family = firstFamily(await locator.evaluate((el) => getComputedStyle(el).fontFamily));
+    expect(family).toBe(displayFamily);
+}
+
+test.describe('Game labels use the pixel display font (#168)', () => {
+    test('opponent names, current-player indicator and pile labels', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+        await expectDisplayFont(page, page.locator('.opponent-name').first());
+        await expectDisplayFont(page, page.locator('.current-player').first());
+        await expectDisplayFont(page, page.locator('.table-zone__label').first());
+        await expectDisplayFont(page, page.locator('.table-zone__label').last());
+    });
+
+    test.describe('360 px phone viewport', () => {
+        test.use({viewport: {width: 360, height: 740}});
+
+        test('opponent names, current-player indicator and pile labels', async ({page}) => {
+            await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+            await expectDisplayFont(page, page.locator('.opponent-name').first());
+            await expectDisplayFont(page, page.locator('.current-player').first());
+            await expectDisplayFont(page, page.locator('.table-zone__label').first());
+            await expectDisplayFont(page, page.locator('.table-zone__label').last());
+        });
+    });
+});
