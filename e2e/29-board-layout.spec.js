@@ -1,6 +1,6 @@
-// Issue #151 — table-style board layout.
-// Verifies the vertical table: opponent card-back rows at the top, the three
-// table zones (draw / display / discard) in the middle, the player hand at the
+// Issue #151 — table-style board layout; issue #156 — two-zone table centre.
+// Verifies the vertical table: opponent card-back rows at the top, the two
+// table zones (draw / discard) centred in the middle, the player hand at the
 // bottom, and the action log as a collapsible drawer.
 
 const {test, expect} = require('@playwright/test');
@@ -28,18 +28,48 @@ async function pushDiscardCard(page, type) {
     }, type);
 }
 
+/**
+ * Left / right / centre x of a locator's bounding box.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ */
+async function horizontalBounds(page, locator) {
+    const box = await locator.boundingBox();
+    return {left: box.x, right: box.x + box.width, center: box.x + box.width / 2};
+}
+
 test.describe('Table board layout (#151)', () => {
-    test('the three table zones render inside the table centre', async ({page}) => {
+    test('the table centre holds exactly the draw and discard zones', async ({page}) => {
         await setupControlledGame(page, {handCards: ['skip', 'attack'], playerCount: 3});
 
         const tableCenter = page.locator('.game-board.table-center');
         await expect(tableCenter).toBeVisible();
 
+        // Two zones only — the redundant display/played-card zone is gone (#156).
+        await expect(tableCenter.locator('.table-zone')).toHaveCount(2);
+        await expect(tableCenter.locator('.table-zone--draw')).toHaveCount(1);
+        await expect(tableCenter.locator('.table-zone--discard')).toHaveCount(1);
+
         await expect(tableCenter.locator('.table-zone--draw .deck-pile')).toBeVisible();
         await expect(tableCenter.locator('#deck-count')).toBeVisible();
-        await expect(tableCenter.locator('.table-zone--display #display-zone')).toBeVisible();
         await expect(tableCenter.locator('.table-zone--discard #discard-pile')).toBeVisible();
         await expect(tableCenter.locator('#discard-label')).toBeVisible();
+    });
+
+    test('the two table zones are centred within the table centre', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+        const tableCenter = page.locator('.game-board.table-center');
+        const draw = await horizontalBounds(page, tableCenter.locator('.table-zone--draw'));
+        const discard = await horizontalBounds(page, tableCenter.locator('.table-zone--discard'));
+        const center = await horizontalBounds(page, tableCenter);
+
+        // The pair straddles the table centre, not pushed left or right by a
+        // third zone.
+        const pairCenter = (draw.left + discard.right) / 2;
+        expect(Math.abs(pairCenter - center.center)).toBeLessThanOrEqual(4);
+        // Draw sits left of discard.
+        expect(draw.right).toBeLessThanOrEqual(discard.left);
     });
 
     test('opponents render at the top as compact card-back rows', async ({page}) => {
@@ -64,26 +94,16 @@ test.describe('Table board layout (#151)', () => {
         expect(centerBox.y + centerBox.height).toBeLessThanOrEqual(handBox.y + 2);
     });
 
-    test('the display zone shows the last played card larger than the discard top', async ({
-        page
-    }) => {
+    test('the last played card remains visible as the discard pile top', async ({page}) => {
         await setupControlledGame(page, {handCards: ['skip', 'attack']});
         await pushDiscardCard(page, 'shuffle');
 
-        const displayCard = page.locator('#display-zone .card');
-        await expect(displayCard).toHaveCount(1);
-        await expect(displayCard).toHaveAttribute('data-instance-id', 'layout-discard-card');
-        await expect(displayCard).toHaveClass(/card--large/);
-        await expect(displayCard).toBeVisible();
-
-        // The discard pile still shows the same card as its top card.
+        // With the display zone gone, the discard top is the single source of
+        // truth for the last played card.
         const discardTop = page.locator('#discard-pile .card');
+        await expect(discardTop).toHaveCount(1);
         await expect(discardTop).toHaveAttribute('data-instance-id', 'layout-discard-card');
-
-        // "Large" is literal: the spotlight face is bigger than the discard top.
-        const displayImage = await displayCard.locator('img').boundingBox();
-        const discardImage = await discardTop.locator('img').boundingBox();
-        expect(displayImage.width).toBeGreaterThan(discardImage.width);
+        await expect(discardTop).toBeVisible();
     });
 
     test('the action log is a collapsible drawer with its id preserved', async ({page}) => {
@@ -109,14 +129,11 @@ test.describe('Table board layout (#151)', () => {
     test.describe('360 px phone viewport', () => {
         test.use({viewport: {width: 360, height: 740}});
 
-        test('all three table zones stay visible on a 360 px phone', async ({page}) => {
+        test('both table zones stay visible and centred on a 360 px phone', async ({page}) => {
             await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
 
-            const zones = [
-                page.locator('.table-zone--draw'),
-                page.locator('.table-zone--display'),
-                page.locator('.table-zone--discard')
-            ];
+            const tableCenter = page.locator('.game-board.table-center');
+            const zones = [page.locator('.table-zone--draw'), page.locator('.table-zone--discard')];
 
             for (const zone of zones) {
                 await expect(zone).toBeVisible();
@@ -125,8 +142,15 @@ test.describe('Table board layout (#151)', () => {
                 expect(box.x + box.width).toBeLessThanOrEqual(360);
             }
 
+            const draw = await horizontalBounds(page, zones[0]);
+            const discard = await horizontalBounds(page, zones[1]);
+            const center = await horizontalBounds(page, tableCenter);
+            const pairCenter = (draw.left + discard.right) / 2;
+            expect(Math.abs(pairCenter - center.center)).toBeLessThanOrEqual(4);
+
+            // The table centre has two zones only (#156): draw + discard.
+            await expect(tableCenter.locator('section')).toHaveCount(2);
             await expect(page.locator('#opponents-area')).toBeVisible();
-            await expect(page.locator('#display-zone')).toBeVisible();
         });
     });
 });

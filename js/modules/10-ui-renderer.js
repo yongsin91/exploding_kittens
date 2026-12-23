@@ -13,7 +13,6 @@ let lastHandKey = '';
 let lastHandPlayerIndex = -1;
 let lastHandInstanceIds = new Set();
 let lastOpponentSignature = '';
-let lastDisplayKey = '';
 
 function cacheDOM() {
     dom = {
@@ -28,7 +27,6 @@ function cacheDOM() {
         discardLabel: document.getElementById('discard-label'),
 
         opponentsArea: document.getElementById('opponents-area'),
-        displayZone: document.getElementById('display-zone'),
         actionLog: document.getElementById('action-log'),
         logToggle: document.getElementById('log-toggle'),
 
@@ -112,14 +110,6 @@ function getCardClass(cardType) {
         rainbow_cat: 'cat'
     };
     return classMap[cardType] || 'cat';
-}
-
-function getDisplayCard(state) {
-    if (!state || !Array.isArray(state.discardPile) || state.discardPile.length === 0) {
-        return null;
-    }
-
-    return state.discardPile[state.discardPile.length - 1];
 }
 
 function getOpponents(state) {
@@ -339,7 +329,6 @@ function render(state) {
 function renderGameScreen(state) {
     renderDeckInfo(state);
     renderDiscardPile(state);
-    renderDisplayZone(state);
     renderOpponents(state);
     renderPlayerHand(state);
     renderLog(state);
@@ -426,30 +415,6 @@ function renderDiscardPile(state) {
         empty.textContent = 'Empty';
         dom.discardPile.appendChild(empty);
     }
-}
-
-function renderDisplayZone(state) {
-    if (!dom.displayZone) return;
-
-    const card = getDisplayCard(state);
-    const key = card ? card.instanceId : 'empty';
-
-    if (key === lastDisplayKey) return;
-
-    dom.displayZone.innerHTML = '';
-
-    if (card) {
-        const cardEl = renderCard(card, {disabled: true, variant: 'face'});
-        cardEl.classList.add('display-zone__card');
-        dom.displayZone.appendChild(cardEl);
-    } else {
-        const empty = document.createElement('span');
-        empty.className = 'display-empty';
-        empty.textContent = '—';
-        dom.displayZone.appendChild(empty);
-    }
-
-    lastDisplayKey = key;
 }
 
 function populateOpponentPanel(panel, player) {
@@ -1235,7 +1200,6 @@ const UIRenderer = Object.freeze({
     renderCardBack: renderCardBack,
     forceRender: forceRender,
     getDefusePosition: getDefusePosition,
-    getDisplayCard: getDisplayCard,
     getOpponents: getOpponents,
     toggleLogDrawer: toggleLogDrawer,
     getSelectedComboCards: getSelectedComboCards,
@@ -1243,4 +1207,4 @@ const UIRenderer = Object.freeze({
     playEffect: playEffect
 });
 
-export {UIRenderer, effectScale, effectStyle, getDisplayCard, getOpponents};
+export {UIRenderer, effectScale, effectStyle, getOpponents};
