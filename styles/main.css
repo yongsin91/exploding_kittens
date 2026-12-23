@@ -1262,12 +1262,28 @@ input::placeholder {
     overflow-y: auto;
 }
 
-/* Three-of-a-kind naming: the selected type's manifest icon at 1×, since a
-   native <option> cannot hold an <img>. */
+/* Three-of-a-kind naming: the dropdown and the selected type's manifest icon
+   share a row (issue #194), since a native <option> cannot hold an <img>. */
+.card-name-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    margin: var(--spacing-sm) 0;
+}
+
+.card-name-row .form-select {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
 .card-name-preview {
     display: flex;
+    flex: 0 0 auto;
+    align-items: center;
     justify-content: center;
-    margin: var(--spacing-sm) 0;
 }
 
 .card-name-preview .card-art {

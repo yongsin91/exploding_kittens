@@ -329,13 +329,16 @@
             <div class="modal-content">
                 <h2 id="three-kind-title" class="modal-title">Name a Card</h2>
                 <p class="modal-description">Which card do you want to steal? Name it:</p>
-                <select
-                    id="card-name-select"
-                    class="form-select"
-                    aria-label="Select card type to steal"
-                >
-                    <!-- Card types for naming -->
-                </select>
+                <div class="card-name-row">
+                    <select
+                        id="card-name-select"
+                        class="form-select"
+                        aria-label="Select card type to steal"
+                    >
+                        <!-- Card types for naming -->
+                    </select>
+                    <!-- The selected type's 32x32 preview is inserted here. -->
+                </div>
                 <button id="three-kind-confirm-btn" class="btn btn--primary">Steal Card</button>
             </div>
         </div>
