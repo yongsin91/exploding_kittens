@@ -745,12 +745,6 @@ input::placeholder {
     line-height: 0;
 }
 
-/* The deck pile holds the 80×112 manifest back at 1× inside its 1 px border. */
-.deck-pile {
-    width: 82px;
-    height: 114px;
-}
-
 /* ========== GAME SCREEN ========== */
 
 /* The table texture is set as an inline background-image by the renderer from
@@ -789,14 +783,21 @@ input::placeholder {
     gap: var(--spacing-sm);
 }
 
+/* Both piles are exactly a rendered card's box (issue #167). The 1 px frame
+   is an inset outline rather than a border: with border-box sizing a border
+   would eat 1 px off each side, making the 80x112 card art overflow the
+   pile and paint over the label below it. The outline keeps the inner box
+   card-sized, so a 1x back or a discarded card fits exactly. */
 .deck-pile,
 .discard-pile {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 80px;
-    height: 110px;
-    border: 1px solid var(--color-border-light);
+    width: var(--card-width);
+    height: var(--card-height);
+    border: 0;
+    outline: 1px solid var(--color-border-light);
+    outline-offset: -1px;
     border-radius: var(--card-border-radius);
     background-color: var(--color-bg-dark);
     position: relative;
@@ -806,7 +807,7 @@ input::placeholder {
 
 .deck-pile:hover,
 .discard-pile:hover {
-    border-color: var(--color-primary);
+    outline-color: var(--color-primary);
     box-shadow: var(--shadow-sm);
 }
 
@@ -1297,7 +1298,7 @@ input::placeholder {
         --font-size-2xl: 1.5rem;
         --font-size-xl: 1.125rem;
         --card-width: 80px;
-        --card-height: 110px;
+        --card-height: 112px;
         --spacing-lg: 1rem;
     }
 
@@ -1354,8 +1355,6 @@ input::placeholder {
         --font-size-2xl: 1.25rem;
         --spacing-lg: 0.875rem;
         --spacing-xl: 1.25rem;
-        --card-width: 70px;
-        --card-height: 100px;
     }
 
     body {
@@ -1436,12 +1435,6 @@ input::placeholder {
         min-height: auto;
     }
 
-    .table-zone--draw .deck-pile,
-    .table-zone--discard .discard-pile {
-        width: 56px;
-        height: 78px;
-    }
-
     .card-back-mini {
         width: 24px;
         height: 34px;
@@ -1478,8 +1471,8 @@ input::placeholder {
 /* Small Mobile Screens */
 @media (max-width: 360px) {
     :root {
-        --card-width: 60px;
-        --card-height: 85px;
+        /* Cards stay at the 80x112 base (the <=768 px rule): two 80 px
+           pile zones plus gaps fit a 360 px viewport at 1x (#167). */
         --spacing-lg: 0.75rem;
     }
 
@@ -1493,12 +1486,6 @@ input::placeholder {
 
     .game-board {
         gap: var(--spacing-sm);
-    }
-
-    .table-zone--draw .deck-pile,
-    .table-zone--discard .discard-pile {
-        width: 48px;
-        height: 66px;
     }
 
     .table-zone__label {

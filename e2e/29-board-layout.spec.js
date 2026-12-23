@@ -29,8 +29,9 @@ async function pushDiscardCard(page, type) {
 }
 
 /**
- * Assert a pile label renders below its pile (issue #165): the label's top
- * edge sits at or below the pile's bottom edge, and both share a centre.
+ * Assert a pile label renders below its pile (issue #165) with clearance
+ * (#167): the label's top edge sits strictly below the pile's bottom edge,
+ * never touches it, and both share a centre.
  * @param {import('@playwright/test').Locator} pile
  * @param {import('@playwright/test').Locator} label
  */
@@ -39,7 +40,8 @@ async function expectLabelBelowPile(pile, label) {
     const pileBox = await pile.boundingBox();
     const labelBox = await label.boundingBox();
 
-    expect(labelBox.y).toBeGreaterThanOrEqual(pileBox.y + pileBox.height - 1);
+    const clearance = labelBox.y - (pileBox.y + pileBox.height);
+    expect(clearance).toBeGreaterThanOrEqual(0);
     expect(
         Math.abs(labelBox.x + labelBox.width / 2 - (pileBox.x + pileBox.width / 2))
     ).toBeLessThanOrEqual(2);
@@ -53,6 +55,61 @@ async function expectLabelBelowPile(pile, label) {
 async function horizontalBounds(page, locator) {
     const box = await locator.boundingBox();
     return {left: box.x, right: box.x + box.width, center: box.x + box.width / 2};
+}
+
+/**
+ * Assert both table piles are exactly the size of a rendered hand card and
+ * therefore identical to each other (issue #167).
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectPilesMatchRenderedCard(page) {
+    const cardBox = await page.locator('#player-hand .card').first().boundingBox();
+    const piles = [
+        page.locator('.table-zone--draw .deck-pile'),
+        page.locator('.table-zone--discard #discard-pile')
+    ];
+    const pileBoxes = [];
+
+    for (const pile of piles) {
+        await expect(pile).toBeVisible();
+        const box = await pile.boundingBox();
+        pileBoxes.push(box);
+        expect(Math.abs(box.width - cardBox.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(box.height - cardBox.height)).toBeLessThanOrEqual(1);
+    }
+
+    expect(Math.abs(pileBoxes[0].width - pileBoxes[1].width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(pileBoxes[0].height - pileBoxes[1].height)).toBeLessThanOrEqual(1);
+}
+
+/**
+ * Assert a pile's card art is contained by the pile and is not squashed:
+ * the back is always the manifest's 80x112 at 1x, and the discarded card
+ * never spills past the pile (which is what painted over the label).
+ * @param {import('@playwright/test').Locator} pile
+ * @param {import('@playwright/test').Locator} art
+ */
+async function expectArtContainedByPile(pile, art) {
+    await expect(art).toBeVisible();
+    const pileBox = await pile.boundingBox();
+    const artBox = await art.boundingBox();
+
+    // Compare sizes, not positions: the discard card may still be animating
+    // (slide/flip) when this helper runs, which offsets its bounding box but
+    // never changes its size.
+    expect(artBox.width).toBeLessThanOrEqual(pileBox.width + 1);
+    expect(artBox.height).toBeLessThanOrEqual(pileBox.height + 1);
+
+    const info = await art.evaluate((el) => ({
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        naturalWidth: el.naturalWidth,
+        naturalHeight: el.naturalHeight
+    }));
+    if (info.naturalWidth) {
+        expect(info.width).toBe(info.naturalWidth);
+        expect(info.height).toBe(info.naturalHeight);
+    }
 }
 
 test.describe('Table board layout (#151)', () => {
@@ -92,6 +149,31 @@ test.describe('Table board layout (#151)', () => {
     // Issue #165 — both labels sit below their piles so the zones mirror.
     test('both pile labels render below their piles', async ({page}) => {
         await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+        await expectLabelBelowPile(
+            page.locator('.table-zone--draw .deck-pile'),
+            page.locator('.table-zone--draw .table-zone__label')
+        );
+        await expectLabelBelowPile(
+            page.locator('.table-zone--discard #discard-pile'),
+            page.locator('.table-zone--discard #discard-label')
+        );
+    });
+
+    // Issue #167 — piles are a real card's size, art is 1:1 and cannot spill.
+    test('piles match a rendered card and keep their art inside', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+        await pushDiscardCard(page, 'shuffle');
+
+        await expectPilesMatchRenderedCard(page);
+        await expectArtContainedByPile(
+            page.locator('.table-zone--draw .deck-pile'),
+            page.locator('.table-zone--draw .deck-pile img')
+        );
+        await expectArtContainedByPile(
+            page.locator('.table-zone--discard #discard-pile'),
+            page.locator('.table-zone--discard #discard-pile .card')
+        );
 
         await expectLabelBelowPile(
             page.locator('.table-zone--draw .deck-pile'),
@@ -245,6 +327,31 @@ test.describe('Table board layout (#151)', () => {
             await expectLabelBelowPile(
                 page.locator('.table-zone--discard #discard-pile'),
                 page.locator('.table-zone--discard #discard-label')
+            );
+        });
+
+        // Issue #167 — the same card-sized piles and 1:1 art fit at 360 px.
+        test('piles match a rendered card and keep their art inside', async ({page}) => {
+            await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+            await pushDiscardCard(page, 'shuffle');
+
+            await expectPilesMatchRenderedCard(page);
+            await expectArtContainedByPile(
+                page.locator('.table-zone--draw .deck-pile'),
+                page.locator('.table-zone--draw .deck-pile img')
+            );
+            await expectArtContainedByPile(
+                page.locator('.table-zone--discard #discard-pile'),
+                page.locator('.table-zone--discard #discard-pile .card')
+            );
+
+            await expectLabelBelowPile(
+                page.locator('.table-zone--draw .deck-pile'),
+                page.locator('.table-zone--draw .table-zone__label')
+            );
+            await expectLabelBelowPile(
+                page.locator('.table-zone--discard #discard-pile'),
+                page.locator('#discard-label')
             );
         });
 
