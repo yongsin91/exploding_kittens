@@ -240,7 +240,13 @@ function placeExplodingKitten(ekCard, position = -1) {
                 position = drawPile.length;
             }
 
-            drawPile.splice(position, 0, ekCard);
+            // Public convention: position counts cards from the TOP of the deck.
+            //   0            = top    = drawn next
+            //   drawPile.len = bottom = drawn last
+            // Cards are drawn with pop(), so the array end is the top; this is
+            // the single seam where the convention becomes an array index.
+            const insertIndex = drawPile.length - position;
+            drawPile.splice(insertIndex, 0, ekCard);
         });
 
         debug('[Module 5] Exploding Kitten placed back in deck');

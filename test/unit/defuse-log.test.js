@@ -201,7 +201,9 @@ describe('Issue #149 — defuse action log does not leak the deck position', () 
 
         const state = GameState.getState();
         expect(state.drawPile).toHaveLength(9);
-        expect(state.drawPile[5].instanceId).toBe(ekCard.instanceId);
+        // Issue #150: position counts from the top (array end = top), so 5
+        // cards down from the top of a 9-card pile is index 9 - 5 - 1 = 3.
+        expect(state.drawPile[3].instanceId).toBe(ekCard.instanceId);
     });
 
     it('does not print the deck position in placeExplodingKitten debug logs', () => {

@@ -228,11 +228,13 @@ describe('Module 05 — Turn Engine', () => {
     });
 
     describe('placeExplodingKitten()', () => {
-        it('places EK at the specified position', () => {
+        it('places EK at the specified position counted from the top', () => {
             setupDrawPile(['skip', 'attack', 'favor']);
             const ek = makeCard('exploding_kitten');
+            // position 1 = one card below the top (array end is the top).
             TurnEngine.placeExplodingKitten(ek, 1);
-            expect(GameState.getState().drawPile[1].type).toBe('exploding_kitten');
+            const pile = GameState.getState().drawPile;
+            expect(pile[pile.length - 2].type).toBe('exploding_kitten');
         });
 
         it('places EK at bottom when position is -1 (default)', () => {
@@ -240,7 +242,8 @@ describe('Module 05 — Turn Engine', () => {
             const ek = makeCard('exploding_kitten');
             TurnEngine.placeExplodingKitten(ek);
             const pile = GameState.getState().drawPile;
-            expect(pile[pile.length - 1].type).toBe('exploding_kitten');
+            // Bottom of the deck is the array start (cards are drawn via pop()).
+            expect(pile[0].type).toBe('exploding_kitten');
         });
 
         it('increases draw pile size by 1', () => {

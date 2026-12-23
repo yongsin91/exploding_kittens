@@ -163,9 +163,17 @@ test.describe('Issue #72 + #71 — UI-driven bug-fix tests', () => {
             await page.locator('#draw-btn').click();
             await expect(page.locator('#defuse-modal')).toHaveClass(/modal--active/);
 
-            // The position slider must exist (rendered without error).
+            // The position slider must exist (rendered without error) and use
+            // the intuitive numbering: 0 = top (drawn next), 0 = bottom here.
             const slider = page.locator('#defuse-position-slider');
             await expect(slider).toBeVisible();
+            await expect(slider).toHaveAttribute('min', '0');
+            await expect(slider).toHaveAttribute('max', '0');
+            await expect(page.locator('#defuse-deck-picker')).toContainText('Top — drawn next');
+            await expect(page.locator('#defuse-deck-picker')).toContainText('Bottom — drawn last');
+            await expect(page.locator('#defuse-deck-picker .defuse-readout')).toHaveText(
+                'The Exploding Kitten will be drawn after 0 cards'
+            );
 
             // Place Here with empty deck must succeed and close the modal.
             await page.locator('#defuse-confirm-btn').click();
