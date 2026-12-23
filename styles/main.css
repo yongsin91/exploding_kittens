@@ -1854,3 +1854,18 @@ input::placeholder {
 .draw-btn--pulse {
     animation: drawBtnPulse 1.8s ease-in-out infinite;
 }
+
+.deck-picker .slider-end-labels {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 300px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.deck-picker .slider-value.defuse-readout {
+    max-width: 300px;
+    font-size: var(--font-size-md);
+    text-align: center;
+}

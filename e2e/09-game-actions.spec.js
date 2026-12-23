@@ -878,7 +878,7 @@ test.describe('Defuse and Exploding Kitten', () => {
         await expect(defuseModal).toHaveClass(/modal--active/);
     });
 
-    test('defuse modal has position slider', async ({page}) => {
+    test('defuse modal has position slider (0 = top, deckSize = bottom)', async ({page}) => {
         await setupControlledGame(page, {
             handCards: ['skip', 'defuse', 'nope', 'attack', 'favor'],
             deckCards: ['skip', 'attack', 'favor', 'shuffle', 'exploding_kitten']
@@ -887,9 +887,16 @@ test.describe('Defuse and Exploding Kitten', () => {
         await page.locator('#draw-btn').click();
         await page.waitForTimeout(500);
 
-        // Defuse modal should have a slider
+        // Defuse modal should have a slider using the new numbering.
         const slider = page.locator('#defuse-position-slider');
         await expect(slider).toHaveCount(1);
+        await expect(slider).toHaveAttribute('min', '0');
+        await expect(slider).toHaveAttribute('max', '4');
+        await expect(page.locator('#defuse-deck-picker')).toContainText('Top — drawn next');
+        await expect(page.locator('#defuse-deck-picker')).toContainText('Bottom — drawn last');
+        await expect(page.locator('#defuse-deck-picker .defuse-readout')).toHaveText(
+            'The Exploding Kitten will be drawn after 2 cards'
+        );
     });
 
     test('confirming defuse places EK back in deck and ends turn', async ({page}) => {

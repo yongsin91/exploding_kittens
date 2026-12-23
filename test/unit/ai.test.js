@@ -284,19 +284,20 @@ describe('Module 09 — AI Decision Logic', () => {
             expect(pos).toBeLessThanOrEqual(20);
         });
 
-        it('hard AI places near the bottom (position >= ~60% of deck)', () => {
+        it('hard AI places near the top (low position)', () => {
             AI.setDifficulty('hard');
             const pos = AI.aiChooseDefusePosition(40);
-            // Hard AI uses 75% base + jitter, so >= ~50%
-            expect(pos).toBeGreaterThan(15);
+            // Position counts from the top, so aggressive = <= ~25% of deck.
+            expect(pos).toBeGreaterThanOrEqual(0);
+            expect(pos).toBeLessThanOrEqual(15);
         });
 
-        it('medium AI places in middle-bottom area', () => {
+        it('medium AI places in the upper-middle area', () => {
             AI.setDifficulty('medium');
             const pos = AI.aiChooseDefusePosition(40);
-            // Medium uses 60% base + variation
+            // Medium uses 40% base minus variation, i.e. <= ~40% of deck.
             expect(pos).toBeGreaterThanOrEqual(0);
-            expect(pos).toBeLessThanOrEqual(40);
+            expect(pos).toBeLessThanOrEqual(20);
         });
     });
 

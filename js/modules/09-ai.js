@@ -363,15 +363,18 @@ function aiChooseDefusePosition(deckSize) {
         return randomInt(deckSize + 1);
     }
 
+    // Position counts cards from the top (0 = drawn next), so an aggressive
+    // "place it near the top" choice is a LOW position. Hard AI stays closest
+    // to the top; medium sits a little deeper; easy is fully random above.
     if (difficulty === 'hard') {
-        const basePos = Math.floor(deckSize * 0.75);
+        const basePos = Math.floor(deckSize * 0.25);
         const jitter = randomInt(Math.max(Math.floor(deckSize * 0.15), 2));
-        return Math.min(basePos + jitter, deckSize);
+        return Math.max(0, basePos - jitter);
     }
 
-    const midPos = Math.floor(deckSize * 0.6);
+    const midPos = Math.floor(deckSize * 0.4);
     const variation = randomInt(Math.max(Math.floor(deckSize * 0.2), 2));
-    return Math.min(midPos + variation, deckSize);
+    return Math.max(0, midPos - variation);
 }
 
 function aiNameCardForThreeOfKind(playerId) {

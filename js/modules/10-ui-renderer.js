@@ -746,23 +746,47 @@ function renderDefuseModal(state) {
     const deckSize = state.drawPile.length;
 
     const label = document.createElement('p');
-    label.textContent = 'Choose a position (0 = top, ' + deckSize + ' = bottom):';
+    label.textContent = 'Choose where to place the Exploding Kitten:';
     dom.defuseDeckPicker.appendChild(label);
 
     const slider = document.createElement('input');
     slider.type = 'range';
     slider.id = 'defuse-position-slider';
+    // Position counts cards from the top: 0 = top (drawn next), deckSize = bottom.
     slider.min = '0';
     slider.max = String(deckSize);
     slider.value = String(Math.floor(deckSize / 2));
     slider.className = 'slider';
     dom.defuseDeckPicker.appendChild(slider);
 
+    const endLabels = document.createElement('div');
+    endLabels.className = 'slider-end-labels';
+
+    const topLabel = document.createElement('span');
+    topLabel.className = 'slider-end-label';
+    topLabel.textContent = 'Top — drawn next';
+    endLabels.appendChild(topLabel);
+
+    const bottomLabel = document.createElement('span');
+    bottomLabel.className = 'slider-end-label';
+    bottomLabel.textContent = 'Bottom — drawn last';
+    endLabels.appendChild(bottomLabel);
+
+    dom.defuseDeckPicker.appendChild(endLabels);
+
     const valueDisplay = document.createElement('span');
-    valueDisplay.className = 'slider-value';
-    valueDisplay.textContent = slider.value;
+    valueDisplay.className = 'slider-value defuse-readout';
+    function describePosition(value) {
+        const cardsAfter = parseInt(value, 10);
+        return (
+            'The Exploding Kitten will be drawn after ' +
+            cardsAfter +
+            (cardsAfter === 1 ? ' card' : ' cards')
+        );
+    }
+    valueDisplay.textContent = describePosition(slider.value);
     slider.addEventListener('input', function () {
-        valueDisplay.textContent = slider.value;
+        valueDisplay.textContent = describePosition(slider.value);
     });
     dom.defuseDeckPicker.appendChild(valueDisplay);
 
