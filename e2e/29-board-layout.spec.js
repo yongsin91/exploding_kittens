@@ -228,3 +228,105 @@ test.describe('Table board layout (#151)', () => {
         });
     });
 });
+
+// Issue #163 — the open drawer used to paint over its own toggle, leaving the
+// log impossible to close (especially on a phone). These tests drive the real
+// pointer path: the toggle must be the topmost element at its centre and stay
+// clickable while the drawer is fully open.
+/**
+ * Open the drawer and wait for its slide transition to settle, so the drawer
+ * really overlaps the header before we probe the toggle.
+ * @param {import('@playwright/test').Page} page
+ */
+async function openLogDrawer(page) {
+    const log = page.locator('#action-log');
+    const toggle = page.locator('#log-toggle');
+
+    await toggle.click();
+    await expect(log).toHaveClass(/action-log--open/);
+    // translateX(0) settles to the identity matrix once the slide ends.
+    await expect(log).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+
+    return {log, toggle};
+}
+
+/**
+ * Assert the toggle receives pointer events above the open drawer and that
+ * clicking it closes the drawer again.
+ * @param {import('@playwright/test').Page} page
+ */
+async function assertToggleClosesOpenDrawer(page) {
+    const {log, toggle} = await openLogDrawer(page);
+
+    await expect(toggle).toBeVisible();
+    const receivesClick = await toggle.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const topmost = document.elementFromPoint(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2
+        );
+        return topmost === el || el.contains(topmost);
+    });
+    expect(receivesClick).toBe(true);
+
+    // Still fully on-screen at the top-right.
+    const box = await toggle.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(
+        (await page.evaluate(() => window.innerWidth)) + 1
+    );
+
+    await toggle.click();
+    await expect(log).not.toHaveClass(/action-log--open/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+}
+
+/**
+ * Assert the drawer's own close button is a reachable >= 32px target inside
+ * the drawer and closes it.
+ * @param {import('@playwright/test').Page} page
+ */
+async function assertInDrawerCloseButtonCloses(page) {
+    const {log, toggle} = await openLogDrawer(page);
+    const close = page.locator('#log-close');
+
+    await expect(close).toBeVisible();
+    const box = await close.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(32);
+    expect(box.height).toBeGreaterThanOrEqual(32);
+
+    // The close affordance lives inside the drawer it closes.
+    const logBox = await log.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(logBox.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(logBox.x + logBox.width + 1);
+
+    await close.click();
+    await expect(log).not.toHaveClass(/action-log--open/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+}
+
+test.describe('Log drawer keeps its controls reachable (#163)', () => {
+    test('the toggle is visible and clickable above the open drawer', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+        await assertToggleClosesOpenDrawer(page);
+    });
+
+    test('the in-drawer close button closes the drawer', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+        await assertInDrawerCloseButtonCloses(page);
+    });
+
+    test.describe('360 px phone viewport', () => {
+        test.use({viewport: {width: 360, height: 740}});
+
+        test('the toggle is visible and clickable above the open drawer', async ({page}) => {
+            await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+            await assertToggleClosesOpenDrawer(page);
+        });
+
+        test('the in-drawer close button closes the drawer', async ({page}) => {
+            await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+            await assertInDrawerCloseButtonCloses(page);
+        });
+    });
+});

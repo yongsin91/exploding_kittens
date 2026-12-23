@@ -86,6 +86,10 @@
 
     /* ===== Z-Index Stack ===== */
     --z-screen: 0;
+    /* The log drawer sits above the board; its toggle must sit above the
+       drawer so it can always close it (#163). Modals stay on top. */
+    --z-log-drawer: 90;
+    --z-log-toggle: 91;
     --z-modal-backdrop: 100;
     --z-modal-content: 101;
 }
@@ -922,6 +926,10 @@ input::placeholder {
     padding: var(--spacing-xs) var(--spacing-sm);
     cursor: pointer;
     min-height: 32px;
+    /* Stay above the open drawer (#163). Relative positioning keeps the
+       resting layout identical — no offsets are applied. */
+    position: relative;
+    z-index: var(--z-log-toggle);
 }
 
 .log-toggle:hover {
@@ -946,7 +954,7 @@ input::placeholder {
     position: fixed;
     top: 0;
     right: 0;
-    z-index: 90;
+    z-index: var(--z-log-drawer);
     width: min(360px, 92vw);
     height: 100vh;
     padding: var(--spacing-md);
@@ -962,6 +970,38 @@ input::placeholder {
 .action-log--open {
     transform: translateX(0);
     pointer-events: auto;
+}
+
+/* In-drawer close affordance (#163): a hard-edged pixel-art button at the
+   drawer's top-left, clear of the toggle that floats above the top-right. */
+.log-drawer-header {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: var(--spacing-sm);
+}
+
+.log-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--button-height);
+    height: var(--button-height);
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-base);
+    line-height: 1;
+    color: var(--color-text-light);
+    background-color: var(--color-bg-dark);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--button-border-radius);
+    cursor: pointer;
+}
+
+.log-close:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
 }
 
 .log-entry {
