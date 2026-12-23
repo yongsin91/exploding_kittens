@@ -924,10 +924,20 @@ input::placeholder {
     min-height: 32px;
 }
 
-.log-toggle:hover,
-.log-toggle--active {
+.log-toggle:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
+}
+
+/* On state (#157): filled with the primary colour and dark text, so the open
+   drawer reads as pressed/active rather than merely hovered. Pixel-art rules:
+   hard edges, palette variables, no gradients/blur/shadows. */
+.log-toggle--active,
+.log-toggle--active:hover {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: var(--color-bg-darker);
+    font-weight: var(--font-weight-bold);
 }
 
 /* The action log is a drawer in the corner; it keeps its layout box (and so
