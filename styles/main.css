@@ -826,13 +826,6 @@ input::placeholder {
     font-size: var(--font-size-xs);
 }
 
-.discard-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    font-weight: var(--font-weight-semibold);
-}
-
 .game-status {
     text-align: center;
     flex: 1;
