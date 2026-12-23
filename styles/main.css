@@ -568,6 +568,7 @@ input::placeholder {
 }
 
 .nope-countdown {
+    font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     color: var(--color-card-nope);
@@ -812,6 +813,7 @@ input::placeholder {
 }
 
 .deck-count {
+    font-family: var(--font-display);
     position: absolute;
     bottom: 4px;
     right: 4px;
@@ -834,6 +836,7 @@ input::placeholder {
 }
 
 .current-player {
+    font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     color: var(--color-primary);
@@ -841,6 +844,7 @@ input::placeholder {
 }
 
 .attack-turn-counter {
+    font-family: var(--font-display);
     display: block;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
@@ -904,6 +908,7 @@ input::placeholder {
 }
 
 .table-zone__label {
+    font-family: var(--font-display);
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
@@ -1053,6 +1058,7 @@ input::placeholder {
 }
 
 .winner-text {
+    font-family: var(--font-display);
     font-size: var(--font-size-xl);
     text-align: center;
     max-width: 600px;
@@ -1087,6 +1093,7 @@ input::placeholder {
 }
 
 .stats-card__header {
+    font-family: var(--font-display);
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-lighter);
@@ -1121,12 +1128,14 @@ input::placeholder {
 }
 
 .stats-card__value {
+    font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     color: var(--color-primary);
 }
 
 .stats-card__label {
+    font-family: var(--font-display);
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     text-align: center;
@@ -1627,12 +1636,14 @@ input::placeholder {
 }
 
 .opponent-name {
+    font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-light);
 }
 
 .opponent-card-count {
+    font-family: var(--font-display);
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     display: flex;
@@ -1654,6 +1665,7 @@ input::placeholder {
 }
 
 .opponent-status {
+    font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
 }
@@ -1664,6 +1676,7 @@ input::placeholder {
 
 /* ========== HAND EMPTY MESSAGE ========== */
 .hand-empty {
+    font-family: var(--font-display);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
     text-align: center;
@@ -1672,6 +1685,7 @@ input::placeholder {
 
 /* ========== DISCARD EMPTY ========== */
 .discard-empty {
+    font-family: var(--font-display);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
 }
@@ -1971,6 +1985,7 @@ input::placeholder {
 }
 
 .deck-picker .slider-end-labels {
+    font-family: var(--font-display);
     display: flex;
     justify-content: space-between;
     width: 100%;
@@ -1980,6 +1995,7 @@ input::placeholder {
 }
 
 .deck-picker .slider-value.defuse-readout {
+    font-family: var(--font-display);
     max-width: 300px;
     font-size: var(--font-size-md);
     text-align: center;
