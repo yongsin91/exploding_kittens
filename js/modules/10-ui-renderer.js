@@ -284,6 +284,7 @@ function playEffect(name, anchor) {
     element.style.top = `${Math.round(point.y - height / 2)}px`;
 
     element.addEventListener('animationend', () => element.remove(), {once: true});
+    setTimeout(() => element.remove(), effect.duration + 100);
     container.appendChild(element);
     debug(`[Module 10] Playing effect ${name} at scale ${scale}`);
 
@@ -381,6 +382,8 @@ function renderDiscardPile(state) {
 
         if (state.lastPlayedCardId && topCard.instanceId === state.lastPlayedCardId) {
             cardEl.classList.add('card--slide-to-discard');
+        } else {
+            cardEl.classList.add('card--flip');
         }
 
         lastDiscardTopInstanceId = topCard.instanceId;
@@ -589,10 +592,12 @@ function renderPlayerHand(state) {
 
         if (state.lastDrawnCardId && card.instanceId === state.lastDrawnCardId) {
             cardEl.classList.add('card--slide-to-hand');
+            cardEl.classList.add('card--deal-in');
         }
 
         if (newCardIds.has(card.instanceId)) {
             cardEl.classList.add('card--slide-to-hand');
+            cardEl.classList.add('card--deal-in');
         }
 
         dom.playerHand.appendChild(cardEl);

@@ -42,3 +42,67 @@
         background-position-x: calc(-12 * var(--effect-frame-w));
     }
 }
+
+.card--deal-in {
+    animation: card-deal-in 250ms steps(5, end);
+}
+
+@keyframes card-deal-in {
+    0% {
+        translate: 120px -160px;
+        rotate: -10deg;
+        opacity: 0;
+    }
+
+    20% {
+        translate: 96px -128px;
+        rotate: -8deg;
+        opacity: 1;
+    }
+
+    40% {
+        translate: 72px -96px;
+        rotate: -6deg;
+        opacity: 1;
+    }
+
+    60% {
+        translate: 48px -64px;
+        rotate: -4deg;
+        opacity: 1;
+    }
+
+    80% {
+        translate: 24px -32px;
+        rotate: -2deg;
+        opacity: 1;
+    }
+
+    100% {
+        translate: 0 0;
+        rotate: 0deg;
+        opacity: 1;
+    }
+}
+
+.card--flip {
+    animation: card-flip 200ms steps(4, end);
+}
+
+@keyframes card-flip {
+    0% {
+        scale: 1 1;
+    }
+
+    50% {
+        scale: 0 1;
+    }
+
+    100% {
+        scale: 1 1;
+    }
+}
+
+.card:active:not(.card--disabled) {
+    translate: 0 -2px;
+}

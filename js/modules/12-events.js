@@ -191,6 +191,8 @@ function handleDrawClick() {
         return;
     }
 
+    UIRenderer.playEffect('draw', document.querySelector('.deck-pile'));
+
     if (GameFlow && typeof GameFlow.clearAllAIPeekMemory === 'function') {
         GameFlow.clearAllAIPeekMemory();
     }
@@ -366,7 +368,10 @@ function handleNopeResponse(wantNope, playerId) {
         }
 
         if (playerId !== null && playerId !== undefined) {
-            Nope.playNope(playerId);
+            const noped = Nope.playNope(playerId);
+            if (noped) {
+                UIRenderer.playEffect('nope', document.querySelector('#discard-pile'));
+            }
         } else {
             Nope.closeNopeWindow();
         }
@@ -402,6 +407,8 @@ function handleDefusePlace() {
     TurnEngine.placeExplodingKitten(ekCard, position);
 
     GameState.setState({activeModal: null, modalData: {}});
+
+    UIRenderer.playEffect('defuse', document.getElementById('player-hand'));
 
     GameState.logAction({
         type: 'DEFUSED',
