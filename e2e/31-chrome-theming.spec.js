@@ -101,9 +101,11 @@ test.describe('Pixel-art chrome (#178)', () => {
         expect(secondary.backgroundColor).toBe(PALETTE.surface);
 
         await page.locator('#draw-btn').hover();
+        await expect
+            .poll(async () => (await chrome(page, '#draw-btn')).backgroundColor)
+            .not.toBe(secondary.backgroundColor);
         const hovered = await chrome(page, '#draw-btn');
         expect(hovered.boxShadow).toBe('none');
-        expect(hovered.backgroundColor).not.toBe(secondary.backgroundColor);
 
         const logToggle = await chrome(page, '#log-toggle');
         expect(logToggle.borderStyle).toBe('solid');
