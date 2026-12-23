@@ -771,10 +771,10 @@ input::placeholder {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: var(--spacing-lg);
+    padding: var(--spacing-sm) var(--spacing-lg);
     border-bottom: 1px solid var(--color-border);
     background-color: var(--color-bg-darker);
-    gap: var(--spacing-lg);
+    gap: var(--spacing-md);
 }
 
 .deck-info,
@@ -870,28 +870,119 @@ input::placeholder {
 .game-board {
     flex: 1;
     display: flex;
-    gap: var(--spacing-lg);
-    padding: var(--spacing-lg);
-    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xl);
+    padding: var(--spacing-md) var(--spacing-lg);
+    overflow: hidden;
+    min-height: 0;
 }
 
+/* Opponents sit across the table at the top as compact card-back rows. */
 .opponents-area {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--spacing-lg);
-    align-content: start;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-lg);
+    min-height: 0;
+    overflow-x: auto;
 }
 
+/* The middle of the table: draw pile, spotlight display, discard pile. */
+.table-center {
+    flex-direction: row;
+}
+
+.table-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+    flex: 0 0 auto;
+}
+
+.table-zone--display {
+    flex: 1 1 auto;
+    max-width: 320px;
+}
+
+.table-zone__label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    font-weight: var(--font-weight-semibold);
+}
+
+.display-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 172px;
+    min-height: 240px;
+    padding: var(--spacing-sm);
+    border: 1px dashed var(--color-border-light);
+    border-radius: var(--card-border-radius);
+    background-color: rgba(15, 15, 15, 0.55);
+}
+
+.display-zone .card--large {
+    width: 172px;
+    min-height: 250px;
+}
+
+.display-zone .card--large .card-art {
+    width: 160px;
+    height: 224px;
+}
+
+.display-empty {
+    color: var(--color-text-subtle);
+    font-size: var(--font-size-lg);
+}
+
+.log-toggle {
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-light);
+    background-color: var(--color-bg-dark);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--button-border-radius);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    cursor: pointer;
+    min-height: 32px;
+}
+
+.log-toggle:hover,
+.log-toggle--active {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+/* The action log is a drawer in the corner; it keeps its layout box (and so
+   stays scrollable) while the closed state slides it off-screen. */
 .action-log {
-    flex: 0 0 400px;
-    background-color: var(--color-bg-darker);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 90;
+    width: min(360px, 92vw);
+    height: 100vh;
     padding: var(--spacing-md);
     font-size: var(--font-size-sm);
     overflow-y: auto;
-    max-height: 100%;
+    background-color: var(--color-bg-darker);
+    border-left: 1px solid var(--color-border);
+    transform: translateX(105%);
+    transition: transform var(--transition-fast);
+    pointer-events: none;
+}
+
+.action-log--open {
+    transform: translateX(0);
+    pointer-events: auto;
 }
 
 .log-entry {
@@ -1212,18 +1303,34 @@ input::placeholder {
     }
 
     .game-board {
-        flex-direction: column;
+        flex-direction: row;
         gap: var(--spacing-md);
+        padding: var(--spacing-sm);
     }
 
     .opponents-area {
-        grid-template-columns: 1fr;
-        order: 2;
+        justify-content: flex-start;
+        padding: var(--spacing-xs) var(--spacing-md);
     }
 
-    .action-log {
-        flex: 0 0 250px;
-        order: 1;
+    .table-zone--display {
+        max-width: 160px;
+    }
+
+    .display-zone {
+        min-width: 100px;
+        min-height: 170px;
+        padding: var(--spacing-xs);
+    }
+
+    .display-zone .card--large {
+        width: 96px;
+        min-height: 160px;
+    }
+
+    .display-zone .card--large .card-art {
+        width: 80px;
+        height: 112px;
     }
 
     .modal-content {
@@ -1315,9 +1422,10 @@ input::placeholder {
     }
 
     .game-header {
-        flex-direction: column;
-        gap: var(--spacing-md);
-        padding: var(--spacing-md);
+        flex-direction: row;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-xs) var(--spacing-md);
     }
 
     .game-footer {
@@ -1334,6 +1442,27 @@ input::placeholder {
         padding: var(--spacing-sm);
         font-size: var(--font-size-sm);
         min-height: auto;
+    }
+
+    .table-zone--draw .deck-pile,
+    .table-zone--discard .discard-pile {
+        width: 56px;
+        height: 78px;
+    }
+
+    .display-zone {
+        min-width: 92px;
+        min-height: 150px;
+    }
+
+    .display-zone .card--large {
+        width: 88px;
+        min-height: 146px;
+    }
+
+    .card-back-mini {
+        width: 24px;
+        height: 34px;
     }
 
     .modal-content {
@@ -1378,6 +1507,30 @@ input::placeholder {
 
     .card-selection {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .game-board {
+        gap: var(--spacing-sm);
+    }
+
+    .table-zone--draw .deck-pile,
+    .table-zone--discard .discard-pile {
+        width: 48px;
+        height: 66px;
+    }
+
+    .display-zone {
+        min-width: 84px;
+        min-height: 140px;
+    }
+
+    .display-zone .card--large .card-art {
+        width: 80px;
+        height: 112px;
+    }
+
+    .table-zone__label {
+        font-size: 0.625rem;
     }
 }
 
@@ -1484,17 +1637,24 @@ input::placeholder {
 /* ========== OPPONENT PANEL STYLES ========== */
 .opponent-panel {
     display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-md);
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-sm);
     border: 1px solid var(--color-border);
     border-radius: var(--card-border-radius);
     background-color: var(--color-bg-medium);
-    min-width: 120px;
+    min-width: 0;
     transition:
         opacity 0.6s ease-out,
         transform 0.6s ease-out,
         border-color 0.6s ease-out;
+}
+
+.opponent-panel--current {
+    border-color: var(--color-primary);
+    outline: 1px solid var(--color-primary);
 }
 
 .opponent-panel--dead {
@@ -1517,8 +1677,9 @@ input::placeholder {
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--spacing-xs);
+    gap: 2px;
 }
 
 .opponent-cards-visual {
@@ -1528,8 +1689,9 @@ input::placeholder {
 
 .card-back-mini {
     display: block;
-    width: 80px;
-    height: 112px;
+    width: 32px;
+    height: 45px;
+    image-rendering: pixelated;
 }
 
 .opponent-status {

@@ -13,6 +13,7 @@ let lastHandKey = '';
 let lastHandPlayerIndex = -1;
 let lastHandInstanceIds = new Set();
 let lastOpponentSignature = '';
+let lastDisplayKey = '';
 
 function cacheDOM() {
     dom = {
@@ -27,7 +28,9 @@ function cacheDOM() {
         discardLabel: document.getElementById('discard-label'),
 
         opponentsArea: document.getElementById('opponents-area'),
+        displayZone: document.getElementById('display-zone'),
         actionLog: document.getElementById('action-log'),
+        logToggle: document.getElementById('log-toggle'),
 
         playerHand: document.getElementById('player-hand'),
         drawBtn: document.getElementById('draw-btn'),
@@ -109,6 +112,33 @@ function getCardClass(cardType) {
         rainbow_cat: 'cat'
     };
     return classMap[cardType] || 'cat';
+}
+
+function getDisplayCard(state) {
+    if (!state || !Array.isArray(state.discardPile) || state.discardPile.length === 0) {
+        return null;
+    }
+
+    return state.discardPile[state.discardPile.length - 1];
+}
+
+function getOpponents(state) {
+    if (!state || !Array.isArray(state.players)) return [];
+
+    const players = state.players;
+    const hasAI = players.some(function (player) {
+        return player.isAI;
+    });
+
+    if (hasAI) {
+        return players.filter(function (player) {
+            return player.isAI;
+        });
+    }
+
+    return players.filter(function (player, index) {
+        return index !== state.currentPlayerIndex;
+    });
 }
 
 function renderCard(card, options) {
@@ -309,6 +339,7 @@ function render(state) {
 function renderGameScreen(state) {
     renderDeckInfo(state);
     renderDiscardPile(state);
+    renderDisplayZone(state);
     renderOpponents(state);
     renderPlayerHand(state);
     renderLog(state);
@@ -397,6 +428,30 @@ function renderDiscardPile(state) {
     }
 }
 
+function renderDisplayZone(state) {
+    if (!dom.displayZone) return;
+
+    const card = getDisplayCard(state);
+    const key = card ? card.instanceId : 'empty';
+
+    if (key === lastDisplayKey) return;
+
+    dom.displayZone.innerHTML = '';
+
+    if (card) {
+        const cardEl = renderCard(card, {disabled: true, variant: 'face'});
+        cardEl.classList.add('display-zone__card');
+        dom.displayZone.appendChild(cardEl);
+    } else {
+        const empty = document.createElement('span');
+        empty.className = 'display-empty';
+        empty.textContent = '—';
+        dom.displayZone.appendChild(empty);
+    }
+
+    lastDisplayKey = key;
+}
+
 function populateOpponentPanel(panel, player) {
     panel.innerHTML = '';
 
@@ -445,20 +500,17 @@ function populateOpponentPanel(panel, player) {
 function renderOpponents(state) {
     if (!dom.opponentsArea) return;
 
-    const currentPlayerId = state.currentPlayerIndex;
+    const currentPlayerIndex = state.currentPlayerIndex;
+    const opponentPlayers = getOpponents(state);
 
-    const opponentPlayers = [];
-    state.players.forEach(function (player, index) {
-        if (index !== currentPlayerId) {
-            opponentPlayers.push(player);
-        }
-    });
-
-    const signature = opponentPlayers
-        .map(function (p) {
-            return p.id + ':' + p.isAlive + ':' + p.hand.length + ':' + p.name;
-        })
-        .join('|');
+    const signature =
+        currentPlayerIndex +
+        '|' +
+        opponentPlayers
+            .map(function (p) {
+                return p.id + ':' + p.isAlive + ':' + p.hand.length + ':' + p.name;
+            })
+            .join('|');
 
     if (signature === lastOpponentSignature) {
         return;
@@ -493,6 +545,11 @@ function renderOpponents(state) {
                 panel.classList.remove('opponent-panel--eliminated');
             }
 
+            panel.classList.toggle(
+                'opponent-panel--current',
+                player.id === state.currentPlayerIndex
+            );
+
             populateOpponentPanel(panel, player);
             dom.opponentsArea.appendChild(panel);
         });
@@ -506,6 +563,10 @@ function renderOpponents(state) {
             if (!player.isAlive) {
                 panel.classList.add('opponent-panel--dead');
                 panel.classList.add('opponent-panel--eliminated');
+            }
+
+            if (player.id === state.currentPlayerIndex) {
+                panel.classList.add('opponent-panel--current');
             }
 
             populateOpponentPanel(panel, player);
@@ -669,6 +730,19 @@ function updateActionButtons(state) {
             isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
         dom.endTurnBtn.disabled = !canEndTurn;
     }
+}
+
+function setLogDrawer(open) {
+    if (!dom.actionLog || !dom.logToggle) return;
+
+    dom.actionLog.classList.toggle('action-log--open', open);
+    dom.logToggle.classList.toggle('log-toggle--active', open);
+    dom.logToggle.setAttribute('aria-expanded', String(open));
+}
+
+function toggleLogDrawer() {
+    if (!dom.actionLog) return;
+    setLogDrawer(!dom.actionLog.classList.contains('action-log--open'));
 }
 
 function renderModals(state) {
@@ -1093,6 +1167,9 @@ function renderStats(state) {
 
 function init() {
     cacheDOM();
+    if (dom.logToggle) {
+        dom.logToggle.addEventListener('click', toggleLogDrawer);
+    }
     renderDeckBack();
     renderTableBackground();
     GameState.subscribe(render);
@@ -1134,9 +1211,12 @@ const UIRenderer = Object.freeze({
     renderCardBack: renderCardBack,
     forceRender: forceRender,
     getDefusePosition: getDefusePosition,
+    getDisplayCard: getDisplayCard,
+    getOpponents: getOpponents,
+    toggleLogDrawer: toggleLogDrawer,
     getSelectedComboCards: getSelectedComboCards,
     getSelectedCardName: getSelectedCardName,
     playEffect: playEffect
 });
 
-export {UIRenderer, effectScale, effectStyle};
+export {UIRenderer, effectScale, effectStyle, getDisplayCard, getOpponents};
