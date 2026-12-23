@@ -188,18 +188,26 @@ test.describe('Player Stats Display (Issue #21)', () => {
         await expect(page.locator('#game-over-screen')).not.toHaveClass(/screen--active/);
     });
 
-    test('opponent panels show brief stats summary during gameplay', async ({page}) => {
+    // Issue #158: the emoji stats row (cards played / drawn / nopes) was removed
+    // from opponent panels — the panel only shows name, hand count and alive state.
+    test('opponent panels show no emoji stats row (issue #158)', async ({page}) => {
         await gotoGame(page);
-        await startGame(page, {playerCount: 2, gameMode: 'ai'});
+        await startGame(page, {playerCount: 3, gameMode: 'ai'});
         await waitForHumanTurn(page);
 
-        // The opponent panel should contain a stats summary element
-        // After game start, cardsDrawn is 0 — initial deal is not a "draw"
-        // (Issue #5: cardsDrawn only counts actual deck draws via drawCard)
-        const statsEl = page.locator('.opponent-panel .opponent-stats');
-        await expect(statsEl).toHaveCount(1, {timeout: 5000});
-        const statsText = await statsEl.textContent();
-        // Cards drawn should be 0 at game start (initial deal does not count)
-        expect(statsText).toContain('0');
+        const panels = page.locator('.opponent-panel');
+        await expect(panels).toHaveCount(2, {timeout: 5000});
+        // No stats-row element of any class remains inside the panel.
+        await expect(page.locator('.opponent-panel [class*="stats"]')).toHaveCount(0);
+
+        // The useful panel content is still there: name + hand count.
+        const first = panels.first();
+        await expect(first.locator('.opponent-name')).toHaveCount(1);
+        await expect(first.locator('.opponent-card-count')).toHaveCount(1);
+        // No raw emoji stats text leaks into the panel body.
+        const panelText = await first.innerText();
+        expect(panelText).not.toContain('🎴');
+        expect(panelText).not.toContain('🃏');
+        expect(panelText).not.toContain('🚫');
     });
 });
