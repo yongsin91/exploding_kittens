@@ -975,7 +975,8 @@ input::placeholder {
     font-weight: var(--font-weight-semibold);
 }
 
-.log-toggle {
+.log-toggle,
+.sound-toggle {
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     color: var(--palette-text);
@@ -991,7 +992,8 @@ input::placeholder {
     z-index: var(--z-log-toggle);
 }
 
-.log-toggle:hover {
+.log-toggle:hover,
+.sound-toggle:hover {
     border-color: var(--palette-edge);
     background-color: var(--palette-raised);
     color: var(--palette-text-bright);
@@ -1001,7 +1003,9 @@ input::placeholder {
    drawer reads as pressed/active rather than merely hovered. Pixel-art rules:
    hard edges, palette variables, no gradients/blur/shadows. */
 .log-toggle--active,
-.log-toggle--active:hover {
+.log-toggle--active:hover,
+.sound-toggle--active,
+.sound-toggle--active:hover {
     border-color: var(--palette-outline);
     background-color: var(--palette-primary);
     color: var(--palette-outline);
@@ -1492,6 +1496,10 @@ input::placeholder {
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) var(--spacing-md);
+    }
+
+    .game-status {
+        min-width: 0;
     }
 
     .game-footer {
