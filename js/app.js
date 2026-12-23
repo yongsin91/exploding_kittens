@@ -22,6 +22,7 @@ import {HotSeat} from './modules/11-hotseat.js';
 import {Events} from './modules/12-events.js';
 import {GameFlow} from './modules/13-flow.js';
 import {AIController} from './modules/14-ai-controller.js';
+import {Sound} from './modules/16-sound.js';
 
 const DEFAULT_PLAYER_COUNT = GAME_CONFIG.MIN_PLAYERS;
 const DEFAULT_GAME_MODE = 'ai';
@@ -428,6 +429,10 @@ function init() {
 
         setupEventListeners();
 
+        if (Sound && typeof Sound.init === 'function') {
+            Sound.init();
+        }
+
         const restored = restoreSettings();
         if (!restored) {
             updatePlayerNameInputs();
@@ -471,6 +476,7 @@ window.HotSeat = HotSeat;
 window.Events = Events;
 window.GameFlow = GameFlow;
 window.AIController = AIController;
+window.Sound = Sound;
 window.GameApp = GameApp;
 
 if (document.readyState === 'loading') {
