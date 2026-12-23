@@ -13,6 +13,11 @@ import {draw as drawSkip} from './art/cards/skip.js';
 import {draw as drawFavor} from './art/cards/favor.js';
 import {draw as drawShuffle} from './art/cards/shuffle.js';
 import {draw as drawSeeTheFuture} from './art/cards/see_the_future.js';
+import {draw as drawTacocat} from './art/cards/tacocat.js';
+import {draw as drawCattermelon} from './art/cards/cattermelon.js';
+import {draw as drawHairyPotatoCat} from './art/cards/hairy_potato_cat.js';
+import {draw as drawBeardCat} from './art/cards/beard_cat.js';
+import {draw as drawRainbowCat} from './art/cards/rainbow_cat.js';
 
 const CARD_WIDTH = 80;
 const CARD_HEIGHT = 112;
@@ -26,7 +31,12 @@ export const MOTIFS = {
     skip: {draw: drawSkip},
     favor: {draw: drawFavor},
     shuffle: {draw: drawShuffle},
-    see_the_future: {draw: drawSeeTheFuture}
+    see_the_future: {draw: drawSeeTheFuture},
+    tacocat: {draw: drawTacocat},
+    cattermelon: {draw: drawCattermelon},
+    hairy_potato_cat: {draw: drawHairyPotatoCat},
+    beard_cat: {draw: drawBeardCat},
+    rainbow_cat: {draw: drawRainbowCat}
 };
 
 /**

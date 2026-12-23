@@ -14,6 +14,14 @@ const CROP_END_ROW = 80;
 const ALPHA_THRESHOLD = 128;
 const OUTLINE = {r: 0x18, g: 0x14, b: 0x25};
 
+function setIconPixel(png, x, y, colour) {
+    const offset = (y * ICON_SIZE + x) * 4;
+    png.data[offset] = colour.r;
+    png.data[offset + 1] = colour.g;
+    png.data[offset + 2] = colour.b;
+    png.data[offset + 3] = 255;
+}
+
 /**
  * Box-average the cropped face into a 32×32 icon, snapping to the palette and
  * replacing edge pixels with the outline colour.
@@ -27,6 +35,8 @@ export function downsampleFace(face, palette) {
     const scaleX = FACE_WIDTH / ICON_SIZE;
     const scaleY = cropHeight / ICON_SIZE;
     const opaque = new Array(ICON_SIZE * ICON_SIZE).fill(false);
+    const colours = new Set();
+    let outlineSeen = false;
 
     for (let ty = 0; ty < ICON_SIZE; ty += 1) {
         const sourceYStart = CROP_START_ROW + Math.floor(ty * scaleY);
@@ -64,6 +74,11 @@ export function downsampleFace(face, palette) {
                 icon.data[targetOffset + 2] = colour.b;
                 icon.data[targetOffset + 3] = 255;
                 opaque[ty * ICON_SIZE + tx] = true;
+                colours.add(`${colour.r},${colour.g},${colour.b}`);
+
+                if (colour.r === OUTLINE.r && colour.g === OUTLINE.g && colour.b === OUTLINE.b) {
+                    outlineSeen = true;
+                }
             } else {
                 icon.data[targetOffset] = 0;
                 icon.data[targetOffset + 1] = 0;
@@ -95,11 +110,23 @@ export function downsampleFace(face, palette) {
             });
 
             if (touchesTransparency) {
-                const offset = index * 4;
-                icon.data[offset] = OUTLINE.r;
-                icon.data[offset + 1] = OUTLINE.g;
-                icon.data[offset + 2] = OUTLINE.b;
+                setIconPixel(icon, x, y, OUTLINE);
+                outlineSeen = true;
             }
+        }
+    }
+
+    const fullyOpaque = opaque.every(Boolean);
+
+    if (!outlineSeen && fullyOpaque && colours.size > 1) {
+        for (let x = 0; x < ICON_SIZE; x += 1) {
+            setIconPixel(icon, x, 0, OUTLINE);
+            setIconPixel(icon, x, ICON_SIZE - 1, OUTLINE);
+        }
+
+        for (let y = 0; y < ICON_SIZE; y += 1) {
+            setIconPixel(icon, 0, y, OUTLINE);
+            setIconPixel(icon, ICON_SIZE - 1, y, OUTLINE);
         }
     }
 
