@@ -890,9 +890,10 @@ input::placeholder {
     overflow-x: auto;
 }
 
-/* The middle of the table: draw pile, spotlight display, discard pile. */
+/* The middle of the table: draw pile and discard pile, centred. */
 .table-center {
     flex-direction: row;
+    justify-content: center;
 }
 
 .table-zone {
@@ -904,43 +905,11 @@ input::placeholder {
     flex: 0 0 auto;
 }
 
-.table-zone--display {
-    flex: 1 1 auto;
-    max-width: 320px;
-}
-
 .table-zone__label {
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
     font-weight: var(--font-weight-semibold);
-}
-
-.display-zone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 172px;
-    min-height: 240px;
-    padding: var(--spacing-sm);
-    border: 1px dashed var(--color-border-light);
-    border-radius: var(--card-border-radius);
-    background-color: rgba(15, 15, 15, 0.55);
-}
-
-.display-zone .card--large {
-    width: 172px;
-    min-height: 250px;
-}
-
-.display-zone .card--large .card-art {
-    width: 160px;
-    height: 224px;
-}
-
-.display-empty {
-    color: var(--color-text-subtle);
-    font-size: var(--font-size-lg);
 }
 
 .log-toggle {
@@ -1313,26 +1282,6 @@ input::placeholder {
         padding: var(--spacing-xs) var(--spacing-md);
     }
 
-    .table-zone--display {
-        max-width: 160px;
-    }
-
-    .display-zone {
-        min-width: 100px;
-        min-height: 170px;
-        padding: var(--spacing-xs);
-    }
-
-    .display-zone .card--large {
-        width: 96px;
-        min-height: 160px;
-    }
-
-    .display-zone .card--large .card-art {
-        width: 80px;
-        height: 112px;
-    }
-
     .modal-content {
         max-width: 90%;
         padding: var(--spacing-lg);
@@ -1450,16 +1399,6 @@ input::placeholder {
         height: 78px;
     }
 
-    .display-zone {
-        min-width: 92px;
-        min-height: 150px;
-    }
-
-    .display-zone .card--large {
-        width: 88px;
-        min-height: 146px;
-    }
-
     .card-back-mini {
         width: 24px;
         height: 34px;
@@ -1517,16 +1456,6 @@ input::placeholder {
     .table-zone--discard .discard-pile {
         width: 48px;
         height: 66px;
-    }
-
-    .display-zone {
-        min-width: 84px;
-        min-height: 140px;
-    }
-
-    .display-zone .card--large .card-art {
-        width: 80px;
-        height: 112px;
     }
 
     .table-zone__label {
