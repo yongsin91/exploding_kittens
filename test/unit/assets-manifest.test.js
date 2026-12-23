@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {PNG} from 'pngjs';
 import {CARD_TYPES} from '../../js/modules/01-constants.js';
 import ASSETS from '../../js/modules/00-assets.js';
+import {P} from '../../scripts/art/palette.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -16,7 +17,12 @@ const BACK_WIDTH = 80;
 const BACK_HEIGHT = 112;
 const TABLE_WIDTH = 64;
 const TABLE_HEIGHT = 64;
+const EFFECT_FRAME_WIDTH = 80;
+const EFFECT_FRAME_HEIGHT = 112;
 const MAX_UNIQUE_COLOURS = 32;
+const EFFECT_NAMES = ['explosion', 'defuse', 'nope', 'shuffle', 'draw'];
+const EFFECT_FRAMES = {explosion: 12, defuse: 10, nope: 8, shuffle: 10, draw: 8};
+const EFFECT_DURATIONS = {explosion: 900, defuse: 750, nope: 600, shuffle: 750, draw: 600};
 
 /**
  * All card types defined in module 01 — the manifest must cover exactly these.
@@ -45,6 +51,27 @@ function flattenEntries(manifest) {
 }
 
 /**
+ * Flatten the effect manifest into sheet entries.
+ * @param {Object} manifest - Asset manifest
+ * @returns {Array<{name: string, src: string, frameWidth: number, frameHeight: number, frames: number, duration: number}>}
+ */
+function flattenEffects(manifest) {
+    return Object.keys(manifest.effects || {}).map((name) => {
+        const entry = manifest.effects[name];
+
+        return {name, ...entry};
+    });
+}
+
+function toHex(red, green, blue) {
+    const channel = (value) => value.toString(16).padStart(2, '0');
+
+    return `#${channel(red)}${channel(green)}${channel(blue)}`;
+}
+
+const PALETTE_HEX = new Set(P.map((colour) => toHex(colour.r, colour.g, colour.b)));
+
+/**
  * Count unique colours in a decoded PNG.
  * Fully transparent pixels count as a single colour; otherwise the exact RGBA
  * value is used, so different alpha levels count as different colours.
@@ -67,6 +94,7 @@ function countUniqueColours(png) {
 }
 
 const ENTRIES = flattenEntries(ASSETS);
+const EFFECT_ENTRIES = flattenEffects(ASSETS);
 
 describe('Module 00 — Asset Manifest', () => {
     describe('manifest shape', () => {
@@ -76,8 +104,8 @@ describe('Module 00 — Asset Manifest', () => {
             expect(ASSETS.back).toBeTruthy();
         });
 
-        it('has the cards, back and table sections', () => {
-            expect(Object.keys(ASSETS).sort()).toEqual(['back', 'cards', 'table']);
+        it('has the cards, back, table and effects sections', () => {
+            expect(Object.keys(ASSETS).sort()).toEqual(['back', 'cards', 'effects', 'table']);
         });
 
         it('every entry has src, width and height', () => {
@@ -170,12 +198,81 @@ describe('Module 00 — Asset Manifest', () => {
         });
     });
 
+    describe('effect sheets', () => {
+        it('declares exactly the five phase-2 effects', () => {
+            expect(Object.keys(ASSETS.effects).sort()).toEqual([...EFFECT_NAMES].sort());
+        });
+
+        it('has one 80x112 frame strip per effect with a duration', () => {
+            EFFECT_ENTRIES.forEach((entry) => {
+                expect(entry.src, entry.name).toBe(`assets/effects/${entry.name}.png`);
+                expect(entry.frameWidth, entry.name).toBe(EFFECT_FRAME_WIDTH);
+                expect(entry.frameHeight, entry.name).toBe(EFFECT_FRAME_HEIGHT);
+                expect(entry.frames, entry.name).toBe(EFFECT_FRAMES[entry.name]);
+                expect(entry.duration, entry.name).toBe(EFFECT_DURATIONS[entry.name]);
+            });
+        });
+
+        it('has a decodable PNG with frames x 80 by 112 dimensions for every effect', () => {
+            EFFECT_ENTRIES.forEach((entry) => {
+                const file = path.join(REPO_ROOT, entry.src);
+                expect(fs.existsSync(file), entry.src).toBe(true);
+
+                const png = PNG.sync.read(fs.readFileSync(file));
+                expect({width: png.width, height: png.height}, entry.name).toEqual({
+                    width: entry.frames * EFFECT_FRAME_WIDTH,
+                    height: EFFECT_FRAME_HEIGHT
+                });
+            });
+        });
+
+        it('ends every one-shot effect on a fully transparent frame', () => {
+            EFFECT_ENTRIES.forEach((entry) => {
+                const png = PNG.sync.read(fs.readFileSync(path.join(REPO_ROOT, entry.src)));
+                const startColumn = (entry.frames - 1) * EFFECT_FRAME_WIDTH;
+                let opaque = 0;
+
+                for (let y = 0; y < png.height; y += 1) {
+                    for (let x = startColumn; x < png.width; x += 1) {
+                        if (png.data[(y * png.width + x) * 4 + 3] !== 0) {
+                            opaque += 1;
+                        }
+                    }
+                }
+
+                expect(opaque, entry.name).toBe(0);
+            });
+        });
+
+        it('keeps every effect sheet palette-clean with hard alpha', () => {
+            EFFECT_ENTRIES.forEach((entry) => {
+                const png = PNG.sync.read(fs.readFileSync(path.join(REPO_ROOT, entry.src)));
+                expect(countUniqueColours(png), entry.name).toBeLessThanOrEqual(MAX_UNIQUE_COLOURS);
+
+                for (let i = 0; i < png.data.length; i += 4) {
+                    const alpha = png.data[i + 3];
+                    expect([0, 255], `${entry.name} alpha`).toContain(alpha);
+                    if (alpha === 0) {
+                        continue;
+                    }
+                    const hex = toHex(png.data[i], png.data[i + 1], png.data[i + 2]);
+                    expect(PALETTE_HEX.has(hex), `${entry.name} ${hex}`).toBe(true);
+                }
+            });
+        });
+    });
+
     describe('manifest immutability', () => {
         it('is frozen at every level', () => {
             expect(Object.isFrozen(ASSETS)).toBe(true);
             expect(Object.isFrozen(ASSETS.cards)).toBe(true);
             expect(Object.isFrozen(ASSETS.back)).toBe(true);
             expect(Object.isFrozen(ASSETS.table)).toBe(true);
+            expect(Object.isFrozen(ASSETS.effects)).toBe(true);
+
+            EFFECT_NAMES.forEach((name) => {
+                expect(Object.isFrozen(ASSETS.effects[name]), name).toBe(true);
+            });
 
             CARD_TYPE_IDS.forEach((type) => {
                 expect(Object.isFrozen(ASSETS.cards[type]), type).toBe(true);
@@ -203,6 +300,12 @@ describe('Module 00 — Asset Manifest', () => {
                 ASSETS.table = null;
             }).toThrow(TypeError);
             expect(() => {
+                ASSETS.effects = null;
+            }).toThrow(TypeError);
+            expect(() => {
+                ASSETS.effects.explosion.frames = 1;
+            }).toThrow(TypeError);
+            expect(() => {
                 ASSETS.table.src = 'assets/table/hacked.png';
             }).toThrow(TypeError);
 
@@ -210,6 +313,7 @@ describe('Module 00 — Asset Manifest', () => {
             expect(ASSETS.cards.skip).toBeTruthy();
             expect(ASSETS.back).toBeTruthy();
             expect(ASSETS.table).toBeTruthy();
+            expect(ASSETS.effects).toBeTruthy();
         });
     });
 });
