@@ -4,6 +4,14 @@ import {pathToFileURL} from 'node:url';
 import {PixelCanvas} from './art/canvas.js';
 import {drawFrame} from './art/frame.js';
 import {quantiseCanvas, verifyCanvas, dimensionsFor, encodeCanvas} from './art/verify.js';
+import EFFECTS from './art/effects/index.js';
+import {
+    FRAME_WIDTH,
+    FRAME_HEIGHT,
+    stripDimensions,
+    copyFrame,
+    isBlankCanvas
+} from './art/effects/layout.js';
 import {draw as drawBack} from './art/cards/back.js';
 import {draw as drawExplodingKitten} from './art/cards/exploding_kitten.js';
 import {draw as drawDefuse} from './art/cards/defuse.js';
@@ -81,6 +89,85 @@ export function generateCard(type, outDir = 'assets') {
     return {type, file, buffer, result};
 }
 
+/**
+ * Compose one effect frame and quantise it in memory.
+ * @param {string} name - Effect name
+ * @param {number} frame - Zero-based frame index
+ * @returns {import('./art/canvas.js').PixelCanvas} Finished frame canvas
+ */
+export function composeEffectFrame(name, frame) {
+    const effect = EFFECTS[name];
+
+    if (!effect) {
+        throw new Error(`unknown effect: ${name}`);
+    }
+
+    const canvas = new PixelCanvas(FRAME_WIDTH, FRAME_HEIGHT);
+    effect.draw(canvas, frame, effect.frames);
+    quantiseCanvas(canvas);
+
+    return canvas;
+}
+
+/**
+ * Compose a full horizontal effect strip and verify every frame.
+ * @param {string} name - Effect name
+ * @returns {{canvas: import('./art/canvas.js').PixelCanvas, failures: string[], result: Object}} Strip and checks
+ */
+export function composeEffectStrip(name) {
+    const effect = EFFECTS[name];
+
+    if (!effect) {
+        throw new Error(`unknown effect: ${name}`);
+    }
+
+    const dimensions = stripDimensions(effect.frames);
+    const strip = new PixelCanvas(dimensions.width, dimensions.height);
+    const failures = [];
+
+    for (let frame = 0; frame < effect.frames; frame += 1) {
+        const canvas = composeEffectFrame(name, frame);
+        const blank = isBlankCanvas(canvas);
+        const isLast = frame === effect.frames - 1;
+
+        if (blank && !isLast) {
+            failures.push(`frame ${frame} is blank`);
+        }
+
+        if (!blank) {
+            const frameResult = verifyCanvas(canvas, {width: FRAME_WIDTH, height: FRAME_HEIGHT});
+            frameResult.failures.forEach((failure) => failures.push(`frame ${frame}: ${failure}`));
+        }
+
+        copyFrame(strip, canvas, frame);
+    }
+
+    const result = verifyCanvas(strip, dimensions);
+
+    return {canvas: strip, failures: [...failures, ...result.failures], result};
+}
+
+/**
+ * Generate one effect sheet, verify the buffer, then write the PNG.
+ * @param {string} name - Effect name
+ * @param {string} [outDir] - Asset root directory
+ * @returns {{name: string, file: string, buffer: Buffer|null, result: Object}} Write result
+ */
+export function generateEffect(name, outDir = 'assets') {
+    const file = path.resolve(outDir, 'effects', `${name}.png`);
+    const {canvas, failures, result} = composeEffectStrip(name);
+
+    if (failures.length > 0) {
+        return {name, file, buffer: null, result: {...result, failures}};
+    }
+
+    const buffer = encodeCanvas(canvas);
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.writeFileSync(file, buffer);
+
+    return {name, file, buffer, result};
+}
+
 function parseArgs(argv) {
     const args = argv.slice();
     let outDir = 'assets';
@@ -118,15 +205,18 @@ function main(argv) {
     const {target, outDir} = options;
 
     if (!target) {
-        process.stderr.write('usage: node scripts/generate-art.js back|<type>|all [--out DIR]\n');
+        process.stderr.write(
+            'usage: node scripts/generate-art.js back|<card>|effects|all [--out DIR]\n'
+        );
         process.exitCode = 1;
         return;
     }
 
-    const requested = target === 'all' ? Object.keys(MOTIFS) : [target];
+    const wantsEffects = target === 'effects' || target === 'all';
+    const cardTargets = target === 'all' ? Object.keys(MOTIFS) : wantsEffects ? [] : [target];
     let failed = 0;
 
-    requested.forEach((type) => {
+    cardTargets.forEach((type) => {
         if (!MOTIFS[type]) {
             process.stderr.write(`generate-art: unknown card type: ${type}\n`);
             failed += 1;
@@ -146,6 +236,23 @@ function main(argv) {
             `✓ ${file} (${CARD_WIDTH}×${CARD_HEIGHT}, ${result.colourCount} colours)\n`
         );
     });
+
+    if (wantsEffects) {
+        Object.keys(EFFECTS).forEach((name) => {
+            const {file, result, buffer} = generateEffect(name, outDir);
+
+            if (!buffer) {
+                failed += 1;
+                process.stdout.write(`✗ ${file}\n`);
+                result.failures.forEach((failure) => process.stdout.write(`  - ${failure}\n`));
+                return;
+            }
+
+            process.stdout.write(
+                `✓ ${file} (${result.colourCount} colours, ${EFFECTS[name].frames} frames)\n`
+            );
+        });
+    }
 
     if (failed > 0) {
         process.exitCode = 1;

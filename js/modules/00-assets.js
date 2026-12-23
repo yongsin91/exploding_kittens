@@ -5,6 +5,8 @@ const FACE_HEIGHT = 112;
 const ICON_WIDTH = 32;
 const ICON_HEIGHT = 32;
 const TABLE_SIZE = 64;
+const EFFECT_FRAME_WIDTH = 80;
+const EFFECT_FRAME_HEIGHT = 112;
 
 const CARD_TYPE_IDS = [
     'exploding_kitten',
@@ -26,6 +28,26 @@ function image(src, width, height) {
     return Object.freeze({src, width, height});
 }
 
+const EFFECT_DEFINITIONS = Object.freeze({
+    explosion: Object.freeze({frames: 12, duration: 900}),
+    defuse: Object.freeze({frames: 10, duration: 750}),
+    nope: Object.freeze({frames: 8, duration: 600}),
+    shuffle: Object.freeze({frames: 10, duration: 750}),
+    draw: Object.freeze({frames: 8, duration: 600})
+});
+
+function effectAsset(name) {
+    const definition = EFFECT_DEFINITIONS[name];
+
+    return Object.freeze({
+        src: `assets/effects/${name}.png`,
+        frameWidth: EFFECT_FRAME_WIDTH,
+        frameHeight: EFFECT_FRAME_HEIGHT,
+        frames: definition.frames,
+        duration: definition.duration
+    });
+}
+
 function cardAssets(type) {
     return Object.freeze({
         face: image(`assets/cards/${type}.png`, FACE_WIDTH, FACE_HEIGHT),
@@ -40,10 +62,18 @@ const CARDS = Object.freeze(
     }, {})
 );
 
+const EFFECTS = Object.freeze(
+    Object.keys(EFFECT_DEFINITIONS).reduce((acc, name) => {
+        acc[name] = effectAsset(name);
+        return acc;
+    }, {})
+);
+
 const ASSETS = Object.freeze({
     cards: CARDS,
     back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT),
-    table: image('assets/table/felt.png', TABLE_SIZE, TABLE_SIZE)
+    table: image('assets/table/felt.png', TABLE_SIZE, TABLE_SIZE),
+    effects: EFFECTS
 });
 
 export default ASSETS;
