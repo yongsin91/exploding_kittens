@@ -606,7 +606,8 @@ input::placeholder {
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     margin-bottom: calc(var(--spacing-md) - var(--spacing-xs));
-    padding: var(--spacing-xs) 0;
+    /* Horizontal padding keeps the text off the band borders (#195). */
+    padding: var(--spacing-xs) var(--spacing-sm);
     border-top: 1px solid var(--palette-outline);
     border-bottom: 1px solid var(--palette-outline);
     background-color: var(--palette-raised);
