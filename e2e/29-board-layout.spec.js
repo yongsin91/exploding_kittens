@@ -91,6 +91,10 @@ async function expectPilesMatchRenderedCard(page) {
  */
 async function expectArtContainedByPile(pile, art) {
     await expect(art).toBeVisible();
+    // Slide/flip animations scale the art while running; measure the settled size.
+    await art.evaluate((el) =>
+        Promise.all(el.getAnimations().map((animation) => animation.finished))
+    );
     const pileBox = await pile.boundingBox();
     const artBox = await art.boundingBox();
 
@@ -533,5 +537,107 @@ test.describe('Game labels use the pixel display font (#168)', () => {
             await expectDisplayFont(page, page.locator('.table-zone__label').first());
             await expectDisplayFont(page, page.locator('.table-zone__label').last());
         });
+    });
+});
+
+// Issue #177 — manifest-driven player avatars in opponent panels, the
+// current-player indicator and the game-over stats rows.
+/**
+ * Assert a locator is a manifest avatar drawn at an integer size, pixelated.
+ * @param {import('@playwright/test').Locator} avatar
+ */
+async function expectIntegerScaledAvatar(avatar) {
+    await expect(avatar).toBeVisible();
+    await expect(avatar).toHaveAttribute('src', /assets\/avatars\/avatar_\d+\.png$/);
+
+    const info = await avatar.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+            width: el.offsetWidth,
+            height: el.offsetHeight,
+            naturalWidth: el.naturalWidth,
+            imageRendering: style.imageRendering
+        };
+    });
+
+    expect(info.naturalWidth).toBe(48);
+    expect(info.width).toBeGreaterThan(0);
+    expect(info.width).toBe(info.height);
+    expect(info.width % 48).toBe(0);
+    expect(info.imageRendering).toBe('pixelated');
+}
+
+test.describe('Player avatars (#177)', () => {
+    test('a 2-player AI game shows the opponent avatar beside their name', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 2});
+
+        const panel = page.locator('.opponent-panel').first();
+        const avatar = panel.locator('img.avatar');
+        await expect(panel.locator('.opponent-name')).toBeVisible();
+        await expect(avatar).toHaveCount(1);
+        await expectIntegerScaledAvatar(avatar);
+
+        const opponentName = await page.evaluate(
+            () => window.GameState.getState().players.filter((p) => p.isAI)[0].name
+        );
+        await expect(avatar).toHaveAttribute('alt', opponentName);
+    });
+
+    test('the current-player indicator shows a manifest avatar', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 2});
+
+        const indicator = page.locator('.game-status img.avatar');
+        await expect(indicator).toHaveCount(1);
+        await expectIntegerScaledAvatar(indicator);
+
+        const currentName = await page.evaluate(
+            () =>
+                window.GameState.getState().players[window.GameState.getState().currentPlayerIndex]
+                    .name
+        );
+        await expect(indicator).toHaveAttribute('alt', currentName);
+    });
+
+    test('a 3-player AI game gives the two opponents distinct avatars', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+        const avatars = page.locator('.opponent-panel img.avatar');
+        await expect(avatars).toHaveCount(2);
+
+        const srcs = [];
+        for (let i = 0; i < 2; i++) {
+            await expectIntegerScaledAvatar(avatars.nth(i));
+            srcs.push(await avatars.nth(i).getAttribute('src'));
+        }
+
+        expect(new Set(srcs).size).toBe(2);
+        for (const src of srcs) {
+            expect(src).toMatch(/assets\/avatars\/avatar_\d+\.png$/);
+        }
+    });
+
+    test('the game-over stats rows show one avatar per player', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
+
+        await page.evaluate(() => {
+            window.GameState.mutate(function (state) {
+                state.players.forEach((player) => {
+                    if (!player.isHuman) player.isAlive = false;
+                });
+                state.gamePhase = 'game-over';
+            });
+            window.UIRenderer.forceRender();
+        });
+        await expect(page.locator('#game-over-screen')).toHaveClass(/screen--active/);
+
+        const statsAvatars = page.locator('.stats-card img.avatar');
+        await expect(statsAvatars).toHaveCount(3);
+
+        const srcs = [];
+        for (let i = 0; i < 3; i++) {
+            await expectIntegerScaledAvatar(statsAvatars.nth(i));
+            srcs.push(await statsAvatars.nth(i).getAttribute('src'));
+        }
+        expect(new Set(srcs).size).toBe(3);
     });
 });
