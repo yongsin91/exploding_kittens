@@ -117,35 +117,55 @@
         <!-- ========== GAME SCREEN ========== -->
         <div id="game-screen" class="screen">
             <div class="game-container">
-                <div class="game-header">
-                    <div class="deck-info">
-                        <div class="deck-pile">
-                            <span class="card-back">🂠</span>
-                            <span id="deck-count" class="deck-count">0</span>
-                        </div>
-                    </div>
+                <header class="game-header">
                     <div class="game-status">
                         <span id="current-player-name" class="current-player">Player's Turn</span>
                         <span id="attack-turn-counter" class="attack-turn-counter hidden"></span>
                     </div>
-                    <div class="discard-info">
-                        <span id="discard-label" class="discard-label">Discard</span>
-                        <div id="discard-pile" class="discard-pile">
-                            <!-- Top discarded card shown here -->
+                    <button
+                        id="log-toggle"
+                        class="log-toggle"
+                        type="button"
+                        aria-controls="action-log"
+                        aria-expanded="false"
+                    >
+                        Log
+                    </button>
+                </header>
+
+                <div id="opponents-area" class="opponents-area">
+                    <!-- Opponent card-back rows rendered here -->
+                </div>
+
+                <div class="game-board table-center">
+                    <section class="table-zone table-zone--draw" aria-label="Draw pile">
+                        <div class="deck-info">
+                            <div class="deck-pile">
+                                <span class="card-back">🂠</span>
+                                <span id="deck-count" class="deck-count">0</span>
+                            </div>
                         </div>
-                    </div>
+                        <span class="table-zone__label">Draw</span>
+                    </section>
+
+                    <section class="table-zone table-zone--display" aria-label="Played card">
+                        <div id="display-zone" class="display-zone">
+                            <!-- Last played card rendered large -->
+                        </div>
+                        <span class="table-zone__label">Play</span>
+                    </section>
+
+                    <section class="table-zone table-zone--discard" aria-label="Discard pile">
+                        <div class="discard-info">
+                            <span id="discard-label" class="discard-label">Discard</span>
+                            <div id="discard-pile" class="discard-pile">
+                                <!-- Top discarded card shown here -->
+                            </div>
+                        </div>
+                    </section>
                 </div>
 
-                <div class="game-board">
-                    <div id="opponents-area" class="opponents-area">
-                        <!-- Opponent panels rendered here -->
-                    </div>
-                    <div id="action-log" class="action-log">
-                        <!-- Game log messages -->
-                    </div>
-                </div>
-
-                <div class="game-footer">
+                <footer class="game-footer">
                     <div id="player-hand" class="player-hand">
                         <!-- Current player's hand cards -->
                     </div>
@@ -155,7 +175,11 @@
                             End Turn
                         </button>
                     </div>
-                </div>
+                </footer>
+
+                <aside id="action-log" class="action-log" aria-label="Action log">
+                    <!-- Game log messages -->
+                </aside>
             </div>
         </div>
 
