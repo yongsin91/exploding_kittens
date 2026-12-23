@@ -71,6 +71,28 @@ const EFFECTS = Object.freeze(
     }, {})
 );
 
+const SFX_DEFINITIONS = Object.freeze({
+    draw: 150,
+    play: 120,
+    explode: 700,
+    defuse: 330,
+    nope: 260,
+    shuffle: 420,
+    favor: 320,
+    win: 720,
+    lose: 720
+});
+
+const SFX = Object.freeze(
+    Object.keys(SFX_DEFINITIONS).reduce((acc, name) => {
+        acc[name] = Object.freeze({
+            src: `assets/sfx/${name}.wav`,
+            duration: SFX_DEFINITIONS[name]
+        });
+        return acc;
+    }, {})
+);
+
 const AVATARS = Object.freeze(
     Array.from({length: AVATAR_COUNT}, (unused, index) =>
         Object.freeze({
@@ -85,6 +107,7 @@ const ASSETS = Object.freeze({
     back: image('assets/cards/back.png', FACE_WIDTH, FACE_HEIGHT),
     table: image('assets/table/felt.png', TABLE_SIZE, TABLE_SIZE),
     effects: EFFECTS,
+    sfx: SFX,
     avatars: AVATARS
 });
 
