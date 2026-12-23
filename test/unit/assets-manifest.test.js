@@ -25,6 +25,20 @@ const MAX_UNIQUE_COLOURS = 32;
 const EFFECT_NAMES = ['explosion', 'defuse', 'nope', 'shuffle', 'draw'];
 const EFFECT_FRAMES = {explosion: 12, defuse: 10, nope: 8, shuffle: 10, draw: 8};
 const EFFECT_DURATIONS = {explosion: 900, defuse: 750, nope: 600, shuffle: 750, draw: 600};
+const SFX_NAMES = ['draw', 'play', 'explode', 'defuse', 'nope', 'shuffle', 'favor', 'win', 'lose'];
+const SFX_DURATIONS = {
+    draw: 150,
+    play: 120,
+    explode: 700,
+    defuse: 330,
+    nope: 260,
+    shuffle: 420,
+    favor: 320,
+    win: 720,
+    lose: 720
+};
+const SFX_SAMPLE_RATE = 22050;
+const SFX_DURATION_TOLERANCE = 0.15;
 
 /**
  * All card types defined in module 01 — the manifest must cover exactly these.
@@ -98,6 +112,40 @@ function countUniqueColours(png) {
 const ENTRIES = flattenEntries(ASSETS);
 const EFFECT_ENTRIES = flattenEffects(ASSETS);
 const AVATAR_ENTRIES = ASSETS.avatars || [];
+const SFX_ENTRIES = Object.keys(ASSETS.sfx || {}).map((name) => ({name, ...ASSETS.sfx[name]}));
+
+/**
+ * Parse the RIFF/WAVE header and data chunk of a WAV file.
+ * @param {Buffer} buffer - WAV file bytes
+ * @returns {{sampleRate: number, channels: number, bitsPerSample: number, dataBytes: number, durationMs: number}} Header summary
+ */
+function readWav(buffer) {
+    if (buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WAVE') {
+        throw new Error('not a RIFF/WAVE file');
+    }
+    if (buffer.toString('ascii', 12, 16) !== 'fmt ' || buffer.readUInt16LE(20) !== 1) {
+        throw new Error('not a PCM fmt chunk');
+    }
+
+    const channels = buffer.readUInt16LE(22);
+    const sampleRate = buffer.readUInt32LE(24);
+    const bitsPerSample = buffer.readUInt16LE(34);
+
+    if (buffer.toString('ascii', 36, 40) !== 'data') {
+        throw new Error('missing data chunk');
+    }
+
+    const dataBytes = buffer.readUInt32LE(40);
+    const bytesPerSample = channels * (bitsPerSample / 8);
+
+    return {
+        sampleRate,
+        channels,
+        bitsPerSample,
+        dataBytes,
+        durationMs: (dataBytes / bytesPerSample / sampleRate) * 1000
+    };
+}
 
 describe('Module 00 — Asset Manifest', () => {
     describe('manifest shape', () => {
@@ -113,6 +161,7 @@ describe('Module 00 — Asset Manifest', () => {
                 'back',
                 'cards',
                 'effects',
+                'sfx',
                 'table'
             ]);
         });
@@ -321,6 +370,74 @@ describe('Module 00 — Asset Manifest', () => {
         });
     });
 
+    describe('sfx set', () => {
+        it('declares exactly the nine phase-4 sound effects', () => {
+            expect(Object.keys(ASSETS.sfx).sort()).toEqual([...SFX_NAMES].sort());
+        });
+
+        it('points every effect at assets/sfx/<name>.wav with a declared duration', () => {
+            SFX_ENTRIES.forEach((entry) => {
+                expect(entry.src, entry.name).toBe(`assets/sfx/${entry.name}.wav`);
+                expect(entry.duration, entry.name).toBe(SFX_DURATIONS[entry.name]);
+                expect(entry.duration, entry.name).toBeGreaterThanOrEqual(100);
+                expect(entry.duration, entry.name).toBeLessThanOrEqual(900);
+            });
+        });
+
+        it('has a valid mono 16-bit 22050 Hz WAV on disk for every effect', () => {
+            SFX_ENTRIES.forEach((entry) => {
+                const file = path.join(REPO_ROOT, entry.src);
+                expect(fs.existsSync(file), entry.src).toBe(true);
+
+                const wav = readWav(fs.readFileSync(file));
+                expect(wav.sampleRate, entry.name).toBe(SFX_SAMPLE_RATE);
+                expect(wav.channels, entry.name).toBe(1);
+                expect(wav.bitsPerSample, entry.name).toBe(16);
+                expect(wav.dataBytes, entry.name).toBeGreaterThan(0);
+            });
+        });
+
+        it('keeps every WAV within 15% of its declared duration', () => {
+            SFX_ENTRIES.forEach((entry) => {
+                const wav = readWav(fs.readFileSync(path.join(REPO_ROOT, entry.src)));
+                const ratio = wav.durationMs / entry.duration;
+
+                expect(
+                    ratio,
+                    `${entry.name}: ${wav.durationMs}ms vs ${entry.duration}ms`
+                ).toBeGreaterThanOrEqual(1 - SFX_DURATION_TOLERANCE);
+                expect(
+                    ratio,
+                    `${entry.name}: ${wav.durationMs}ms vs ${entry.duration}ms`
+                ).toBeLessThanOrEqual(1 + SFX_DURATION_TOLERANCE);
+            });
+        });
+
+        it('has distinct, non-silent PCM data per effect', () => {
+            const fingerprints = new Set();
+
+            SFX_ENTRIES.forEach((entry) => {
+                const buffer = fs.readFileSync(path.join(REPO_ROOT, entry.src));
+                const data = buffer.subarray(44);
+                let energy = 0;
+                const fingerprint = [];
+
+                for (let i = 0; i < data.length; i += 2) {
+                    const sample = data.readInt16LE(i);
+                    energy += Math.abs(sample);
+                }
+                for (let i = 0; i < Math.min(64, data.length); i += 2) {
+                    fingerprint.push(data.readInt16LE(i));
+                }
+
+                expect(energy, entry.name).toBeGreaterThan(0);
+                fingerprints.add(fingerprint.join(','));
+            });
+
+            expect(fingerprints.size).toBe(SFX_ENTRIES.length);
+        });
+    });
+
     describe('manifest immutability', () => {
         it('is frozen at every level', () => {
             expect(Object.isFrozen(ASSETS)).toBe(true);
@@ -329,6 +446,7 @@ describe('Module 00 — Asset Manifest', () => {
             expect(Object.isFrozen(ASSETS.table)).toBe(true);
             expect(Object.isFrozen(ASSETS.effects)).toBe(true);
             expect(Object.isFrozen(ASSETS.avatars)).toBe(true);
+            expect(Object.isFrozen(ASSETS.sfx)).toBe(true);
 
             AVATAR_ENTRIES.forEach((entry) => {
                 expect(Object.isFrozen(entry), entry.src).toBe(true);
@@ -336,6 +454,10 @@ describe('Module 00 — Asset Manifest', () => {
 
             EFFECT_NAMES.forEach((name) => {
                 expect(Object.isFrozen(ASSETS.effects[name]), name).toBe(true);
+            });
+
+            SFX_NAMES.forEach((name) => {
+                expect(Object.isFrozen(ASSETS.sfx[name]), name).toBe(true);
             });
 
             CARD_TYPE_IDS.forEach((type) => {
@@ -367,6 +489,12 @@ describe('Module 00 — Asset Manifest', () => {
                 ASSETS.effects = null;
             }).toThrow(TypeError);
             expect(() => {
+                ASSETS.sfx = null;
+            }).toThrow(TypeError);
+            expect(() => {
+                ASSETS.sfx.explode.duration = 1;
+            }).toThrow(TypeError);
+            expect(() => {
                 ASSETS.avatars = null;
             }).toThrow(TypeError);
             expect(() => {
@@ -381,6 +509,7 @@ describe('Module 00 — Asset Manifest', () => {
             expect(ASSETS.back).toBeTruthy();
             expect(ASSETS.table).toBeTruthy();
             expect(ASSETS.effects).toBeTruthy();
+            expect(ASSETS.sfx).toBeTruthy();
         });
     });
 });
