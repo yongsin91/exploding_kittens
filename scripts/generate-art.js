@@ -5,12 +5,28 @@ import {PixelCanvas} from './art/canvas.js';
 import {drawFrame} from './art/frame.js';
 import {quantiseCanvas, verifyCanvas, dimensionsFor, encodeCanvas} from './art/verify.js';
 import {draw as drawBack} from './art/cards/back.js';
+import {draw as drawExplodingKitten} from './art/cards/exploding_kitten.js';
+import {draw as drawDefuse} from './art/cards/defuse.js';
+import {draw as drawNope} from './art/cards/nope.js';
+import {draw as drawAttack} from './art/cards/attack.js';
+import {draw as drawSkip} from './art/cards/skip.js';
+import {draw as drawFavor} from './art/cards/favor.js';
+import {draw as drawShuffle} from './art/cards/shuffle.js';
+import {draw as drawSeeTheFuture} from './art/cards/see_the_future.js';
 
 const CARD_WIDTH = 80;
 const CARD_HEIGHT = 112;
 
 export const MOTIFS = {
-    back: {draw: drawBack}
+    back: {draw: drawBack},
+    exploding_kitten: {draw: drawExplodingKitten},
+    defuse: {draw: drawDefuse},
+    nope: {draw: drawNope},
+    attack: {draw: drawAttack},
+    skip: {draw: drawSkip},
+    favor: {draw: drawFavor},
+    shuffle: {draw: drawShuffle},
+    see_the_future: {draw: drawSeeTheFuture}
 };
 
 /**
