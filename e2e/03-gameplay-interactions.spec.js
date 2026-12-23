@@ -45,7 +45,8 @@ test.describe('Gameplay Interactions', () => {
 
     test('playing a non-cat action card adds to discard pile', async ({page}) => {
         await gotoGame(page);
-        await startGame(page, {playerCount: 2, gameMode: 'ai'});
+        // 3 players keeps the Favor target modal in play (issue #173).
+        await startGame(page, {playerCount: 3, gameMode: 'ai'});
         await waitForHumanTurn(page);
 
         // Find a non-cat, non-defuse, non-EK card to play
@@ -190,7 +191,8 @@ test.describe('Gameplay Interactions', () => {
 
     test('playing favor opens target selection modal (if available)', async ({page}) => {
         await gotoGame(page);
-        await startGame(page, {playerCount: 2, gameMode: 'ai'});
+        // 3 players keeps the Favor target modal in play (issue #173).
+        await startGame(page, {playerCount: 3, gameMode: 'ai'});
         await waitForHumanTurn(page);
 
         const types = await getHandCardTypes(page);

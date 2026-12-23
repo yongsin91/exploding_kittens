@@ -37,6 +37,57 @@ function cardInHand(player, cardInstanceId) {
     });
 }
 
+/**
+ * Work out who a Favor (or steal combo) may target.
+ *
+ * A 2-player game leaves exactly one eligible opponent, so spending a click
+ * on a one-option modal is pointless. Callers auto-target when
+ * `shouldAutoTarget` is true and otherwise fall back to the modal.
+ * Dead players are never eligible, and the requester never targets themselves.
+ *
+ * @param {Array<{id: number, isAlive: boolean}>} players - All players in the game
+ * @param {number} playerId - The player requesting a card
+ * @returns {{eligibleTargets: Array<object>, shouldAutoTarget: boolean, autoTargetId: number|null}}
+ */
+function getFavorTargetDecision(players, playerId) {
+    const eligibleTargets = (players || []).filter(function (p) {
+        return p.isAlive && p.id !== playerId;
+    });
+    const onlyTarget = eligibleTargets.length === 1 ? eligibleTargets[0] : null;
+    return {
+        eligibleTargets: eligibleTargets,
+        shouldAutoTarget: onlyTarget !== null,
+        autoTargetId: onlyTarget ? onlyTarget.id : null
+    };
+}
+
+/**
+ * Resolve a Favor-style target: auto-target the only alive opponent, or open
+ * the target modal when there is a real choice. Combo callers pass their
+ * combo data so `handleTargetSelect` can continue the combo flow.
+ *
+ * @param {number} playerId - The player requesting a card
+ * @param {object|null} comboContext - Extra modal data for combo paths
+ */
+function resolveFavorTargetOrOpenModal(playerId, comboContext) {
+    const state = GameState.getState();
+    const decision = getFavorTargetDecision(state.players, playerId);
+    const modalData = Object.assign({playerId: playerId}, comboContext || {});
+
+    if (decision.shouldAutoTarget) {
+        // Seed modalData so handleTargetSelect can resolve this exactly like
+        // a modal click, then resolve without the pointless one-option pick.
+        GameState.setState({activeModal: null, modalData: modalData});
+        handleTargetSelect(decision.autoTargetId);
+        return;
+    }
+
+    GameState.setState({
+        activeModal: 'favor-target-modal',
+        modalData: modalData
+    });
+}
+
 function handleCardClick(cardInstanceId) {
     const v = validateTurn();
     if (!v.valid) {
@@ -89,10 +140,7 @@ function handleCardClick(cardInstanceId) {
     }
 
     if (card.type === 'favor') {
-        GameState.setState({
-            activeModal: 'favor-target-modal',
-            modalData: {playerId: player.id}
-        });
+        resolveFavorTargetOrOpenModal(player.id, null);
         return;
     }
 
@@ -479,13 +527,9 @@ function handleComboSubmit() {
 
     if (comboInfo.comboType === 'three_of_a_kind') {
         const resolver = () => {
-            GameState.setState({
-                activeModal: 'favor-target-modal',
-                modalData: {
-                    playerId: player.id,
-                    comboInfo: comboInfo,
-                    comboStage: 'three-kind-target'
-                }
+            resolveFavorTargetOrOpenModal(player.id, {
+                comboInfo: comboInfo,
+                comboStage: 'three-kind-target'
             });
         };
         Nope.openNopeWindow({
@@ -501,13 +545,9 @@ function handleComboSubmit() {
 
     if (comboInfo.comboType === 'two_of_a_kind') {
         const resolver = () => {
-            GameState.setState({
-                activeModal: 'favor-target-modal',
-                modalData: {
-                    playerId: player.id,
-                    comboInfo: comboInfo,
-                    comboStage: 'two-of-a-kind-target'
-                }
+            resolveFavorTargetOrOpenModal(player.id, {
+                comboInfo: comboInfo,
+                comboStage: 'two-of-a-kind-target'
             });
         };
         Nope.openNopeWindow({
@@ -678,4 +718,4 @@ const Events = Object.freeze({
     handlePlayAgain: handlePlayAgain
 });
 
-export {Events};
+export {Events, getFavorTargetDecision};
