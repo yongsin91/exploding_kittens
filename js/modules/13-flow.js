@@ -195,6 +195,8 @@ function handlePlayerDeath(playerId) {
     const state = GameState.getState();
     const player = state.players[playerId];
 
+    UIRenderer.playEffect('explosion', document.querySelector('#discard-pile'));
+
     GameState.logAction({
         type: 'PLAYER_ELIMINATED',
         playerId: playerId,
@@ -235,6 +237,7 @@ function handleEffectPost(effectResult, playerId) {
 
     if (effectResult.effectType === 'shuffle') {
         CardEffects.executeShuffle();
+        UIRenderer.playEffect('shuffle', document.querySelector('.deck-pile'));
         clearAllAIPeekMemory();
     }
 
