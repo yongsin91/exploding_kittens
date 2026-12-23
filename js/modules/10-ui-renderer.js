@@ -448,18 +448,6 @@ function populateOpponentPanel(panel, player) {
         status.textContent = 'Exploded';
         panel.appendChild(status);
     }
-
-    const stats = player.stats || {};
-    const statsEl = document.createElement('div');
-    statsEl.className = 'opponent-stats';
-    statsEl.textContent =
-        '🎴 ' +
-        (stats.cardsPlayed || 0) +
-        '  🃏 ' +
-        (stats.cardsDrawn || 0) +
-        '  🚫 ' +
-        (stats.nopesPlayed || 0);
-    panel.appendChild(statsEl);
 }
 
 function renderOpponents(state) {

@@ -1642,12 +1642,6 @@ input::placeholder {
     color: var(--color-danger);
 }
 
-.opponent-stats {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-subtle);
-    line-height: 1.4;
-}
-
 /* ========== HAND EMPTY MESSAGE ========== */
 .hand-empty {
     color: var(--color-text-muted);
