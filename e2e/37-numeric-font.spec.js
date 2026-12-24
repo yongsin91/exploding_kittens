@@ -9,7 +9,8 @@
 //
 // These tests pin: the numerals resolve to Silkscreen, the font is really
 // loaded (self-hosted, no CDN), and a two-digit deck count still fits the
-// 32 px badge on desktop and on a 360 px phone.
+// 36 px badge on desktop and on a 360 px phone. #207 keeps the numeric sizes on
+// Silkscreen's 8 px design grid so the digit strokes stay crisp.
 
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
@@ -127,14 +128,17 @@ function expectTwoDigitsFitBadge(badge) {
 
     expect(style.text).toMatch(/^\d{2}$/);
     // Silkscreen's digits are wide: keep a real gutter, not a 1 px squeeze.
-    expect(style.textWidth).toBeLessThanOrEqual(box.width - 6);
+    // #207 requires >= 2 px clearance on each side of the two-digit count.
+    expect(style.textWidth).toBeLessThanOrEqual(box.width - 4);
     expect(style.textHeight).toBeLessThanOrEqual(box.height - 4);
     expect(style.scrollWidth).toBeLessThanOrEqual(style.clientWidth);
     expect(style.scrollHeight).toBeLessThanOrEqual(style.clientHeight);
-    // #172's readable floor is still met (see 30-deck-count-readable.spec.js).
-    expect(style.fontSize).toBeGreaterThanOrEqual(14);
-    expect(box.width).toBeGreaterThanOrEqual(30);
-    expect(box.height).toBeGreaterThanOrEqual(30);
+    // #172's readable floor is still met, and #207 snaps the size to the
+    // Silkscreen 8 px grid (16 px, not the old off-grid 14 px).
+    expect(style.fontSize).toBeGreaterThanOrEqual(16);
+    expect(style.fontSize % 8).toBe(0);
+    expect(box.width).toBeGreaterThanOrEqual(34);
+    expect(box.height).toBeGreaterThanOrEqual(34);
 }
 
 test.describe('Numeric readouts use Silkscreen (#205)', () => {
@@ -224,7 +228,7 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
         expect(firstFamily(readoutFamily)).toBe(DISPLAY_FONT.toLowerCase());
     });
 
-    test('desktop: a two-digit deck count fits the 32 px badge in Silkscreen', async ({page}) => {
+    test('desktop: a two-digit deck count fits the 36 px badge in Silkscreen', async ({page}) => {
         await startThreePlayerGame(page);
 
         const badge = await readDeckBadge(page);
@@ -265,7 +269,9 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
             expect(counter.scrollWidth).toBeLessThanOrEqual(counter.clientWidth + 1);
         });
 
-        test('360 px: a two-digit deck count fits the badge in Silkscreen', async ({page}) => {
+        test('360 px: a two-digit deck count fits the 36 px badge in Silkscreen', async ({
+            page
+        }) => {
             await startThreePlayerGame(page);
 
             const badge = await readDeckBadge(page);
