@@ -1364,6 +1364,16 @@ input::placeholder {
     flex-wrap: wrap;
 }
 
+/* #227: Draw Card / End Turn are the primary controls, so they get a larger
+   face than ordinary buttons: a 48 px minimum height, one type step up and
+   the wider --spacing-md/--spacing-lg padding. The #209 stepped chrome and
+   palette colours are inherited unchanged. */
+.action-bar .btn {
+    min-height: 48px;
+    padding: var(--spacing-md) var(--spacing-lg);
+    font-size: var(--font-size-lg);
+}
+
 /* ========== GAME OVER SCREEN ========== */
 .game-over-container {
     display: flex;
@@ -1783,11 +1793,9 @@ input::placeholder {
         gap: var(--spacing-sm);
     }
 
+    /* #227: phones keep the full-size action treatment; only share the row. */
     .action-bar .btn {
         flex: 1;
-        padding: var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        min-height: auto;
     }
 
     .card-back-mini {
