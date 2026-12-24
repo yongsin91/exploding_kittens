@@ -8,12 +8,14 @@
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
-// Readability floor chosen for issue #172: 14 px (--font-size-sm) is the
-// smallest size where the pixel font's "2" no longer closes into an "8".
-const MIN_FONT_SIZE = 14;
-// A 14 px digit needs a badge with breathing room; 30 px is the floor and
-// the implementation uses 32 px. Either satisfies the assertion.
-const MIN_BADGE_SIZE = 30;
+// Issue #207: Silkscreen is drawn on an 8 px grid — off-grid sizes smudge the
+// digit strokes (the "4" crossbar binds). The badge now uses 16 px, the next
+// grid multiple above the #172 readable floor (14 px).
+const MIN_FONT_SIZE = 16;
+// Two 16 px Silkscreen digits measure ~28 px; the badge is widened from 32 px
+// to 36 px so the count keeps >= 2 px clearance on each side. 34 px is the
+// asserted floor (the ticket's widened range starts at 34 px).
+const MIN_BADGE_SIZE = 34;
 
 /**
  * Read every metric the deck-count badge is judged on.
@@ -69,6 +71,7 @@ function expectReadableBadge(badge) {
     const {style, box} = badge;
 
     expect(style.fontSize).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
+    expect(style.fontSize % 8).toBe(0);
     expect(box.width).toBeGreaterThanOrEqual(MIN_BADGE_SIZE);
     expect(box.height).toBeGreaterThanOrEqual(MIN_BADGE_SIZE);
 
