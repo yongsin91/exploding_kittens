@@ -88,6 +88,59 @@
 
     --button-height: 40px;
 
+    /* ===== Stepped ("pixel-rounded") corner clips (#209) ===== */
+    /* Large surfaces (modals, banners): #203's 3-step stair — 1/2/4 px steps,
+       7 px deep. Shared verbatim so the modal appearance is unchanged. */
+    --stair-clip-lg: polygon(
+        7px 0,
+        calc(100% - 7px) 0,
+        calc(100% - 7px) 1px,
+        calc(100% - 6px) 1px,
+        calc(100% - 6px) 3px,
+        calc(100% - 4px) 3px,
+        calc(100% - 4px) 7px,
+        100% 7px,
+        100% calc(100% - 7px),
+        calc(100% - 4px) calc(100% - 7px),
+        calc(100% - 4px) calc(100% - 3px),
+        calc(100% - 6px) calc(100% - 3px),
+        calc(100% - 6px) calc(100% - 1px),
+        calc(100% - 7px) calc(100% - 1px),
+        calc(100% - 7px) 100%,
+        7px 100%,
+        7px calc(100% - 1px),
+        6px calc(100% - 1px),
+        6px calc(100% - 3px),
+        4px calc(100% - 3px),
+        4px calc(100% - 7px),
+        0 calc(100% - 7px),
+        0 7px
+    );
+    /* Small chrome (buttons, toggles): 2-step stair — 1/2 px steps, 3 px deep,
+       shallow enough to read at a 32 px control's size. */
+    --stair-clip-sm: polygon(
+        3px 0,
+        calc(100% - 3px) 0,
+        calc(100% - 3px) 1px,
+        calc(100% - 2px) 1px,
+        calc(100% - 2px) 3px,
+        100% 3px,
+        100% calc(100% - 3px),
+        calc(100% - 2px) calc(100% - 3px),
+        calc(100% - 2px) calc(100% - 1px),
+        calc(100% - 3px) calc(100% - 1px),
+        calc(100% - 3px) 100%,
+        3px 100%,
+        3px calc(100% - 1px),
+        2px calc(100% - 1px),
+        2px calc(100% - 3px),
+        0 calc(100% - 3px),
+        0 3px,
+        2px 3px,
+        2px 1px,
+        3px 1px
+    );
+
     /* ===== Effects ===== */
     --transition-fast: 150ms ease-in-out;
     --transition-normal: 300ms ease-in-out;
@@ -106,6 +159,82 @@
     --z-log-toggle: 91;
     --z-modal-backdrop: 100;
     --z-modal-content: 101;
+}
+
+/* ========== STEPPED ("PIXEL-ROUNDED") CORNERS (#209) ========== */
+/* One corner language for modals, banners and buttons: a whole-pixel,
+   axis-aligned stair clip instead of an anti-aliased radius. Large surfaces
+   reuse the #203 modal stair (--stair-clip-lg); buttons/toggles use the
+   shallower --stair-clip-sm so a 32 px control's face survives the cut.
+   clip-path changes paint only — layout boxes and hit areas are untouched. */
+:is(.game-header, .game-footer, .opponent-panel) {
+    clip-path: var(--stair-clip-lg);
+}
+
+:is(.btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close) {
+    clip-path: var(--stair-clip-sm);
+    border-radius: 0;
+}
+
+/* A clip-path also cuts away the rectangular border along the stairs, so the
+   1 px outline is painted as an outline box (::before, inset -1px) behind an
+   inset surface box (::after, inset 0) that repeats the stair one pixel in.
+   This is the #203 outline technique, shared by every filled stepped surface.
+   The opponent panels are transparent by design (their background variable is
+   undefined), so they only take the clip - an outline box would paint the
+   whole panel in the outline colour. */
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::before,
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+}
+
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::before {
+    inset: -1px;
+    background-color: var(--stair-edge, var(--palette-outline));
+    z-index: -2;
+}
+
+/* Full-bleed bars have no side border, so their padding box touches the
+   viewport edge: an all-round -1px outline box would add a 1 px horizontal
+   overflow. Extend only into the edge that actually has a border. */
+.game-header::before {
+    inset: -1px 0;
+}
+
+.game-footer::before {
+    inset: -1px 0 0 0;
+}
+
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::after {
+    inset: 0;
+    background-color: inherit;
+    clip-path: inherit;
+    z-index: -1;
+}
+
+:is(.game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close) {
+    position: relative;
+    isolation: isolate;
+    --stair-edge: var(--palette-outline);
+}
+
+/* The header's clip-path makes it a stacking context, so the negative outline
+   and surface layers paint above its own fill and the stepped outline shows. */
+.game-header {
+    position: relative;
+}
+
+.game-header::after {
+    background-color: var(--color-bg-darker);
+}
+
+/* A clip-path establishes a stacking context, which would trap the log
+   toggle's z-index below the open drawer (#163). Drop the header clip while
+   the drawer is open; the open drawer covers that edge anyway. */
+.game-header--drawer-open {
+    clip-path: none;
 }
 
 /* ========== RESET & NORMALIZE ========== */
@@ -403,7 +532,7 @@ input::placeholder {
     flex: 1;
     min-width: 0;
     padding: var(--spacing-md) var(--spacing-lg);
-    border-radius: 2px;
+    border-radius: 0;
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-sm);
     text-transform: uppercase;
@@ -412,7 +541,7 @@ input::placeholder {
         background-color var(--transition-fast),
         border-color var(--transition-fast),
         color var(--transition-fast);
-    background-color: transparent;
+    background-color: var(--color-bg-darker);
     color: var(--palette-text);
     border: 1px solid var(--palette-outline);
 }
@@ -421,6 +550,7 @@ input::placeholder {
     color: var(--palette-text-bright);
     background-color: var(--palette-raised);
     border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
 }
 
 .toggle-btn--active {
@@ -464,7 +594,7 @@ input::placeholder {
 /* ========== BUTTONS ========== */
 .btn {
     padding: var(--spacing-md) var(--spacing-lg);
-    border-radius: 2px;
+    border-radius: 0;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-semibold);
     text-transform: uppercase;
@@ -487,12 +617,14 @@ input::placeholder {
     background-color: var(--palette-raised);
     border-color: var(--palette-edge);
     color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
 }
 
 .btn:active:not(:disabled) {
     background-color: var(--palette-outline);
     border-color: var(--palette-edge);
     color: var(--palette-text);
+    --stair-edge: var(--palette-edge);
 }
 
 .btn:disabled {
@@ -501,8 +633,9 @@ input::placeholder {
 }
 
 .btn:focus-visible {
+    /* The clip-path would cut an outward ring; inset it so focus stays visible. */
     outline: 2px solid var(--palette-edge);
-    outline-offset: 2px;
+    outline-offset: -4px;
 }
 
 .btn--primary {
@@ -515,12 +648,14 @@ input::placeholder {
     background-color: var(--palette-primary-dark);
     border-color: var(--palette-edge);
     color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
 }
 
 .btn--primary:active:not(:disabled) {
     background-color: var(--palette-outline);
     border-color: var(--palette-primary);
     color: var(--palette-text);
+    --stair-edge: var(--palette-primary);
 }
 
 .btn--secondary {
@@ -533,12 +668,14 @@ input::placeholder {
     background-color: var(--palette-raised);
     color: var(--palette-text-bright);
     border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
 }
 
 .btn--secondary:active:not(:disabled) {
     background-color: var(--palette-outline);
     color: var(--palette-text);
     border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
 }
 
 .btn--danger {
@@ -550,12 +687,14 @@ input::placeholder {
 .btn--danger:hover:not(:disabled) {
     background-color: var(--palette-danger-dark);
     border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
 }
 
 .btn--danger:active:not(:disabled) {
     background-color: var(--palette-outline);
     border-color: var(--palette-danger);
     color: var(--palette-text);
+    --stair-edge: var(--palette-danger);
 }
 
 .btn--large {
@@ -574,6 +713,7 @@ input::placeholder {
     background-color: var(--palette-success-dark);
     border-color: var(--palette-edge);
     color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
 }
 
 /* ========== MODALS & OVERLAYS ========== */
@@ -604,35 +744,9 @@ input::placeholder {
     animation: fadeIn var(--transition-normal);
 }
 
-/* Stepped ("pixel-rounded") corners (#203): a 3-step stair cut out of each
-   corner — 1 px, 2 px and 4 px steps for a 7 px deep cut, whole pixels only.
-   Hard axis-aligned edges, no anti-aliased arcs. */
+/* Stepped ("pixel-rounded") corners (#203): the modal family shares the
+   3-step --stair-clip-lg stair with the banners (#209). */
 .modal-content {
-    --modal-stair-clip: polygon(
-        7px 0,
-        calc(100% - 7px) 0,
-        calc(100% - 7px) 1px,
-        calc(100% - 6px) 1px,
-        calc(100% - 6px) 3px,
-        calc(100% - 4px) 3px,
-        calc(100% - 4px) 7px,
-        100% 7px,
-        100% calc(100% - 7px),
-        calc(100% - 4px) calc(100% - 7px),
-        calc(100% - 4px) calc(100% - 3px),
-        calc(100% - 6px) calc(100% - 3px),
-        calc(100% - 6px) calc(100% - 1px),
-        calc(100% - 7px) calc(100% - 1px),
-        calc(100% - 7px) 100%,
-        7px 100%,
-        7px calc(100% - 1px),
-        6px calc(100% - 1px),
-        6px calc(100% - 3px),
-        4px calc(100% - 3px),
-        4px calc(100% - 7px),
-        0 calc(100% - 7px),
-        0 7px
-    );
     position: relative;
     background-color: var(--palette-surface);
     border: 1px solid var(--palette-outline);
@@ -644,7 +758,7 @@ input::placeholder {
     width: 90%;
     max-height: 90vh;
     overflow: hidden;
-    clip-path: var(--modal-stair-clip);
+    clip-path: var(--stair-clip-lg);
     animation: slideIn var(--transition-normal);
     z-index: var(--z-modal-content);
 }
@@ -669,7 +783,7 @@ input::placeholder {
     max-height: calc(90vh - 2px);
     overflow-y: auto;
     background-color: var(--palette-surface);
-    clip-path: var(--modal-stair-clip);
+    clip-path: var(--stair-clip-lg);
 }
 
 .modal-content--small {
@@ -1092,7 +1206,7 @@ input::placeholder {
     color: var(--palette-text);
     background-color: var(--palette-surface);
     border: 1px solid var(--palette-outline);
-    border-radius: 2px;
+    border-radius: 0;
     padding: var(--spacing-xs) var(--spacing-sm);
     cursor: pointer;
     min-height: 32px;
@@ -1107,6 +1221,7 @@ input::placeholder {
     border-color: var(--palette-edge);
     background-color: var(--palette-raised);
     color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
 }
 
 /* On state (#157): filled with the primary colour and dark text, so the open
@@ -1136,6 +1251,9 @@ input::placeholder {
     overflow-y: auto;
     background-color: var(--color-bg-darker);
     border-left: 1px solid var(--color-border);
+    /* Right-side drawer: only the two left corners are visible; the shared
+       large stair rounds them like the banner family. */
+    clip-path: var(--stair-clip-lg);
     transform: translateX(105%);
     transition: transform var(--transition-fast);
     pointer-events: none;
@@ -1169,7 +1287,7 @@ input::placeholder {
     color: var(--palette-text);
     background-color: var(--palette-surface);
     border: 1px solid var(--palette-outline);
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
 }
 
@@ -1177,6 +1295,7 @@ input::placeholder {
     border-color: var(--palette-edge);
     background-color: var(--palette-raised);
     color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
 }
 
 .log-entry {
@@ -1834,7 +1953,7 @@ input::placeholder {
     gap: var(--spacing-xs) var(--spacing-sm);
     padding: var(--spacing-xs) var(--spacing-sm);
     border: 1px solid var(--color-border);
-    border-radius: var(--card-border-radius);
+    border-radius: 0;
     background-color: var(--color-bg-medium);
     min-width: 0;
     transition:
@@ -1845,7 +1964,9 @@ input::placeholder {
 
 .opponent-panel--current {
     border-color: var(--color-primary);
+    /* Inset so the current-turn ring survives the stair clip. */
     outline: 1px solid var(--color-primary);
+    outline-offset: -1px;
 }
 
 .opponent-panel--dead {
@@ -2037,6 +2158,7 @@ input::placeholder {
 .target-btn:hover:not(:disabled) {
     background-color: var(--palette-raised);
     border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
 }
 
 /* ========== DECK PICKER ========== */

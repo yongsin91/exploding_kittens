@@ -33,6 +33,7 @@ function cacheDOM() {
         actionLog: document.getElementById('action-log'),
         logToggle: document.getElementById('log-toggle'),
         soundToggle: document.getElementById('sound-toggle'),
+        gameHeader: document.querySelector('.game-header'),
 
         playerHand: document.getElementById('player-hand'),
         drawBtn: document.getElementById('draw-btn'),
@@ -840,6 +841,11 @@ function setLogDrawer(open) {
     const toggleState = getLogToggleState(open);
 
     dom.actionLog.classList.toggle('action-log--open', toggleState.active);
+    // clip-path makes the header a stacking context, which would trap the
+    // toggle's z-index below the open drawer (#163); drop the clip while open.
+    if (dom.gameHeader) {
+        dom.gameHeader.classList.toggle('game-header--drawer-open', toggleState.active);
+    }
     dom.logToggle.classList.toggle('log-toggle--active', toggleState.active);
     dom.logToggle.setAttribute('aria-expanded', toggleState.ariaExpanded);
     dom.logToggle.setAttribute('aria-pressed', toggleState.ariaPressed);
