@@ -3,7 +3,7 @@
    --------------------------------------------------------
    All font files, @font-face declarations and the font
    variables live here. Change the family in ONE place:
-   --font-display / --font-body below.
+   --font-display below (#222: it is the constant game font).
 
    Pixelify Sans — SIL Open Font License 1.1
    Source: https://fonts.google.com/specimen/Pixelify+Sans
@@ -71,15 +71,16 @@
 }
 
 /* ========== FONT VARIABLES ========== */
+/* Issue #222 retired the "body sans for descriptions" rule: every
+   player-facing surface (descriptions, log entries, form controls, body copy)
+   now uses --font-display, so the system-sans body stack is gone on purpose.
+   Do not reintroduce it without a new ticket. */
 :root {
-    /* Display: headings, screen titles, card names, buttons (pixel font) */
+    /* Display: the constant game font (headings, labels, descriptions,
+       log entries, form controls, body copy). */
     --font-display: 'Pixelify Sans', 'Courier New', ui-monospace, monospace;
 
     /* Numeric: numeric-only readouts (deck count, counters, stats values).
        Pixelify Sans stays as the fallback so the mix stays one variable. */
     --font-numeric: 'Silkscreen', 'Pixelify Sans', sans-serif;
-
-    /* Body: descriptions, log and body copy (readable system sans) */
-    --font-body:
-        -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 }
