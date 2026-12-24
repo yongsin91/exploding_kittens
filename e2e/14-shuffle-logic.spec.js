@@ -61,7 +61,7 @@ test.describe('Shuffle Logic Consolidation (Issue #6)', () => {
         expect(typeof sameOrder).toBe('boolean');
     });
 
-    test('playing shuffle card calls window.Deck.shuffle exactly once (no double-shuffle)', async ({
+    test('playing shuffle card shuffles the deck exactly once (no double-shuffle)', async ({
         page
     }) => {
         await setupControlledGame(page, {
@@ -77,17 +77,13 @@ test.describe('Shuffle Logic Consolidation (Issue #6)', () => {
             ]
         });
 
-        // Instrument window.Deck.shuffle to count calls
-        // window.Deck is frozen, so we replace the whole window.Deck reference
+        // Count shuffle resolutions via the core event bus
+        // (game-core calls its imported Deck directly, so the old
+        // window.Deck global can no longer be instrumented).
         await page.evaluate(() => {
             window.__shuffleCallCount = 0;
-            const originalShuffle = window.Deck.shuffle;
-            window.__originalDeck = window.Deck;
-            window.Deck = Object.assign({}, window.Deck, {
-                shuffle: function (arr) {
-                    window.__shuffleCallCount++;
-                    return originalShuffle(arr);
-                }
+            window.__shuffleOff = window.CoreEvents.on('deck-shuffled', () => {
+                window.__shuffleCallCount++;
             });
         });
 
@@ -101,10 +97,10 @@ test.describe('Shuffle Logic Consolidation (Issue #6)', () => {
 
         const callCount = await page.evaluate(() => window.__shuffleCallCount);
 
-        // Restore original
+        // Unsubscribe
         await page.evaluate(() => {
-            if (window.__originalDeck) {
-                window.Deck = window.__originalDeck;
+            if (window.__shuffleOff) {
+                window.__shuffleOff();
             }
         });
 

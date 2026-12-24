@@ -15,7 +15,8 @@ import {
     CardEffects,
     Combo,
     Nope,
-    AI
+    AI,
+    CoreEvents
 } from '@ek/game-core';
 import './modules/core-bridge.js';
 import {UIRenderer} from './modules/10-ui-renderer.js';
@@ -482,6 +483,7 @@ window.Events = Events;
 window.GameFlow = GameFlow;
 window.AIController = AIController;
 window.Sound = Sound;
+window.CoreEvents = CoreEvents;
 window.GameApp = GameApp;
 
 if (document.readyState === 'loading') {

@@ -182,6 +182,9 @@ function executeShuffle() {
         GameState.mutate(function (state) {
             state.drawPile = Deck.shuffle(state.drawPile);
         });
+        // One event per effect resolution — guards the issue #6 double-shuffle
+        // regression, and gives the server a countable seam to assert on.
+        CoreEvents.emit('deck-shuffled');
         CoreEvents.emit('force-render');
         return true;
     } catch (error) {
