@@ -73,7 +73,12 @@ function getFavorTargetDecision(players, playerId) {
 function resolveFavorTargetOrOpenModal(playerId, comboContext) {
     const state = GameState.getState();
     const decision = getFavorTargetDecision(state.players, playerId);
-    const modalData = Object.assign({playerId: playerId}, comboContext || {});
+    // Mark plain Favor requests so a lost combo context can never fall through
+    // to the favor branch (issue #194).
+    const modalData = Object.assign(
+        {playerId: playerId, favorTarget: !comboContext},
+        comboContext || {}
+    );
 
     if (decision.shouldAutoTarget) {
         // Seed modalData so handleTargetSelect can resolve this exactly like
@@ -294,6 +299,11 @@ function handleTargetSelect(targetPlayerId) {
 
     GameState.setState({activeModal: null, modalData: {}});
 
+    if (comboStage && !comboInfo) {
+        debug('[Events] Combo target selected without combo data');
+        return;
+    }
+
     if (comboInfo) {
         if (comboStage === 'three-kind-target') {
             GameState.setState({
@@ -308,6 +318,11 @@ function handleTargetSelect(targetPlayerId) {
             debug('[Events] Combo failed:', comboResult.error);
         }
         UIRenderer.forceRender();
+        return;
+    }
+
+    if (!modalData.favorTarget) {
+        debug('[Events] Target selected without a favor or combo action');
         return;
     }
 

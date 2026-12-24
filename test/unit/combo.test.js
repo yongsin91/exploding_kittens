@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import './setup.js';
-import {Combo, makeCard, makeCards} from './setup.js';
+import {Combo, GameState, giveHand, makeCard, makeCards, setupPlayers} from './setup.js';
 
 describe('Module 07 — Combo Detection', () => {
     describe('detectCombo()', () => {
@@ -218,6 +218,44 @@ describe('Module 07 — Combo Detection', () => {
 
         it('returns false for null input', () => {
             expect(Combo.canComboBeNoped(null)).toBe(false);
+        });
+    });
+
+    describe('resolveThreeOfAKind() logging (#194)', () => {
+        it('logs card names and combo wording when the named card is stolen', () => {
+            setupPlayers(2);
+            const cards = giveHand(0, ['tacocat', 'tacocat', 'tacocat']);
+            giveHand(1, ['tacocat']);
+
+            const combo = Combo.detectCombo(cards);
+            const result = Combo.resolveCombo(combo, 0, 1, 'tacocat');
+
+            const entry = GameState.getState().actionLog.find(
+                (logEntry) => logEntry.type === 'COMBO_RESOLVED'
+            );
+            expect(entry.description).toBe(
+                'Player 1 played Three of a Kind (Tacocat) and stole the Tacocat from Player 2!'
+            );
+            expect(result.description).toBe('Player 1 stole the Tacocat from Player 2!');
+            expect(entry.description).not.toContain('🌮');
+        });
+
+        it('still logs the combo when the target lacks the named card', () => {
+            setupPlayers(2);
+            const cards = giveHand(0, ['tacocat', 'tacocat', 'tacocat']);
+            giveHand(1, ['skip']);
+
+            const combo = Combo.detectCombo(cards);
+            const result = Combo.resolveCombo(combo, 0, 1, 'exploding_kitten');
+
+            const entry = GameState.getState().actionLog.find(
+                (logEntry) => logEntry.type === 'COMBO_RESOLVED'
+            );
+            expect(entry.description).toBe(
+                'Player 1 played Three of a Kind (Tacocat) but Player 2 had no Exploding Kitten!'
+            );
+            expect(result.stolenCard).toBeNull();
+            expect(entry.description).not.toMatch(/[\u{1F000}-\u{1FAFF}]/u);
         });
     });
 

@@ -157,6 +157,22 @@ function resolveCombo(comboInfo, playerId, targetId = null, namedCard = null) {
     }
 }
 
+function getComboCardName(comboInfo) {
+    const firstCard = comboInfo && comboInfo.cards && comboInfo.cards[0];
+    if (firstCard && firstCard.name) {
+        return firstCard.name;
+    }
+    if (firstCard && CARD_TYPES[firstCard.type]) {
+        return CARD_TYPES[firstCard.type].name;
+    }
+    return 'cards';
+}
+
+function getCardTypeName(type) {
+    const cardDef = CARD_TYPES[type];
+    return cardDef ? cardDef.name : type;
+}
+
 function resolveTwoOfAKind(comboInfo, playerId, targetId) {
     const player = Player.getPlayerById(playerId);
     const target = targetId !== null ? Player.getPlayerById(targetId) : null;
@@ -169,7 +185,19 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
     }
 
     const targetHand = target.hand;
+    const comboName = getComboCardName(comboInfo);
     if (targetHand.length === 0) {
+        GameState.logAction({
+            type: 'COMBO_RESOLVED',
+            comboType: 'two_of_a_kind',
+            playerId,
+            playerName: player.name,
+            targetId,
+            targetName: target.name,
+            stolenCard: null,
+            description: `${player.name} played Two of a Kind (${comboName}) but ${target.name}'s hand was empty!`
+        });
+
         return {
             success: true,
             comboType: 'two_of_a_kind',
@@ -193,7 +221,7 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
         targetId,
         targetName: target.name,
         stolenCard: stolenCard.type,
-        description: `${player.name} played Two ${comboInfo.icon}s and stole ${stolenCard.emoji} from ${target.name}!`
+        description: `${player.name} played Two of a Kind (${comboName}) and stole the ${stolenCard.name} from ${target.name}!`
     });
 
     return {
@@ -201,7 +229,7 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
         comboType: 'two_of_a_kind',
         stolenCard,
         targetName: target.name,
-        description: `${player.name} stole ${stolenCard.emoji} from ${target.name}!`,
+        description: `${player.name} stole the ${stolenCard.name} from ${target.name}!`,
         requiresNopeResolution: true
     };
 }
@@ -226,14 +254,28 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
     }
 
     const cardToSteal = Player.findCardInHand(targetId, namedCard);
+    const comboName = getComboCardName(comboInfo);
+    const namedName = getCardTypeName(namedCard);
 
     if (!cardToSteal) {
+        GameState.logAction({
+            type: 'COMBO_RESOLVED',
+            comboType: 'three_of_a_kind',
+            playerId,
+            playerName: player.name,
+            targetId,
+            targetName: target.name,
+            namedCard,
+            stolenCard: null,
+            description: `${player.name} played Three of a Kind (${comboName}) but ${target.name} had no ${namedName}!`
+        });
+
         return {
             success: true,
             comboType: 'three_of_a_kind',
             stolenCard: null,
             namedCard,
-            description: `${target.name} doesn't have a ${namedCard}!`,
+            description: `${target.name} doesn't have a ${namedName}!`,
             requiresNopeResolution: true
         };
     }
@@ -250,7 +292,7 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
         targetName: target.name,
         namedCard,
         stolenCard: cardToSteal.type,
-        description: `${player.name} played Three ${comboInfo.icon}s and stole ${cardToSteal.emoji} from ${target.name}!`
+        description: `${player.name} played Three of a Kind (${comboName}) and stole the ${cardToSteal.name} from ${target.name}!`
     });
 
     return {
@@ -259,7 +301,7 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
         stolenCard: cardToSteal,
         namedCard,
         targetName: target.name,
-        description: `${player.name} stole the ${cardToSteal.emoji} from ${target.name}!`,
+        description: `${player.name} stole the ${cardToSteal.name} from ${target.name}!`,
         requiresNopeResolution: true
     };
 }
