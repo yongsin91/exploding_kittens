@@ -221,13 +221,23 @@ input::placeholder {
     justify-content: center;
     align-items: center;
     width: 100%;
-    height: 100vh;
+    /* min-height, not height: when browser zoom makes the CSS-px viewport
+       shorter than the form, the container grows (and the page scrolls)
+       instead of centring the title above the viewport where it is clipped.
+       flex-shrink: 0 stops the .screen flexbox from squeezing it back to the
+       viewport height (align-self also stops the stretch). */
+    min-height: 100vh;
+    flex-shrink: 0;
+    align-self: flex-start;
     padding: var(--spacing-lg);
     gap: var(--spacing-lg);
 }
 
 .setup-title {
-    font-size: var(--font-size-2xl);
+    /* Fluid title (#201): grows with the viewport but never past 2rem, so it
+       stays pixel-chunky on desktop and never overflows a zoomed-in viewport.
+       Replaces the fixed 2rem size and its 768/480 px breakpoints. */
+    font-size: clamp(1.4rem, 7vw, 2rem);
     font-weight: var(--font-weight-bold);
     text-align: center;
     color: var(--color-text-lighter);
@@ -236,7 +246,7 @@ input::placeholder {
 }
 
 .setup-subtitle {
-    font-size: var(--font-size-sm);
+    font-size: clamp(0.75rem, 2.2vw, 0.875rem);
     color: var(--color-text-muted);
     text-align: center;
     margin-bottom: var(--spacing-lg);
@@ -295,6 +305,9 @@ input::placeholder {
 
 .slider {
     flex: 1;
+    /* Range inputs have an intrinsic minimum width; without this the
+       slider row overflows the form at deep zoom (#201). */
+    min-width: 0;
     height: 6px;
     border-radius: 3px;
     background: linear-gradient(to right, var(--color-primary), var(--color-primary));
@@ -372,6 +385,7 @@ input::placeholder {
 /* ===== Toggle Group ===== */
 .toggle-group {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--spacing-sm);
     background-color: var(--palette-surface);
     padding: var(--spacing-sm);
@@ -381,6 +395,7 @@ input::placeholder {
 
 .toggle-btn {
     flex: 1;
+    min-width: 0;
     padding: var(--spacing-md) var(--spacing-lg);
     border-radius: 2px;
     font-weight: var(--font-weight-semibold);
@@ -1133,13 +1148,15 @@ input::placeholder {
     justify-content: center;
     align-items: center;
     width: 100%;
-    height: 100vh;
+    min-height: 100vh;
+    flex-shrink: 0;
+    align-self: flex-start;
     gap: var(--spacing-lg);
     padding: var(--spacing-lg);
 }
 
 .game-over-title {
-    font-size: var(--font-size-3xl);
+    font-size: clamp(1.5rem, 6vw, 3rem);
     font-weight: var(--font-weight-bold);
     color: var(--color-primary);
     animation: bounce 0.6s ease-in-out;
@@ -1428,10 +1445,6 @@ input::placeholder {
         padding: var(--spacing-lg);
     }
 
-    .setup-title {
-        font-size: var(--font-size-xl);
-    }
-
     .game-board {
         flex-direction: row;
         gap: var(--spacing-md);
@@ -1481,14 +1494,6 @@ input::placeholder {
     .setup-container {
         padding: var(--spacing-md);
         gap: var(--spacing-md);
-    }
-
-    .setup-title {
-        font-size: var(--font-size-lg);
-    }
-
-    .setup-subtitle {
-        font-size: var(--font-size-xs);
     }
 
     .setup-form {
@@ -1569,10 +1574,6 @@ input::placeholder {
     .modal-content--small {
         width: 90%;
         padding: var(--spacing-md);
-    }
-
-    .game-over-title {
-        font-size: var(--font-size-2xl);
     }
 
     .winner-text {
@@ -1669,8 +1670,11 @@ input::placeholder {
     height: 100%;
     background-color: var(--color-bg-dark);
     z-index: 9999;
-    align-items: center;
+    /* Start-aligned + auto margins on the content: centred normally, but
+       scrollable instead of clipped when zoom makes the content taller. */
+    align-items: flex-start;
     justify-content: center;
+    overflow-y: auto;
 }
 
 .pass-screen--active {
@@ -1684,6 +1688,8 @@ input::placeholder {
     gap: var(--spacing-lg);
     text-align: center;
     padding: var(--spacing-xl);
+    margin: auto;
+    max-width: 100%;
 }
 
 .pass-screen-icon {
@@ -1702,13 +1708,16 @@ input::placeholder {
 }
 
 .pass-screen-title {
-    font-size: var(--font-size-xxl);
+    /* Was var(--font-size-xxl), an undefined token that silently inherited
+       body size; use a fluid size in the same family as the setup title. */
+    font-size: clamp(1rem, 3.5vw, 1.5rem);
     color: var(--color-text-light);
     margin: 0;
 }
 
 .pass-screen-subtitle {
-    font-size: var(--font-size-md);
+    /* Was var(--font-size-md), also undefined. */
+    font-size: clamp(0.8rem, 2.2vw, 1rem);
     color: var(--color-text-muted);
     margin: 0;
 }
