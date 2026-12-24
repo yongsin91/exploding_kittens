@@ -1,10 +1,11 @@
 // Module 6 — Card Effects (overview: TECHNICAL.md § Module 6)
 
-import {CARD_TYPES, GAME_CONFIG, debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
-import {Player} from './04-player.js';
-import {TurnEngine} from './05-turn-engine.js';
-import {UIRenderer} from './10-ui-renderer.js';
+import {CARD_TYPES, GAME_CONFIG, debug} from './constants.js';
+import {GameState} from './state.js';
+import {Player} from './player.js';
+import {Deck} from './deck.js';
+import {CoreEvents} from './events.js';
+import {TurnEngine} from './turn-engine.js';
 
 debug('[Module 6: Card Effect Resolver] Loading...');
 
@@ -179,9 +180,9 @@ function handleFavor(playerId, targetId) {
 function executeShuffle() {
     try {
         GameState.mutate(function (state) {
-            state.drawPile = window.Deck.shuffle(state.drawPile);
+            state.drawPile = Deck.shuffle(state.drawPile);
         });
-        UIRenderer.forceRender();
+        CoreEvents.emit('force-render');
         return true;
     } catch (error) {
         console.error('[Module 6] executeShuffle error:', error);

@@ -8,26 +8,35 @@ Architecture, module breakdown, and design decisions for the Exploding Kittens b
 
 ```
 exploding_kittens/
-├── index.html                      # Single-page app — all screens & modals in one file
+├── index.html                      # Single-page app — all screens & modals in one file (+ import map for @ek/game-core)
+├── packages/
+│   ├── game-core/                  # @ek/game-core — pure game logic, zero DOM (shared with the future server)
+│   │   ├── package.json
+│   │   └── src/
+│   │       ├── index.js            # barrel export
+│   │       ├── events.js           # core event bus (the core↔UI seam)
+│   │       ├── constants.js       # Card definitions, deck composition, game config
+│   │       ├── deck.js             # Fisher-Yates shuffle, deck creation, EK/Defuse extraction
+│   │       ├── state.js           # Single source of truth — observer pattern + mutate()
+│   │       ├── player.js           # Player lifecycle, hand management, player queries
+│   │       ├── turn-engine.js      # Turn start/end, card drawing, attack mechanics
+│   │       ├── effects.js          # Card effect resolution (attack, skip, favor, etc.)
+│   │       ├── combo.js           # Combo detection & resolution (2-kind, 3-kind, 5-diff)
+│   │       ├── nope.js             # Nope counter-play system, stacking, auto-close
+│   │       └── ai.js               # AI decision-making, difficulty levels, peek memory
 ├── styles/
 │   └── main.css                    # Dark theme, responsive layout, animations
 ├── js/
-│   ├── app.js                      # Setup screen controller, screen navigation, modal close
-│   └── modules/
-│       ├── 01-constants.js         # Card definitions, deck composition, game config
-│       ├── 02-deck.js              # Fisher-Yates shuffle, deck creation, EK/Defuse extraction
-│       ├── 03-game-state.js        # Single source of truth — observer pattern + mutate()
-│       ├── 04-player.js            # Player lifecycle, hand management, player queries
-│       ├── 05-turn-engine.js        # Turn start/end, card drawing, attack mechanics
-│       ├── 06-card-effects.js       # Card effect resolution (attack, skip, favor, etc.)
-│       ├── 07-combo.js             # Combo detection & resolution (2-kind, 3-kind, 5-diff)
-│       ├── 08-nope.js              # Nope counter-play system, stacking, auto-close
-│       ├── 09-ai.js                # AI decision-making, difficulty levels, peek memory
+│   ├── app.js                      # Setup screen controller, screen navigation, modal close, window compat layer
+│   └── modules/                    # UI layer (imports @ek/game-core)
+│       ├── 00-assets.js            # Asset manifest for art/sfx
+│       ├── core-bridge.js          # Subscribes to CoreEvents → UIRenderer/HotSeat calls
 │       ├── 10-ui-renderer.js       # DOM rendering — sole place that touches game-screen DOM
 │       ├── 11-hotseat.js           # Pass-the-device mode, privacy screens, nope prompts
 │       ├── 12-events.js            # User input handlers — clicks, keyboard, modal actions
 │       ├── 13-flow.js              # Game lifecycle — init, turns, win condition, restart
-│       └── 14-ai-controller.js     # AI turn execution — play, draw, nope integration
+│       ├── 14-ai-controller.js     # AI turn execution — play, draw, nope integration
+│       └── 16-sound.js             # Sound manager
 ├── e2e/
 │   ├── helpers.js                  # Shared test utilities (setup, assertions, helpers)
 │   ├── 00-smoke.spec.js            # Page load verification
@@ -52,30 +61,26 @@ exploding_kittens/
 
 ### Loading Order
 
-Modules are loaded via `<script>` tags in `index.html` in strict dependency order:
+The app is native ES modules (no bundler). `index.html` declares an import map resolving `@ek/game-core` to the shared logic package, then loads the module entry points:
 
 ```
-01-constants → 02-deck → 03-game-state → 04-player → 05-turn-engine →
-06-card-effects → 07-combo → 08-nope → 09-ai → 10-ui-renderer →
-11-hotseat → 12-events → 13-flow → 14-ai-controller → app.js
+packages/game-core/src (via "@ek/game-core"):
+constants → deck → state → player → turn-engine → effects → combo → nope → ai → events
+
+UI layer (js/modules, native ESM):
+00-assets, 16-sound, 10-ui-renderer → 11-hotseat → core-bridge → 13-flow → 12-events → 14-ai-controller → app.js
 ```
 
-### IIFE Module Pattern
+The browser resolves `@ek/game-core` via the import map in `index.html`; Node (unit tests, future server) resolves it via npm workspaces.
 
-Each module is an Immediately Invoked Function Expression that attaches a frozen API to `window`:
+### ESM Module Pattern
+
+Each module exports a frozen API object. The game core (`packages/game-core`) is pure logic — no DOM, no `window` — so the same code runs in the browser and in Node. The UI layer subscribes to core events through the seam in `events.js` (see `js/modules/core-bridge.js`):
 
 ```javascript
-(function () {
-    'use strict';
+import {CoreEvents} from '@ek/game-core';
 
-    // Private state and functions...
-
-    // Public API (frozen — cannot be modified at runtime)
-    window.ModuleName = Object.freeze({
-        methodA,
-        methodB
-    });
-})();
+CoreEvents.on('force-render', () => UIRenderer.forceRender());
 ```
 
 All modules use `const`/`let` (ES6). No `var` anywhere in the codebase.
@@ -84,7 +89,7 @@ All modules use `const`/`let` (ES6). No `var` anywhere in the codebase.
 
 ## Module Reference
 
-### Module 1 — Constants (`01-constants.js`)
+### Module 1 — Constants (`packages/game-core/src/constants.js`)
 
 Defines all static game data. No dependencies. Loaded first.
 
@@ -110,7 +115,7 @@ GAME_CONFIG = {
 };
 ```
 
-### Module 2 — Deck (`02-deck.js`)
+### Module 2 — Deck (`packages/game-core/src/deck.js`)
 
 Deck creation and shuffle logic. Depends on Module 1.
 
@@ -137,7 +142,7 @@ Defuses, deals the opening hands and puts the remainder back, so the size is `no
 }
 ```
 
-### Module 3 — Game State (`03-game-state.js`)
+### Module 3 — Game State (`packages/game-core/src/state.js`)
 
 Single source of truth for all game data. Observer pattern for reactive UI. Depends on Module 1.
 
@@ -184,7 +189,7 @@ Single source of truth for all game data. Observer pattern for reactive UI. Depe
 }
 ```
 
-### Module 4 — Player (`04-player.js`)
+### Module 4 — Player (`packages/game-core/src/player.js`)
 
 Player creation, hand management, and player queries. Depends on Modules 1, 3.
 
@@ -226,7 +231,7 @@ Player creation, hand management, and player queries. Depends on Modules 1, 3.
 `stats.cardsDrawn`, `stats.nopesPlayed` and `stats.timesEliminated` are incremented by Modules 5, 8 and 4;
 `cardsPlayed` and `combosUsed` are rendered on the game-over screen but not counted yet.
 
-### Module 5 — Turn Engine (`05-turn-engine.js`)
+### Module 5 — Turn Engine (`packages/game-core/src/turn-engine.js`)
 
 Turn lifecycle and card drawing. Depends on Modules 1, 3, 4.
 
@@ -249,7 +254,7 @@ Turn lifecycle and card drawing. Depends on Modules 1, 3, 4.
 
 **Nope window ownership:** `openNopeWindow()` records `nopeWindowExpires`, but the expiry timer belongs to Module 8 (`windowExpiryTimeout`), which calls `closeNopeWindow()` when it fires. `isNopeWindowActive()` therefore reads only the `nopeWindowActive` flag.
 
-### Module 6 — Card Effects (`06-card-effects.js`)
+### Module 6 — Card Effects (`packages/game-core/src/effects.js`)
 
 Routes card plays to effect handlers. Depends on Modules 1, 3, 4, 5.
 
@@ -276,7 +281,7 @@ Routes card plays to effect handlers. Depends on Modules 1, 3, 4, 5.
 
 > **Note:** Defuse is not a CardEffects handler. When a player draws an Exploding Kitten, the TurnEngine (Module 5) triggers the defuse flow and Events (Module 12) manages the defuse modal/placement UI.
 
-### Module 7 — Combo (`07-combo.js`)
+### Module 7 — Combo (`packages/game-core/src/combo.js`)
 
 Combo detection and resolution. Depends on Modules 1, 3, 4.
 
@@ -291,7 +296,7 @@ Combo detection and resolution. Depends on Modules 1, 3, 4.
 | `canComboBeNoped(comboInfo)`                             | All combos return `true` (per official rules)        |
 | `getComboDescription(comboInfo)`                         | Human-readable description                           |
 
-### Module 8 — Nope (`08-nope.js`)
+### Module 8 — Nope (`packages/game-core/src/nope.js`)
 
 Nope counter-play system with stacking and auto-close. Depends on Modules 1, 3, 4, 5, 9.
 
@@ -323,7 +328,7 @@ Nope counter-play system with stacking and auto-close. Depends on Modules 1, 3, 
 4. `closeNopeWindow()` — if odd nopes, action cancelled (resolver NOT called); if even, resolver called
 5. `onComplete(result)` always called (noped or not) — used by AI to schedule next action
 
-### Module 9 — AI (`09-ai.js`)
+### Module 9 — AI (`packages/game-core/src/ai.js`)
 
 AI decision-making with three difficulty levels. Depends on Modules 1, 3, 4, 5, 6, 7.
 
@@ -682,7 +687,7 @@ Tests use `page.evaluate()` to call `window.GameState.mutate()` for controlled s
 
 ### Enable Debug Logging
 
-Set `GAME_CONFIG.DEBUG = true` in `js/modules/01-constants.js` before loading the page. This enables all `window.debug()` calls throughout the codebase. `getState()` reads `window.GAME_CONFIG` first (the E2E suite replaces it to toggle `DEBUG` at runtime) and falls back to the imported constant in unit tests.
+Set `GAME_CONFIG.DEBUG = true` in `packages/game-core/src/constants.js` before loading the page. This enables all `window.debug()` calls throughout the codebase. `getState()` reads `window.GAME_CONFIG` first (the E2E suite replaces it to toggle `DEBUG` at runtime) and falls back to the imported constant in unit tests.
 
 `console.error` (66 calls) and `console.warn` (14 calls) always output regardless of the debug flag.
 

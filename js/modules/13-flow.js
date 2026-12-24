@@ -1,14 +1,17 @@
 // Module 13 — Game Flow (overview: TECHNICAL.md § Module 13)
 
-import {GAME_CONFIG, debug} from './01-constants.js';
-import {Deck} from './02-deck.js';
-import {GameState} from './03-game-state.js';
-import {Player} from './04-player.js';
-import {TurnEngine} from './05-turn-engine.js';
-import {CardEffects} from './06-card-effects.js';
-import {Combo} from './07-combo.js';
-import {Nope} from './08-nope.js';
-import {AI} from './09-ai.js';
+import {
+    GAME_CONFIG,
+    debug,
+    Deck,
+    GameState,
+    Player,
+    TurnEngine,
+    CardEffects,
+    Combo,
+    Nope,
+    AI
+} from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
 import {HotSeat} from './11-hotseat.js';
 import {Events} from './12-events.js';

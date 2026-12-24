@@ -1,0 +1,11 @@
+{
+    "name": "@ek/game-core",
+    "version": "1.0.0",
+    "description": "Exploding Kittens pure game logic — shared by the browser UI and the multiplayer server.",
+    "type": "module",
+    "main": "./src/index.js",
+    "exports": {
+        ".": "./src/index.js"
+    },
+    "license": "ISC"
+}

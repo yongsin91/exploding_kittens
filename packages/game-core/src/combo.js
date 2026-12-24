@@ -1,8 +1,8 @@
 // Module 7 — Combo (overview: TECHNICAL.md § Module 7)
 
-import {CARD_TYPES, COMBO_TYPES, debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
-import {Player} from './04-player.js';
+import {CARD_TYPES, COMBO_TYPES, debug} from './constants.js';
+import {GameState} from './state.js';
+import {Player} from './player.js';
 
 debug('[Module 7: Combo Resolver] Loading...');
 

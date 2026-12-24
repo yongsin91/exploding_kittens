@@ -7,16 +7,17 @@ import {
     DECK_COMPOSITION,
     COMBO_TYPES,
     GAME_CONFIG,
-    debug
-} from './modules/01-constants.js';
-import {Deck} from './modules/02-deck.js';
-import {GameState} from './modules/03-game-state.js';
-import {Player} from './modules/04-player.js';
-import {TurnEngine} from './modules/05-turn-engine.js';
-import {CardEffects} from './modules/06-card-effects.js';
-import {Combo} from './modules/07-combo.js';
-import {Nope} from './modules/08-nope.js';
-import {AI} from './modules/09-ai.js';
+    debug,
+    Deck,
+    GameState,
+    Player,
+    TurnEngine,
+    CardEffects,
+    Combo,
+    Nope,
+    AI
+} from '@ek/game-core';
+import './modules/core-bridge.js';
 import {UIRenderer} from './modules/10-ui-renderer.js';
 import {HotSeat} from './modules/11-hotseat.js';
 import {Events} from './modules/12-events.js';

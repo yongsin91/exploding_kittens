@@ -378,6 +378,16 @@
         </div>
 
         <!-- ========== SCRIPTS ========== -->
+        <!-- Import map: browser resolves the bare specifier "@ek/game-core"
+             to the shared pure-logic package (same code Node loads via npm
+             workspaces). No bundler needed — plain ES modules all the way. -->
+        <script type="importmap">
+            {
+                "imports": {
+                    "@ek/game-core": "./packages/game-core/src/index.js"
+                }
+            }
+        </script>
         <!-- ES module entry point — app.js imports all modules transitively -->
         <script type="module" src="js/modules/16-sound.js"></script>
         <script type="module" src="js/app.js"></script>

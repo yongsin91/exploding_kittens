@@ -1,9 +1,9 @@
+import {CARD_TYPES} from '@ek/game-core';
 import {describe, it, expect} from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PNG} from 'pngjs';
-import {CARD_TYPES} from '../../js/modules/01-constants.js';
 import ASSETS from '../../js/modules/00-assets.js';
 import {P} from '../../scripts/art/palette.js';
 

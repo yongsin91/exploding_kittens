@@ -1,6 +1,6 @@
 // Module 3 — Game State (overview: TECHNICAL.md § Module 3)
 
-import {GAME_CONFIG, debug} from './01-constants.js';
+import {GAME_CONFIG, debug} from './constants.js';
 
 debug('[Module 3: Game State Manager] Loading...');
 

@@ -1,9 +1,7 @@
 // Module 11 — Hot-Seat (overview: TECHNICAL.md § Module 11)
 
-import {debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
+import {debug, GameState, Nope} from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
-import {Nope} from './08-nope.js';
 
 debug('[Module 11: Hot-Seat Mode Controller] Loading...');
 

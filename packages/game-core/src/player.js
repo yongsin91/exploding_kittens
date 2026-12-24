@@ -1,7 +1,7 @@
 // Module 4 — Player (overview: TECHNICAL.md § Module 4)
 
-import {GAME_CONFIG, debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
+import {GAME_CONFIG, debug} from './constants.js';
+import {GameState} from './state.js';
 
 debug('[Module 4: Player Manager] Loading...');
 

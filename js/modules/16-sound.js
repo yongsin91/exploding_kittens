@@ -1,7 +1,7 @@
 // Module 16 — Sound Manager (overview: TECHNICAL.md § Module 16)
 
+import {debug} from '@ek/game-core';
 import ASSETS from './00-assets.js';
-import {debug} from './01-constants.js';
 
 debug('[Module 16: Sound Manager] Loading...');
 
