@@ -7,6 +7,10 @@
 // or above the #172 readable floor (14 px; the implementation now starts at
 // 16 px). It also keeps the #172/#205 badge-fit requirement for a real
 // two-digit count at 360 px.
+//
+// Issue #213 moved the deck badge to the display font (Pixelify Sans), so it is
+// no longer part of the Silkscreen audit; the badge-fit checks below still
+// apply to the 16 px badge size.
 
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
@@ -80,9 +84,7 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
         expect(elements.some((element) => element.label.includes('.slider-value'))).toBe(true);
     });
 
-    test('in-game: deck badge, attack counter and nope countdown use grid sizes', async ({
-        page
-    }) => {
+    test('in-game: attack counter and nope countdown use grid sizes', async ({page}) => {
         await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
 
         await page.evaluate(() => {
@@ -108,7 +110,7 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
         await expect(page.locator('#nope-countdown')).toBeVisible();
 
         const elements = await collectNumericElements(page);
-        expectNumericGrid(elements, ['#deck-count', '.attack-turn-counter', '#nope-countdown']);
+        expectNumericGrid(elements, ['.attack-turn-counter', '#nope-countdown']);
     });
 
     test('game over: stats values use a grid size', async ({page}) => {
@@ -129,7 +131,7 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
         await expect(page.locator('#stats-container .stats-card__value').first()).toBeVisible();
 
         const elements = await collectNumericElements(page);
-        expectNumericGrid(elements, ['#deck-count', '.stats-card__value', '#player-count-display']);
+        expectNumericGrid(elements, ['.stats-card__value', '#player-count-display']);
     });
 
     test.describe('360 px phone viewport', () => {

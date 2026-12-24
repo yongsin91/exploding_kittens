@@ -1081,19 +1081,24 @@ input::placeholder {
     box-shadow: var(--shadow-sm);
 }
 
-/* Deck-count badge (issue #172, numeral glyphs #205, grid #207). 12 px
-   Pixelify Sans digits were below the readable threshold: the coarse "2"
-   curve closed and read as an "8". #205 moved the digits to Silkscreen
+/* Deck-count badge (issue #172, numeral glyphs #205, grid #207, font #213).
+   12 px Pixelify Sans digits were below the readable threshold: the coarse
+   "2" curve closed and read as an "8". #205 moved the digits to Silkscreen
    (--font-numeric), whose "2" and "5" are clearly distinct, but set them at
    an off-grid 14 px to fit the 32 px circle — Silkscreen's 8 px design grid
    smudges "4" (and other strokes) at that size (#207).
 
-   #207 snaps the digits up to 16 px (the next grid multiple, still above the
-   #172 14 px readable floor) and widens the badge 32 → 36 px so a two-digit
-   count ("29" measures ~28 px) keeps >= 2 px clearance on each side. Never
-   shrink the font to fit the circle: widen the circle instead. */
+   #207 snapped the digits up to 16 px (the next grid multiple, still above the
+   #172 14 px readable floor) and widened the badge 32 → 36 px so a two-digit
+   count keeps >= 2 px clearance on each side.
+
+   #213 returns the deck count to the display font (Pixelify Sans) at the same
+   semibold weight as the opponent names — the owner compared the two and finds
+   Pixelify more readable for the deck pile. This is the one deliberate
+   exception: every other numeral stays on --font-numeric (Silkscreen). The
+   16 px size and 36 px badge are unchanged; never shrink either to fit. */
 .deck-count {
-    font-family: var(--font-numeric);
+    font-family: var(--font-display);
     position: absolute;
     bottom: 4px;
     right: 4px;
@@ -1105,7 +1110,7 @@ input::placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-semibold);
     font-size: 16px;
     line-height: 1;
     font-variant-numeric: tabular-nums;

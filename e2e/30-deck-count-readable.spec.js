@@ -8,13 +8,14 @@
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
-// Issue #207: Silkscreen is drawn on an 8 px grid — off-grid sizes smudge the
-// digit strokes (the "4" crossbar binds). The badge now uses 16 px, the next
-// grid multiple above the #172 readable floor (14 px).
+// Issue #207: the badge now uses 16 px, the next grid multiple above the #172
+// readable floor (14 px). #213 keeps that size discipline but switches the
+// glyphs to the display font (Pixelify Sans), so the grid is retained as a
+// regression guard rather than a Silkscreen stroke requirement.
 const MIN_FONT_SIZE = 16;
-// Two 16 px Silkscreen digits measure ~28 px; the badge is widened from 32 px
-// to 36 px so the count keeps >= 2 px clearance on each side. 34 px is the
-// asserted floor (the ticket's widened range starts at 34 px).
+// The badge is widened from 32 px to 36 px so a two-digit count keeps
+// >= 2 px clearance on each side. 34 px is the asserted floor (the ticket's
+// widened range starts at 34 px).
 const MIN_BADGE_SIZE = 34;
 
 /**
@@ -128,14 +129,14 @@ test.describe('Deck count badge is readable (#172)', () => {
         expectBottomRightBadge(badge);
         expectTextFits(badge);
 
-        // The pixel font family is retained, but since #205 the badge digits
-        // use the numeric font (Silkscreen) rather than the display font.
+        // Since #213 the badge digits use the display font (Pixelify Sans) —
+        // the same family the owner finds readable on the AI opponent names.
         const firstFamily = (value) =>
             value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
-        expect(firstFamily(badge.style.fontFamily)).toBe('silkscreen');
-        expect(firstFamily(badge.style.fontFamily)).not.toBe(firstFamily(badge.style.displayFont));
-        // The display font stays in the fallback stack.
-        expect(badge.style.fontFamily.toLowerCase()).toContain('pixelify sans');
+        expect(firstFamily(badge.style.fontFamily)).toBe('pixelify sans');
+        expect(firstFamily(badge.style.fontFamily)).toBe(firstFamily(badge.style.displayFont));
+        // The numeric font no longer leads the badge stack.
+        expect(firstFamily(badge.style.fontFamily)).not.toBe('silkscreen');
     });
 
     test('desktop: a two-digit deck count fits without overflow', async ({page}) => {
