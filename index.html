@@ -203,14 +203,16 @@
         >
             <div class="modal-overlay" data-modal-close="peek-modal"></div>
             <div class="modal-content">
-                <h2 id="peek-title" class="modal-title">See the Future</h2>
-                <p class="modal-description">Top 3 cards in the draw pile:</p>
-                <div id="peek-cards" class="peek-cards">
-                    <!-- Top 3 cards displayed here -->
+                <div class="modal-body">
+                    <h2 id="peek-title" class="modal-title">See the Future</h2>
+                    <p class="modal-description">Top 3 cards in the draw pile:</p>
+                    <div id="peek-cards" class="peek-cards">
+                        <!-- Top 3 cards displayed here -->
+                    </div>
+                    <button class="btn btn--primary modal-close" data-modal-close="peek-modal">
+                        Got It
+                    </button>
                 </div>
-                <button class="btn btn--primary modal-close" data-modal-close="peek-modal">
-                    Got It
-                </button>
             </div>
         </div>
 
@@ -224,14 +226,18 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content">
-                <h2 id="defuse-title" class="modal-title">Place Exploding Kitten Back in Deck</h2>
-                <p class="modal-description">
-                    Choose where to place the Exploding Kitten in the draw pile:
-                </p>
-                <div id="defuse-deck-picker" class="deck-picker">
-                    <!-- Deck position slider/picker -->
+                <div class="modal-body">
+                    <h2 id="defuse-title" class="modal-title">
+                        Place Exploding Kitten Back in Deck
+                    </h2>
+                    <p class="modal-description">
+                        Choose where to place the Exploding Kitten in the draw pile:
+                    </p>
+                    <div id="defuse-deck-picker" class="deck-picker">
+                        <!-- Deck position slider/picker -->
+                    </div>
+                    <button id="defuse-confirm-btn" class="btn btn--primary">Place Here</button>
                 </div>
-                <button id="defuse-confirm-btn" class="btn btn--primary">Place Here</button>
             </div>
         </div>
 
@@ -245,9 +251,11 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content">
-                <h2 id="favor-target-title" class="modal-title">Choose Player to Favor</h2>
-                <div id="favor-target-list" class="target-list">
-                    <!-- Other players listed here -->
+                <div class="modal-body">
+                    <h2 id="favor-target-title" class="modal-title">Choose Player to Favor</h2>
+                    <div id="favor-target-list" class="target-list">
+                        <!-- Other players listed here -->
+                    </div>
                 </div>
             </div>
         </div>
@@ -262,9 +270,11 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content">
-                <h2 id="favor-give-title" class="modal-title">Choose a Card to Give</h2>
-                <div id="favor-give-cards" class="card-selection">
-                    <!-- Player's cards displayed for selection -->
+                <div class="modal-body">
+                    <h2 id="favor-give-title" class="modal-title">Choose a Card to Give</h2>
+                    <div id="favor-give-cards" class="card-selection">
+                        <!-- Player's cards displayed for selection -->
+                    </div>
                 </div>
             </div>
         </div>
@@ -279,16 +289,18 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content">
-                <h2 id="combo-title" class="modal-title">Build a Combo</h2>
-                <p class="modal-description">Select cards from your hand to form a combo:</p>
-                <div id="combo-card-selector" class="card-selection">
-                    <!-- Cards for combo building -->
-                </div>
-                <div class="modal-actions">
-                    <button id="combo-confirm-btn" class="btn btn--primary">Play Combo</button>
-                    <button class="btn btn--secondary" data-modal-close="combo-modal">
-                        Cancel
-                    </button>
+                <div class="modal-body">
+                    <h2 id="combo-title" class="modal-title">Build a Combo</h2>
+                    <p class="modal-description">Select cards from your hand to form a combo:</p>
+                    <div id="combo-card-selector" class="card-selection">
+                        <!-- Cards for combo building -->
+                    </div>
+                    <div class="modal-actions">
+                        <button id="combo-confirm-btn" class="btn btn--primary">Play Combo</button>
+                        <button class="btn btn--secondary" data-modal-close="combo-modal">
+                            Cancel
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -303,14 +315,16 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content modal-content--small">
-                <h2 id="nope-title" class="modal-title">Do you want to Nope?</h2>
-                <p class="modal-description">
-                    Another player played a card. Do you want to cancel it?
-                </p>
-                <div id="nope-countdown" class="nope-countdown" aria-live="polite"></div>
-                <div class="modal-actions modal-actions--centered">
-                    <button id="nope-yes-btn" class="btn btn--danger">Nope!</button>
-                    <button id="nope-no-btn" class="btn btn--secondary">Let It Happen</button>
+                <div class="modal-body">
+                    <h2 id="nope-title" class="modal-title">Do you want to Nope?</h2>
+                    <p class="modal-description">
+                        Another player played a card. Do you want to cancel it?
+                    </p>
+                    <div id="nope-countdown" class="nope-countdown" aria-live="polite"></div>
+                    <div class="modal-actions modal-actions--centered">
+                        <button id="nope-yes-btn" class="btn btn--danger">Nope!</button>
+                        <button id="nope-no-btn" class="btn btn--secondary">Let It Happen</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -325,19 +339,21 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content">
-                <h2 id="three-kind-title" class="modal-title">Name a Card</h2>
-                <p class="modal-description">Which card do you want to steal? Name it:</p>
-                <div class="card-name-row">
-                    <select
-                        id="card-name-select"
-                        class="form-select"
-                        aria-label="Select card type to steal"
-                    >
-                        <!-- Card types for naming -->
-                    </select>
-                    <!-- The selected type's 32x32 preview is inserted here. -->
+                <div class="modal-body">
+                    <h2 id="three-kind-title" class="modal-title">Name a Card</h2>
+                    <p class="modal-description">Which card do you want to steal? Name it:</p>
+                    <div class="card-name-row">
+                        <select
+                            id="card-name-select"
+                            class="form-select"
+                            aria-label="Select card type to steal"
+                        >
+                            <!-- Card types for naming -->
+                        </select>
+                        <!-- The selected type's 32x32 preview is inserted here. -->
+                    </div>
+                    <button id="three-kind-confirm-btn" class="btn btn--primary">Steal Card</button>
                 </div>
-                <button id="three-kind-confirm-btn" class="btn btn--primary">Steal Card</button>
             </div>
         </div>
 
@@ -351,10 +367,12 @@
         >
             <div class="modal-overlay"></div>
             <div class="modal-content">
-                <h2 id="discard-browser-title" class="modal-title">Browse Discard Pile</h2>
-                <p class="modal-description">Choose a card to take:</p>
-                <div id="discard-cards" class="card-grid">
-                    <!-- Discarded cards displayed here -->
+                <div class="modal-body">
+                    <h2 id="discard-browser-title" class="modal-title">Browse Discard Pile</h2>
+                    <p class="modal-description">Choose a card to take:</p>
+                    <div id="discard-cards" class="card-grid">
+                        <!-- Discarded cards displayed here -->
+                    </div>
                 </div>
             </div>
         </div>

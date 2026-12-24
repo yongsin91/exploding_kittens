@@ -598,22 +598,79 @@ input::placeholder {
     animation: fadeIn var(--transition-normal);
 }
 
+/* Stepped ("pixel-rounded") corners (#203): a 3-step stair cut out of each
+   corner — 1 px, 2 px and 4 px steps for a 7 px deep cut, whole pixels only.
+   Hard axis-aligned edges, no anti-aliased arcs. */
 .modal-content {
+    --modal-stair-clip: polygon(
+        7px 0,
+        calc(100% - 7px) 0,
+        calc(100% - 7px) 1px,
+        calc(100% - 6px) 1px,
+        calc(100% - 6px) 3px,
+        calc(100% - 4px) 3px,
+        calc(100% - 4px) 7px,
+        100% 7px,
+        100% calc(100% - 7px),
+        calc(100% - 4px) calc(100% - 7px),
+        calc(100% - 4px) calc(100% - 3px),
+        calc(100% - 6px) calc(100% - 3px),
+        calc(100% - 6px) calc(100% - 1px),
+        calc(100% - 7px) calc(100% - 1px),
+        calc(100% - 7px) 100%,
+        7px 100%,
+        7px calc(100% - 1px),
+        6px calc(100% - 1px),
+        6px calc(100% - 3px),
+        4px calc(100% - 3px),
+        4px calc(100% - 7px),
+        0 calc(100% - 7px),
+        0 7px
+    );
     position: relative;
     background-color: var(--palette-surface);
     border: 1px solid var(--palette-outline);
     border-radius: 0;
-    padding: var(--spacing-xl);
+    /* The scrollable content lives in .modal-body so these background layers
+       stay put while a long list scrolls. */
+    padding: 0;
     max-width: 500px;
     width: 90%;
     max-height: 90vh;
-    overflow-y: auto;
+    overflow: hidden;
+    clip-path: var(--modal-stair-clip);
     animation: slideIn var(--transition-normal);
     z-index: var(--z-modal-content);
 }
 
+/* The rectangular border is clipped away at the stair cuts, so the 1 px
+   outline is painted as a full outline box behind an inset surface box. */
+.modal-content::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background-color: var(--palette-outline);
+    pointer-events: none;
+}
+
+/* Inset surface box: one pixel in from the outline layer, with the same stair
+   cut, which leaves a continuous hard 1 px border around the stepped shape.
+   This is also the modal's scroll container (overflow-y: auto). */
+.modal-body {
+    position: relative;
+    z-index: 1;
+    padding: var(--spacing-xl);
+    max-height: calc(90vh - 2px);
+    overflow-y: auto;
+    background-color: var(--palette-surface);
+    clip-path: var(--modal-stair-clip);
+}
+
 .modal-content--small {
     max-width: 350px;
+}
+
+.modal-content--small .modal-body {
     padding: var(--spacing-lg);
 }
 
@@ -1458,6 +1515,9 @@ input::placeholder {
 
     .modal-content {
         max-width: 90%;
+    }
+
+    .modal-body {
         padding: var(--spacing-lg);
     }
 
@@ -1568,11 +1628,17 @@ input::placeholder {
 
     .modal-content {
         width: 95%;
+    }
+
+    .modal-body {
         padding: var(--spacing-lg);
     }
 
     .modal-content--small {
         width: 90%;
+    }
+
+    .modal-content--small .modal-body {
         padding: var(--spacing-md);
     }
 
