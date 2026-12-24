@@ -97,6 +97,65 @@ function createCardImage(asset, alt) {
     return img;
 }
 
+// Modal titles that carry a card's pixel icon instead of the legacy emoji
+// text (#199). The wording itself stays in index.html; only the icon is
+// rendered here because the manifest lives in JS (00-assets.js).
+const MODAL_TITLE_ICONS = Object.freeze({
+    'peek-title': 'see_the_future',
+    'defuse-title': 'defuse',
+    'favor-target-title': 'favor',
+    'nope-title': 'nope'
+});
+
+function createModalTitleIcon(type) {
+    const assets = ASSETS.cards[type];
+    if (!assets) return null;
+
+    const img = document.createElement('img');
+    img.className = 'modal-title__icon';
+    img.src = assets.icon.src;
+    // Decorative: the title text already names the modal.
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.width = assets.icon.width;
+    img.height = assets.icon.height;
+    img.draggable = false;
+    return img;
+}
+
+/**
+ * Prepend each mapped title's manifest icon and wrap the static wording in a
+ * span, so dynamic title updates (the nope stack counter) keep the icon.
+ */
+function renderModalTitleIcons() {
+    Object.keys(MODAL_TITLE_ICONS).forEach(function (id) {
+        const title = document.getElementById(id);
+        if (!title || title.querySelector('.modal-title__icon')) return;
+
+        const textEl = document.createElement('span');
+        textEl.className = 'modal-title__text';
+        textEl.textContent = title.textContent.trim();
+
+        const icon = createModalTitleIcon(MODAL_TITLE_ICONS[id]);
+        title.textContent = '';
+        title.classList.add('modal-title--with-icon');
+        if (icon) title.appendChild(icon);
+        title.appendChild(textEl);
+    });
+}
+
+/**
+ * The element that carries a modal title's wording (the inner span once
+ * renderModalTitleIcons has run, otherwise the heading itself).
+ * @param {string} id
+ * @returns {HTMLElement|null}
+ */
+function getModalTitleTextElement(id) {
+    const title = document.getElementById(id);
+    if (!title) return null;
+    return title.querySelector('.modal-title__text') || title;
+}
+
 function getCardClass(cardType) {
     const classMap = {
         exploding_kitten: 'exploding',
@@ -1085,14 +1144,14 @@ function renderNopeModal(state) {
     const pendingAction = data.pendingAction || {};
     const eligiblePlayers = data.eligiblePlayers || [];
 
-    const titleEl = document.getElementById('nope-title');
+    const titleEl = getModalTitleTextElement('nope-title');
     if (titleEl) {
         const nopeCount = nopeStack.length;
         const status = nopeCount % 2 === 1 ? 'CANCELLED' : 'PROCEEDS';
         titleEl.textContent =
             nopeCount > 0
-                ? '⏱️ Nope Stack: ' + nopeCount + ' (' + status + ')'
-                : '⏱️ Do you want to Nope?';
+                ? 'Nope Stack: ' + nopeCount + ' (' + status + ')'
+                : 'Do you want to Nope?';
     }
 
     const descEl = document.querySelector('#nope-modal .modal-description');
@@ -1322,6 +1381,8 @@ function renderStats(state) {
 
 function init() {
     cacheDOM();
+    // Titles are static in index.html; the pixel icons come from the manifest.
+    renderModalTitleIcons();
     if (dom.logToggle) {
         dom.logToggle.addEventListener('click', toggleLogDrawer);
     }
