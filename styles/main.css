@@ -1032,7 +1032,11 @@ input::placeholder {
 .game-container {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    /* Issue #218: a fixed 100vh clipped the middle region once a large hand
+       wrapped. min-height keeps a viewport-sized floor while allowing the
+       phone's dynamic toolbar to settle (dvh, with a vh fallback). */
+    min-height: 100vh;
+    min-height: 100dvh;
     width: 100%;
     background-color: transparent;
 }
@@ -1163,11 +1167,18 @@ input::placeholder {
 .game-board {
     flex: 1;
     display: flex;
+    /* Issue #218: keep the piles centred while they fit, but fall back to the
+       start edge when the large hand squeezes the region so every part of the
+       piles can be scrolled to (plain `center` clips the top half forever). */
     align-items: center;
+    align-items: safe center;
     justify-content: center;
     gap: var(--spacing-xl);
     padding: var(--spacing-md) var(--spacing-lg);
-    overflow: hidden;
+    /* Issue #218: the middle region is the scroll container. The header and
+       the hand/action footer stay pinned; the piles scroll inside this region. */
+    overflow-x: hidden;
+    overflow-y: auto;
     min-height: 0;
 }
 
