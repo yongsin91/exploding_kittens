@@ -808,11 +808,13 @@ input::placeholder {
 
 /* Titles that show a card's manifest icon (#199): the 32×32 pixel icon at 1×,
    vertically centred with the wording inside the padded title band. Only the
-   four mapped titles get this layout, so text-only titles are unchanged. */
+   four mapped titles get this layout, so text-only titles are unchanged.
+   #214: the icon needs a deliberate gutter from the wording — the old 4 px
+   (--spacing-xs) read as missing padding. */
 .modal-title--with-icon {
     display: flex;
     align-items: center;
-    gap: var(--spacing-xs);
+    gap: var(--spacing-sm);
 }
 
 .modal-title__icon {
