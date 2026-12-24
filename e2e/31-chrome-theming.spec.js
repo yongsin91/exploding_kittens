@@ -92,6 +92,14 @@ test.describe('Pixel-art chrome (#178)', () => {
 
         await setupControlledGame(page);
 
+        // The click that started the game can leave the cursor over the draw
+        // button now that the action bar is larger (#227); park it and let the
+        // hover transition settle before measuring the resting fill.
+        await page.mouse.move(0, 0);
+        await expect
+            .poll(async () => (await chrome(page, '#draw-btn')).backgroundColor)
+            .toBe(PALETTE.surface);
+
         const secondary = await chrome(page, '#draw-btn');
         expect(secondary.borderStyle).toBe('solid');
         expect(secondary.borderWidth).toBe('1px');
