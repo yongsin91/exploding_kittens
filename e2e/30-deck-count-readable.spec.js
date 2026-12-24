@@ -125,11 +125,14 @@ test.describe('Deck count badge is readable (#172)', () => {
         expectBottomRightBadge(badge);
         expectTextFits(badge);
 
-        // The pixel display font from #168 is retained.
+        // The pixel font family is retained, but since #205 the badge digits
+        // use the numeric font (Silkscreen) rather than the display font.
         const firstFamily = (value) =>
             value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
-        expect(firstFamily(badge.style.fontFamily)).toBe(firstFamily(badge.style.displayFont));
-        expect(firstFamily(badge.style.fontFamily)).toBe('pixelify sans');
+        expect(firstFamily(badge.style.fontFamily)).toBe('silkscreen');
+        expect(firstFamily(badge.style.fontFamily)).not.toBe(firstFamily(badge.style.displayFont));
+        // The display font stays in the fallback stack.
+        expect(badge.style.fontFamily.toLowerCase()).toContain('pixelify sans');
     });
 
     test('desktop: a two-digit deck count fits without overflow', async ({page}) => {
