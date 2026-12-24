@@ -233,6 +233,8 @@ test.describe('Card images (#90)', () => {
         const expected = ['defuse', 'rainbow_cat', 'exploding_kitten'].map(
             (type) => manifest.cards[type].icon.src
         );
-        expect(sources).toEqual(expected);
+        // The hand groups identical cards by type (#228), so compare the set,
+        // not acquisition order.
+        expect(sources.slice().sort()).toEqual(expected.slice().sort());
     });
 });

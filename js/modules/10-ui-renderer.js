@@ -65,6 +65,41 @@ function cacheDOM() {
     };
 }
 
+// Display order for the hand and combo view (#228): CARD_TYPES order, so
+// identical cards sit together and the order is deterministic. Cards with an
+// unknown type sort last.
+const CARD_TYPE_ORDER = Object.freeze(
+    Object.keys(CARD_TYPES).reduce(function (order, type, index) {
+        order[type] = index;
+        return order;
+    }, {})
+);
+
+/**
+ * Return a display-ordered copy of a hand. Pure: the input array (game state)
+ * is never mutated or reordered. Ties are broken by instanceId so the same
+ * hand always renders in the same order.
+ * @param {Array<{type: string, instanceId: string}>} cards
+ * @returns {Array<{type: string, instanceId: string}>}
+ */
+function sortHandForDisplay(cards) {
+    if (!Array.isArray(cards)) return [];
+
+    return cards.slice().sort(function (a, b) {
+        const orderA = CARD_TYPE_ORDER[a && a.type];
+        const orderB = CARD_TYPE_ORDER[b && b.type];
+        const rankA = orderA === undefined ? Number.MAX_SAFE_INTEGER : orderA;
+        const rankB = orderB === undefined ? Number.MAX_SAFE_INTEGER : orderB;
+        if (rankA !== rankB) return rankA - rankB;
+
+        const idA = (a && a.instanceId) || '';
+        const idB = (b && b.instanceId) || '';
+        if (idA < idB) return -1;
+        if (idA > idB) return 1;
+        return 0;
+    });
+}
+
 const CARD_ABBREVIATIONS = Object.freeze({
     exploding_kitten: 'EK',
     defuse: 'DF',
@@ -670,9 +705,13 @@ function renderPlayerHand(state) {
         return;
     }
 
-    const handIds = player.hand.map(function (c) {
+    // Render a display-ordered copy; state.players[].hand keeps acquisition order.
+    const displayHand = sortHandForDisplay(player.hand);
+    const handIds = displayHand.map(function (c) {
         return c.instanceId;
     });
+    // Keyed on the display order so an unchanged hand (even if the state array
+    // itself is reordered) never rebuilds the DOM or replays deal animations.
     const handKey = state.currentPlayerIndex + ':' + handIds.join(',');
 
     if (handKey === lastHandKey) {
@@ -695,7 +734,7 @@ function renderPlayerHand(state) {
     const modalActive = state.activeModal !== null;
     const canPlay = turnPhase === 'action' && !nopeActive && !modalActive;
 
-    player.hand.forEach(function (card, index) {
+    displayHand.forEach(function (card, index) {
         const cardEl = renderCard(card, {
             clickable: canPlay,
             disabled: !canPlay,
@@ -706,7 +745,7 @@ function renderPlayerHand(state) {
             }
         });
 
-        const totalCards = player.hand.length;
+        const totalCards = displayHand.length;
         const maxRotation = 15;
         const rotation =
             totalCards > 1
@@ -1119,9 +1158,11 @@ function renderComboModal(state) {
     const player = state.players[state.currentPlayerIndex];
     if (!player) return;
 
-    const catCards = player.hand.filter(function (c) {
-        return c.cornerIcon;
-    });
+    const catCards = sortHandForDisplay(
+        player.hand.filter(function (c) {
+            return c.cornerIcon;
+        })
+    );
 
     catCards.forEach(function (card) {
         const cardEl = renderCard(card, {
@@ -1450,4 +1491,12 @@ const UIRenderer = Object.freeze({
     playEffect: playEffect
 });
 
-export {UIRenderer, effectScale, effectStyle, getOpponents, getLogToggleState, playerAvatarIndex};
+export {
+    UIRenderer,
+    effectScale,
+    effectStyle,
+    getOpponents,
+    getLogToggleState,
+    playerAvatarIndex,
+    sortHandForDisplay
+};
