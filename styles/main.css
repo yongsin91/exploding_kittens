@@ -375,6 +375,10 @@ input::placeholder {
 }
 
 .slider-value {
+    /* Numeric readout (setup player count) — numeric font (#205). The
+       defuse readout reuses this class for mixed text and overrides the
+       family back to --font-display below. */
+    font-family: var(--font-numeric);
     min-width: 40px;
     text-align: center;
     font-weight: var(--font-weight-bold);
@@ -657,7 +661,8 @@ input::placeholder {
 }
 
 .nope-countdown {
-    font-family: var(--font-display);
+    /* Numeric readout ("3s") — numeric font (#205). */
+    font-family: var(--font-numeric);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     color: var(--color-card-nope);
@@ -901,14 +906,17 @@ input::placeholder {
     box-shadow: var(--shadow-sm);
 }
 
-/* Deck-count badge (issue #172). 12 px Pixelify Sans digits were below the
-   font's readable threshold: the coarse "2" curve closed and read as an
-   "8", and a two-digit count barely fit a 24 px circle. The badge is 32 px
-   with --font-size-base (16 px) - the smallest token size at which the "2"
-   keeps its diagonal leg and flat base on a 360 px phone; "29" measures
-   20 px wide, leaving 6 px clearance either side. */
+/* Deck-count badge (issue #172, numeral glyphs #205). 12 px Pixelify Sans
+   digits were below the font's readable threshold: the coarse "2" curve
+   closed and read as an "8", and a two-digit count barely fit a 24 px
+   circle. #205 moved the digits to Silkscreen (--font-numeric), whose "2"
+   and "5" are clearly distinct. Silkscreen's digits are wider (0.875em
+   advance), so at the old 16 px "29" measured 28 px in the 32 px circle —
+   only 2 px of clearance. The badge keeps its 32 px and drops the digits to
+   --font-size-sm (14 px): "29" then measures 24 px, ~4 px clearance either
+   side, still above the #172 readable floor (14 px). */
 .deck-count {
-    font-family: var(--font-display);
+    font-family: var(--font-numeric);
     position: absolute;
     bottom: 4px;
     right: 4px;
@@ -921,7 +929,7 @@ input::placeholder {
     align-items: center;
     justify-content: center;
     font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
@@ -941,7 +949,8 @@ input::placeholder {
 }
 
 .attack-turn-counter {
-    font-family: var(--font-display);
+    /* Numeric readout ("⚔️ 3 turns remaining") — numeric font (#205). */
+    font-family: var(--font-numeric);
     display: block;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
@@ -1237,7 +1246,8 @@ input::placeholder {
 }
 
 .stats-card__value {
-    font-family: var(--font-display);
+    /* Numeric readout — numeric font (#205). */
+    font-family: var(--font-numeric);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     color: var(--color-primary);
