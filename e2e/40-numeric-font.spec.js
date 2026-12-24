@@ -1,28 +1,25 @@
-// Issue #205 — numeric readouts are unreadable in Pixelify Sans: the glyph's
-// open silhouette makes "5" read like a mirrored "2". The fix is a second
-// self-hosted pixel font for numerals, Silkscreen (OFL), exposed as
-// --font-numeric and applied to numeric-only readouts:
-//   #attack-turn-counter, #nope-countdown, .stats-card__value,
-//   #player-count-display (.slider-value on the setup screen).
-// Mixed text (the defuse readout "N cards", opponent "N cards") keeps the
-// display font — verified here so the split does not leak.
+// Issue #205 introduced a second self-hosted pixel font for numerals,
+// Silkscreen (OFL), because Pixelify Sans' "5" could read like a mirrored "2".
+// #213 moved the deck count back to the display font (Pixelify Sans, semibold).
 //
-// Issue #213 — the draw-pile number is the one deliberate exception: the owner
-// finds the display font (Pixelify Sans, semibold) more readable for the deck
-// count, so #deck-count now uses --font-display while every other numeral
-// stays on Silkscreen.
+// Issue #224 — "Pixelify Sans everywhere": every remaining Silkscreen numeral
+// (#attack-turn-counter, #nope-countdown, .stats-card__value,
+// #player-count-display/.slider-value) now uses the display font too.
+// Silkscreen is retired — its @font-face rules, --font-numeric variable and
+// woff2 assets are gone.
 //
-// These tests pin: the remaining numerals resolve to Silkscreen, the deck count
-// resolves to the display font, the fonts are really loaded (self-hosted, no
-// CDN), and a two-digit deck count still fits the 36 px badge on desktop and on
-// a 360 px phone. #207 keeps the numeric sizes on Silkscreen's 8 px design
-// grid so the digit strokes stay crisp; #213 keeps the 16 px deck-count size.
+// These tests pin: every numeric readout resolves to the display font, mixed
+// text keeps the display font (no leak), the font is really loaded from the
+// self-hosted files (no CDN), no element resolves to Silkscreen any more, and
+// a two-digit deck count still fits the 36 px badge on desktop and on a 360 px
+// phone. #207's 8 px grid died with Silkscreen; the #172/#207 readable floor
+// and fit/clearance assertions stay.
 
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
-const NUMERIC_FONT = 'Silkscreen';
 const DISPLAY_FONT = 'Pixelify Sans';
+const RETIRED_FONT = 'Silkscreen';
 const EXTERNAL_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 /**
@@ -48,20 +45,7 @@ async function computedFontFamily(page, selector) {
 }
 
 /**
- * Assert an element's numerals resolve to Silkscreen.
- * @param {import('@playwright/test').Page} page
- * @param {string} selector
- */
-async function expectNumericFont(page, selector) {
-    await expect.poll(() => computedFontFamily(page, selector)).toContain(NUMERIC_FONT);
-    const family = await computedFontFamily(page, selector);
-    expect(firstFamily(family)).toBe(NUMERIC_FONT.toLowerCase());
-    // The display font stays in the stack as the fallback.
-    expect(family).toContain(DISPLAY_FONT);
-}
-
-/**
- * Assert an element's numerals resolve to the display font (#213 deck count).
+ * Assert an element's text resolves to the display font first.
  * @param {import('@playwright/test').Page} page
  * @param {string} selector
  */
@@ -69,7 +53,6 @@ async function expectDisplayFont(page, selector) {
     await expect.poll(() => computedFontFamily(page, selector)).toContain(DISPLAY_FONT);
     const family = await computedFontFamily(page, selector);
     expect(firstFamily(family)).toBe(DISPLAY_FONT.toLowerCase());
-    expect(firstFamily(family)).not.toBe(NUMERIC_FONT.toLowerCase());
 }
 
 /**
@@ -152,18 +135,15 @@ function expectTwoDigitsFitBadge(badge) {
     expect(style.textHeight).toBeLessThanOrEqual(box.height - 4);
     expect(style.scrollWidth).toBeLessThanOrEqual(style.clientWidth);
     expect(style.scrollHeight).toBeLessThanOrEqual(style.clientHeight);
-    // #172's readable floor is still met, and #207 snaps the size to the
-    // Silkscreen 8 px grid (16 px, not the old off-grid 14 px).
+    // #172/#207's readable floor is still met. The 8 px grid died with
+    // Silkscreen (#224); the 16 px deck-count size stays.
     expect(style.fontSize).toBeGreaterThanOrEqual(16);
-    expect(style.fontSize % 8).toBe(0);
     expect(box.width).toBeGreaterThanOrEqual(34);
     expect(box.height).toBeGreaterThanOrEqual(34);
 }
 
-test.describe('Numeric readouts use Silkscreen (#205)', () => {
-    test('deck count uses the display font; attack counter and nope countdown use numeric', async ({
-        page
-    }) => {
+test.describe('Numeric readouts use the display font (#224)', () => {
+    test('deck count, attack counter and nope countdown use the display font', async ({page}) => {
         const requests = [];
         page.on('request', (request) => requests.push(request.url()));
 
@@ -180,7 +160,7 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
             window.UIRenderer.forceRender();
         });
         await expect(page.locator('#attack-turn-counter')).toBeVisible();
-        await expectNumericFont(page, '.attack-turn-counter');
+        await expectDisplayFont(page, '.attack-turn-counter');
 
         // Nope countdown — "3s" inside the nope modal.
         await page.evaluate(() => {
@@ -197,23 +177,23 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
         });
         await expect(page.locator('#nope-countdown')).toBeVisible();
         await expect(page.locator('#nope-countdown')).toHaveText('3s');
-        await expectNumericFont(page, '.nope-countdown');
+        await expectDisplayFont(page, '.nope-countdown');
 
-        // Both self-hosted weights really load (no Google Fonts CDN below).
-        expect(await isFontLoaded(page, NUMERIC_FONT, 700)).toBe(true);
-        expect(await isFontLoaded(page, NUMERIC_FONT, 400)).toBe(true);
-        // The deck count's display font loads at its semibold weight too.
+        // The single self-hosted font really loads at the weights the readouts
+        // use (semibold numerals, regular + bold body/headings); no CDN.
+        expect(await isFontLoaded(page, DISPLAY_FONT, 400)).toBe(true);
         expect(await isFontLoaded(page, DISPLAY_FONT, 600)).toBe(true);
+        expect(await isFontLoaded(page, DISPLAY_FONT, 700)).toBe(true);
         const external = requests.filter((url) =>
             EXTERNAL_FONT_HOSTS.some((host) => url.includes(host))
         );
         expect(external).toEqual([]);
     });
 
-    test('game-over stats values and setup player count use the numeric font', async ({page}) => {
+    test('game-over stats values and setup player count use the display font', async ({page}) => {
         // Setup screen: the player-count readout is a bare digit readout.
         await gotoGame(page);
-        await expectNumericFont(page, '#player-count-display');
+        await expectDisplayFont(page, '#player-count-display');
 
         await startGame(page, {playerCount: 2, gameMode: 'ai'});
         await waitForHumanTurn(page);
@@ -229,10 +209,10 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
         });
         await expect(page.locator('#game-over-screen')).toHaveClass(/screen--active/);
         await expect(page.locator('#stats-container .stats-card__value').first()).toBeVisible();
-        await expectNumericFont(page, '.stats-card__value');
+        await expectDisplayFont(page, '.stats-card__value');
     });
 
-    test('mixed text keeps the display font (no leak of the numeric font)', async ({page}) => {
+    test('mixed text keeps the display font (no leak of a numeric-only font)', async ({page}) => {
         await setupControlledGame(page, {handCards: ['defuse', 'skip'], playerCount: 2});
 
         // Opponent card count: "5 cards" — prose, display font.
@@ -251,6 +231,37 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
         expect(firstFamily(readoutFamily)).toBe(DISPLAY_FONT.toLowerCase());
     });
 
+    test('no element in the game resolves to the retired Silkscreen font', async ({page}) => {
+        await setupControlledGame(page, {handCards: ['skip', 'defuse'], playerCount: 3});
+
+        const retired = await page.evaluate((retired) => {
+            const firstFamily = (value) =>
+                value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
+            const offenders = [];
+            document.querySelectorAll('body *').forEach((el) => {
+                const style = getComputedStyle(el);
+                if (firstFamily(style.fontFamily) !== retired) return;
+                offenders.push(
+                    el.id ||
+                        (typeof el.className === 'string' && el.className.trim()) ||
+                        el.tagName.toLowerCase()
+                );
+            });
+            return offenders;
+        }, RETIRED_FONT.toLowerCase());
+        expect(retired).toEqual([]);
+
+        // No Silkscreen @font-face is registered any more (removing the rule
+        // is what makes `fonts.check` fall back); the font set must not list
+        // the retired family at all.
+        const registered = await page.evaluate(() =>
+            Array.from(document.fonts)
+                .map((face) => face.family.replace(/["']/g, '').toLowerCase())
+                .filter((family) => family === 'silkscreen')
+        );
+        expect(registered).toEqual([]);
+    });
+
     test('desktop: a two-digit deck count fits the 36 px badge in the display font', async ({
         page
     }) => {
@@ -265,7 +276,7 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
     test.describe('360 px phone viewport', () => {
         test.use({viewport: {width: 360, height: 740}});
 
-        test('360 px: numeric readouts use Silkscreen and stay on-screen', async ({page}) => {
+        test('360 px: numeric readouts use the display font and stay on-screen', async ({page}) => {
             await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
 
             await expectDisplayFont(page, '#deck-count');
@@ -277,7 +288,7 @@ test.describe('Numeric readouts use Silkscreen (#205)', () => {
                 window.UIRenderer.forceRender();
             });
             await expect(page.locator('#attack-turn-counter')).toBeVisible();
-            await expectNumericFont(page, '.attack-turn-counter');
+            await expectDisplayFont(page, '.attack-turn-counter');
 
             const badge = await readDeckBadge(page);
             expectTwoDigitsFitBadge(badge);

@@ -11,13 +11,14 @@
 //   - .log-entry (log drawer opened with the real toggle)
 //   - setup form controls (input / select / textarea via --font-family)
 //   - body itself, so nothing player-visible can silently fall back to sans
-// and re-checks the untouched Silkscreen numeral policy (#205/#207/#213).
+// and re-checks that the numeric readouts follow the same constant font (#224:
+// Silkscreen retired; every numeral resolves to the display font).
 
 const {test, expect} = require('@playwright/test');
 const {gotoGame, setupControlledGame} = require('./helpers');
 
 const DISPLAY_FONT = 'Pixelify Sans';
-const NUMERIC_FONT = 'Silkscreen';
+const RETIRED_FONT = 'Silkscreen';
 
 /**
  * First (highest-priority) family of an element's computed font-family.
@@ -178,22 +179,30 @@ test.describe('Constant pixel font (issue #222)', () => {
         expect(entry.scrollWidth).toBeLessThanOrEqual(entry.clientWidth + 1);
     });
 
-    test('Silkscreen numeral policy is untouched by the constant font', async ({page}) => {
+    test('numeric readouts follow the constant font (Silkscreen retired, #224)', async ({page}) => {
         await gotoGame(page);
 
-        // Setup player-count readout stays on Silkscreen.
-        await expect
-            .poll(() => computedFontFamily(page, '#player-count-display'))
-            .toContain(NUMERIC_FONT);
-        expect(firstFamily(await computedFontFamily(page, '#player-count-display'))).toBe(
-            NUMERIC_FONT.toLowerCase()
-        );
-
-        // Form labels/controls moved to the display font, the numeric readout
-        // inside the same form group did not.
+        // The setup player-count readout used to be the last Silkscreen
+        // holdout; #224 moves it onto the display font.
+        await expectDisplayFont(page, '#player-count-display');
         await expectDisplayFont(page, '.form-label');
-        expect(firstFamily(await computedFontFamily(page, '#player-count-display'))).not.toBe(
-            DISPLAY_FONT.toLowerCase()
-        );
+
+        // Nothing in the game resolves to the retired numeric font.
+        const retired = await page.evaluate((retired) => {
+            const firstFamily = (value) =>
+                value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
+            const offenders = [];
+            document.querySelectorAll('body *').forEach((el) => {
+                if (firstFamily(getComputedStyle(el).fontFamily) === retired) {
+                    offenders.push(
+                        el.id ||
+                            (typeof el.className === 'string' && el.className.trim()) ||
+                            el.tagName.toLowerCase()
+                    );
+                }
+            });
+            return offenders;
+        }, RETIRED_FONT.toLowerCase());
+        expect(retired).toEqual([]);
     });
 });

@@ -65,8 +65,8 @@
     --spacing-2xl: 3rem;
 
     /* ===== Typography ===== */
-    /* #222: the game is a single constant font — --font-display (Pixelify
-       Sans). --font-numeric and --font-display live in styles/fonts.css. */
+    /* #222/#224: the game is a single constant font — --font-display
+       (Pixelify Sans). It lives in styles/fonts.css. */
     --font-family: var(--font-display);
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.875rem;
@@ -510,15 +510,15 @@ input::placeholder {
 }
 
 .slider-value {
-    /* Numeric readout (setup player count) — numeric font (#205). The
-       defuse readout reuses this class for mixed text and overrides the
-       family back to --font-display below. #207: Silkscreen is drawn on an
-       8 px design grid; 16 px keeps the digit strokes crisp (--font-size-lg
-       resolved to an off-grid 20 px). */
-    font-family: var(--font-numeric);
+    /* Numeric readout (setup player count). #224: Silkscreen retired — the
+       display font at the same semibold weight as the deck count. The defuse
+       readout reuses this class for mixed text and also stays on the display
+       font. 16 px keeps the #172/#207 readable floor (--font-size-lg resolved
+       to an off-grid 20 px under Silkscreen). */
+    font-family: var(--font-display);
     min-width: 40px;
     text-align: center;
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-semibold);
     color: var(--color-primary);
     font-size: 16px;
 }
@@ -847,12 +847,12 @@ input::placeholder {
 }
 
 .nope-countdown {
-    /* Numeric readout ("3s") — numeric font (#205). #207 snaps the size to
-       Silkscreen's 8 px design grid (was an off-grid 20 px) so the "3"/"s"
-       strokes stay crisp. */
-    font-family: var(--font-numeric);
+    /* Numeric readout ("3s"). #224: display font (Silkscreen retired) at the
+       semibold weight shared by every numeral readout. The 24 px size is the
+       #207 readable size (16 px on phones); no 8 px grid any more. */
+    font-family: var(--font-display);
     font-size: 24px;
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-semibold);
     color: var(--color-card-nope);
     text-align: center;
     margin-bottom: var(--spacing-md);
@@ -1113,9 +1113,9 @@ input::placeholder {
 
    #213 returns the deck count to the display font (Pixelify Sans) at the same
    semibold weight as the opponent names — the owner compared the two and finds
-   Pixelify more readable for the deck pile. This is the one deliberate
-   exception: every other numeral stays on --font-numeric (Silkscreen). The
-   16 px size and 36 px badge are unchanged; never shrink either to fit. */
+   Pixelify more readable for the deck pile. #224 makes that the rule for every
+   numeral readout and retires Silkscreen. The 16 px size and 36 px badge are
+   unchanged; never shrink either to fit. */
 .deck-count {
     font-family: var(--font-display);
     position: absolute;
@@ -1150,9 +1150,9 @@ input::placeholder {
 }
 
 .attack-turn-counter {
-    /* Numeric readout ("⚔️ 3 turns remaining") — numeric font (#205).
-       #207 snaps the size to Silkscreen's 8 px design grid (was 14 px). */
-    font-family: var(--font-numeric);
+    /* Numeric readout ("⚔️ 3 turns remaining"). #224: display font (Silkscreen
+       retired) at the semibold numeric weight; 16 px keeps the readable floor. */
+    font-family: var(--font-display);
     display: block;
     font-size: 16px;
     font-weight: var(--font-weight-semibold);
@@ -1460,11 +1460,12 @@ input::placeholder {
 }
 
 .stats-card__value {
-    /* Numeric readout — numeric font (#205). #207 snaps the size up to
-       Silkscreen's 8 px design grid (20 px → 24 px). */
-    font-family: var(--font-numeric);
+    /* Numeric readout. #224: display font (Silkscreen retired) at the shared
+       semibold numeric weight. 24 px is the #207 readable size (16 px on
+       phones); the 8 px grid died with Silkscreen. */
+    font-family: var(--font-display);
     font-size: 24px;
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-semibold);
     color: var(--color-primary);
 }
 

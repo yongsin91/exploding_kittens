@@ -1,39 +1,48 @@
-// Issue #207 — Silkscreen is a vector font drawn on an 8 px design grid. It
-// renders crisp at grid multiples (8, 16, 24, ...) but anti-aliases digit
-// strokes together ("4" binds, "2"/"5"/"8" smudge) at off-grid sizes. #205
-// applied --font-numeric at 14 px (--font-size-sm) on the deck badge and left
-// the other numeric readouts at 20 px, so this spec pins the mechanical rule:
-// every element rendered in Silkscreen must use an 8 px multiple and stay at
-// or above the #172 readable floor (14 px; the implementation now starts at
-// 16 px). It also keeps the #172/#205 badge-fit requirement for a real
-// two-digit count at 360 px.
+// Issue #224 — Pixelify Sans everywhere; Silkscreen retired.
 //
-// Issue #213 moved the deck badge to the display font (Pixelify Sans), so it is
-// no longer part of the Silkscreen audit; the badge-fit checks below still
-// apply to the 16 px badge size.
+// #207 snapped every Silkscreen numeric readout to Silkscreen's 8 px design
+// grid (the vector font smudged digit strokes off-grid). #224 retires
+// Silkscreen entirely: all numerals — setup player count, attack turn counter,
+// nope countdown, game-over stats values and the deck count — now resolve to
+// the display font (Pixelify Sans). The 8 px grid was a Silkscreen constraint,
+// so those grid-only assertions are gone; the #172 readable floor (>= 14 px)
+// and the badge-fit/clearance assertions remain.
+//
+// This spec keeps the numeric-readout audit: every readout must resolve to the
+// display font at a readable size, and no element in the game may resolve to
+// Silkscreen any more.
 
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
-const GRID = 8;
+const DISPLAY_FONT = 'Pixelify Sans';
+const RETIRED_FONT = 'Silkscreen';
 const MIN_FONT_SIZE = 14;
 const MIN_BADGE_CLEARANCE = 2;
 
 /**
- * Collect every element currently rendered in the numeric font (Silkscreen).
- * Computed style is read for hidden elements too, so state-gated readouts that
- * already exist in the DOM are still audited.
- * @param {import('@playwright/test').Page} page
- * @returns {Promise<Array<{label: string, fontSize: number, text: string}>>}
+ * First (highest-priority) family of a computed font-family value.
+ * @param {string} value - computed font-family
+ * @returns {string} normalised family name
  */
-async function collectNumericElements(page) {
-    return page.evaluate(() => {
+function firstFamily(value) {
+    return value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
+}
+
+/**
+ * Every element currently rendered in the retired numeric font. Computed
+ * style is read for hidden elements too, so state-gated readouts still count.
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<Array<{label: string, text: string}>>}
+ */
+async function collectRetiredFontElements(page) {
+    return page.evaluate((retired) => {
         const firstFamily = (value) =>
             value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
         const elements = [];
         document.querySelectorAll('body *').forEach((el) => {
             const style = getComputedStyle(el);
-            if (firstFamily(style.fontFamily) !== 'silkscreen') return;
+            if (firstFamily(style.fontFamily) !== retired) return;
             const className =
                 typeof el.className === 'string' && el.className.trim()
                     ? `.${el.className.trim().split(/\s+/).join('.')}`
@@ -41,50 +50,76 @@ async function collectNumericElements(page) {
             const id = el.id ? `#${el.id}` : el.tagName.toLowerCase();
             elements.push({
                 label: `${id}${className}`,
-                fontSize: parseFloat(style.fontSize),
                 text: el.textContent.trim().slice(0, 24)
             });
         });
         return elements;
-    });
+    }, RETIRED_FONT.toLowerCase());
 }
 
 /**
- * Assert every numeric-font element sits on the Silkscreen 8 px grid and is
- * still readable (>= 14 px).
- * @param {Array<{label: string, fontSize: number, text: string}>} elements
+ * Read the computed font family/size of the numeric readouts that are present.
+ * @param {import('@playwright/test').Page} page
+ * @param {string[]} selectors
+ * @returns {Promise<Array<{label: string, fontFamily: string, fontSize: number, text: string}>>}
+ */
+async function readNumericElements(page, selectors) {
+    return page.evaluate((wanted) => {
+        const elements = [];
+        for (const selector of wanted) {
+            document.querySelectorAll(selector).forEach((el) => {
+                const style = getComputedStyle(el);
+                elements.push({
+                    label: selector,
+                    fontFamily: style.fontFamily,
+                    fontSize: parseFloat(style.fontSize),
+                    text: el.textContent.trim().slice(0, 24)
+                });
+            });
+        }
+        return elements;
+    }, selectors);
+}
+
+/**
+ * Assert every numeric readout resolves to the display font and stays at or
+ * above the readable floor (#172/#207), keeping the #224 family pin.
+ * @param {Array<{label: string, fontFamily: string, fontSize: number, text: string}>} elements
  * @param {string[]} expectedLabels - selectors that must appear in the audit
  */
-function expectNumericGrid(elements, expectedLabels) {
+function expectDisplayNumerals(elements, expectedLabels) {
     expect(elements.length).toBeGreaterThan(0);
     for (const label of expectedLabels) {
         expect(
-            elements.some((element) => element.label.includes(label)),
-            `expected ${label} to render in Silkscreen`
+            elements.some((element) => element.label === label),
+            `expected ${label} to be part of the numeric audit`
         ).toBe(true);
     }
     for (const element of elements) {
         expect(
-            element.fontSize,
-            `${element.label} ("${element.text}") must be on the ${GRID} px Silkscreen grid`
-        ).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
+            firstFamily(element.fontFamily),
+            `${element.label} ("${element.text}") must render in ${DISPLAY_FONT}`
+        ).toBe(DISPLAY_FONT.toLowerCase());
         expect(
-            element.fontSize % GRID,
-            `${element.label} ("${element.text}") is ${element.fontSize} px, off the ${GRID} px grid`
-        ).toBe(0);
+            element.fontSize,
+            `${element.label} ("${element.text}") must stay at or above ${MIN_FONT_SIZE} px`
+        ).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
     }
 }
 
-test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
-    test('setup: the player-count readout uses a grid size', async ({page}) => {
+test.describe('Numeric readouts use the display font (#224)', () => {
+    test('setup: the player-count readout uses the display font', async ({page}) => {
         await gotoGame(page);
 
-        const elements = await collectNumericElements(page);
-        expectNumericGrid(elements, ['#player-count-display']);
-        expect(elements.some((element) => element.label.includes('.slider-value'))).toBe(true);
+        const elements = await readNumericElements(page, [
+            '#player-count-display',
+            '.slider-value'
+        ]);
+        expectDisplayNumerals(elements, ['#player-count-display', '.slider-value']);
+        expect(await collectRetiredFontElements(page)).toEqual([]);
     });
 
-    test('in-game: attack counter and nope countdown use grid sizes', async ({page}) => {
+    test('in-game: attack counter and nope countdown use the display font', async ({page}) => {
         await setupControlledGame(page, {handCards: ['skip'], playerCount: 3});
 
         await page.evaluate(() => {
@@ -109,11 +144,16 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
         });
         await expect(page.locator('#nope-countdown')).toBeVisible();
 
-        const elements = await collectNumericElements(page);
-        expectNumericGrid(elements, ['.attack-turn-counter', '#nope-countdown']);
+        const elements = await readNumericElements(page, [
+            '.attack-turn-counter',
+            '#nope-countdown',
+            '#deck-count'
+        ]);
+        expectDisplayNumerals(elements, ['.attack-turn-counter', '#nope-countdown', '#deck-count']);
+        expect(await collectRetiredFontElements(page)).toEqual([]);
     });
 
-    test('game over: stats values use a grid size', async ({page}) => {
+    test('game over: stats values use the display font', async ({page}) => {
         await gotoGame(page);
         await startGame(page, {playerCount: 2, gameMode: 'ai'});
         await waitForHumanTurn(page);
@@ -130,8 +170,9 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
         await expect(page.locator('#game-over-screen')).toHaveClass(/screen--active/);
         await expect(page.locator('#stats-container .stats-card__value').first()).toBeVisible();
 
-        const elements = await collectNumericElements(page);
-        expectNumericGrid(elements, ['.stats-card__value', '#player-count-display']);
+        const elements = await readNumericElements(page, ['.stats-card__value', '#deck-count']);
+        expectDisplayNumerals(elements, ['.stats-card__value', '#deck-count']);
+        expect(await collectRetiredFontElements(page)).toEqual([]);
     });
 
     test.describe('360 px phone viewport', () => {
@@ -153,6 +194,7 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
                 const rect = el.getBoundingClientRect();
                 return {
                     fontSize: parseFloat(computed.fontSize),
+                    fontFamily: computed.fontFamily,
                     text: el.textContent.trim(),
                     textWidth: textRect.width,
                     textHeight: textRect.height,
@@ -167,8 +209,8 @@ test.describe('Silkscreen numerals sit on the 8 px grid (#207)', () => {
 
             expect(metrics.text).toMatch(/^\d{2}$/);
             expect(Number(metrics.text)).toBeGreaterThan(20);
-            expect(metrics.fontSize).toBeGreaterThanOrEqual(14);
-            expect(metrics.fontSize % GRID).toBe(0);
+            expect(firstFamily(metrics.fontFamily)).toBe(DISPLAY_FONT.toLowerCase());
+            expect(metrics.fontSize).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
 
             const horizontalClearance = (metrics.boxWidth - metrics.textWidth) / 2;
             const verticalClearance = (metrics.boxHeight - metrics.textHeight) / 2;
