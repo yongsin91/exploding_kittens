@@ -329,11 +329,13 @@ input::placeholder {
     display: none;
     width: 100%;
     min-height: 100vh;
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    /* Issue #220: the active screen is the page, not an overlay. An absolutely
+       positioned screen is sized to the viewport and does not grow the
+       document, which forced a second (inner) scrollbar. In normal flow the
+       active screen contributes its full height, so the browser's own scroll
+       is the only scroll; inactive screens are display: none and occupy
+       nothing. */
+    position: relative;
     z-index: var(--z-screen);
     animation: fadeIn var(--transition-normal);
 }
@@ -1167,19 +1169,15 @@ input::placeholder {
 .game-board {
     flex: 1;
     display: flex;
-    /* Issue #218: keep the piles centred while they fit, but fall back to the
-       start edge when the large hand squeezes the region so every part of the
-       piles can be scrolled to (plain `center` clips the top half forever). */
     align-items: center;
-    align-items: safe center;
     justify-content: center;
     gap: var(--spacing-xl);
     padding: var(--spacing-md) var(--spacing-lg);
-    /* Issue #218: the middle region is the scroll container. The header and
-       the hand/action footer stay pinned; the piles scroll inside this region. */
-    overflow-x: hidden;
-    overflow-y: auto;
-    min-height: 0;
+    /* Issue #220: natural flow. The board is not a scroll container — the
+       document scrolls as a whole and the piles scroll with the page. No
+       overflow rules here (overflow-x: hidden would make overflow-y compute to
+       auto) and no min-height: 0 (which let the flex box squeeze past its
+       content). */
 }
 
 /* Opponents sit across the table at the top as compact card-back rows. */

@@ -309,6 +309,10 @@ function showScreen(screenId) {
     const targetScreen = document.getElementById(screenId);
     if (targetScreen) {
         targetScreen.classList.add('screen--active');
+        // Issue #220: screens are normal-flow pages, so a switch must start at
+        // the top instead of inheriting the previous screen's document scroll
+        // offset (the #201 setup/game-over scroll-offset quirk).
+        window.scrollTo({top: 0, left: 0, behavior: 'instant'});
         log(`Screen changed to: ${screenId}`);
     } else {
         log(`Screen not found: ${screenId}`, 'warn');

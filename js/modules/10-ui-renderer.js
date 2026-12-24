@@ -1300,8 +1300,15 @@ function playGameOverSound(state, winner) {
 }
 
 function renderGameOver(state) {
+    const enteringGameOver =
+        dom.gameOverScreen && !dom.gameOverScreen.classList.contains('screen--active');
     if (dom.gameScreen) dom.gameScreen.classList.remove('screen--active');
     if (dom.gameOverScreen) dom.gameOverScreen.classList.add('screen--active');
+    if (enteringGameOver) {
+        // Issue #220: the game-over screen is a normal-flow page; start it at
+        // the top rather than at the game screen's scroll offset (#201 quirk).
+        window.scrollTo({top: 0, left: 0, behavior: 'instant'});
+    }
 
     const alivePlayers = (state.players || []).filter(function (p) {
         return p.isAlive;
