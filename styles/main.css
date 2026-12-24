@@ -614,6 +614,27 @@ input::placeholder {
     color: var(--palette-text-bright);
 }
 
+/* Titles that show a card's manifest icon (#199): the 32×32 pixel icon at 1×,
+   vertically centred with the wording inside the padded title band. Only the
+   four mapped titles get this layout, so text-only titles are unchanged. */
+.modal-title--with-icon {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.modal-title__icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+
+.modal-title__text {
+    min-width: 0;
+}
+
 .modal-description {
     color: var(--color-text-muted);
     margin-bottom: var(--spacing-md);
