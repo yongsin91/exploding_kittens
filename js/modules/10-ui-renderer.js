@@ -210,6 +210,20 @@ function getCardClass(cardType) {
     return classMap[cardType] || 'cat';
 }
 
+// Viewer identity — online mode only. Local modes (AI/hot-seat) render from
+// the current player's perspective, so this stays null there. In online
+// mode each client renders from ITS seat: my hand at the bottom, others as
+// opponents, and the draw button enabled only on my turn.
+let viewerPlayerId = null;
+
+function setViewerPlayerId(id) {
+    viewerPlayerId = Number.isInteger(id) ? id : null;
+}
+
+function getViewerIndex(state) {
+    return viewerPlayerId !== null ? viewerPlayerId : state.currentPlayerIndex;
+}
+
 function getOpponents(state) {
     if (!state || !Array.isArray(state.players)) return [];
 
@@ -225,7 +239,7 @@ function getOpponents(state) {
     }
 
     return players.filter(function (player, index) {
-        return index !== state.currentPlayerIndex;
+        return index !== getViewerIndex(state);
     });
 }
 
@@ -677,7 +691,7 @@ function renderOpponents(state) {
 function renderPlayerHand(state) {
     if (!dom.playerHand) return;
 
-    const player = state.players[state.currentPlayerIndex];
+    const player = state.players[getViewerIndex(state)];
     if (!player || !player.isAlive) {
         if (dom.playerHand.children.length > 0) {
             dom.playerHand.innerHTML = '';
@@ -698,8 +712,8 @@ function renderPlayerHand(state) {
         waitMsg.className = 'hand-empty';
         waitMsg.textContent = '🤖 ' + player.name + ' is thinking...';
         dom.playerHand.appendChild(waitMsg);
-        lastHandKey = 'ai:' + state.currentPlayerIndex;
-        lastHandPlayerIndex = state.currentPlayerIndex;
+        lastHandKey = 'ai:' + getViewerIndex(state);
+        lastHandPlayerIndex = getViewerIndex(state);
         lastHandInstanceIds = new Set();
         return;
     }
@@ -711,14 +725,14 @@ function renderPlayerHand(state) {
     });
     // Keyed on the display order so an unchanged hand (even if the state array
     // itself is reordered) never rebuilds the DOM or replays deal animations.
-    const handKey = state.currentPlayerIndex + ':' + handIds.join(',');
+    const handKey = getViewerIndex(state) + ':' + handIds.join(',');
 
     if (handKey === lastHandKey) {
         return;
     }
 
     const newCardIds = new Set();
-    if (state.currentPlayerIndex === lastHandPlayerIndex) {
+    if (getViewerIndex(state) === lastHandPlayerIndex) {
         handIds.forEach(function (id) {
             if (!lastHandInstanceIds.has(id)) {
                 newCardIds.add(id);
@@ -773,7 +787,7 @@ function renderPlayerHand(state) {
     }
 
     lastHandKey = handKey;
-    lastHandPlayerIndex = state.currentPlayerIndex;
+    lastHandPlayerIndex = getViewerIndex(state);
     lastHandInstanceIds = new Set(handIds);
 }
 
@@ -834,7 +848,9 @@ function updateActionButtons(state) {
     const modalActive = state.activeModal !== null;
 
     if (dom.drawBtn) {
-        const canDraw = isCurrentPlayerHuman && phase === 'action' && !nopeActive && !modalActive;
+        const isMyTurn = viewerPlayerId === null || state.currentPlayerIndex === viewerPlayerId;
+        const canDraw =
+            isCurrentPlayerHuman && isMyTurn && phase === 'action' && !nopeActive && !modalActive;
         dom.drawBtn.disabled = !canDraw;
 
         if (canDraw) {
@@ -1484,6 +1500,7 @@ const UIRenderer = Object.freeze({
     forceRender: forceRender,
     getDefusePosition: getDefusePosition,
     getOpponents: getOpponents,
+    setViewerPlayerId: setViewerPlayerId,
     toggleLogDrawer: toggleLogDrawer,
     getSelectedComboCards: getSelectedComboCards,
     getSelectedCardName: getSelectedCardName,

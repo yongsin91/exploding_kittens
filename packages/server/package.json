@@ -1,0 +1,14 @@
+{
+    "name": "@ek/server",
+    "version": "1.0.0",
+    "description": "Exploding Kittens online multiplayer server — static hosting + authoritative game engine over Socket.IO.",
+    "type": "module",
+    "main": "src/index.js",
+    "scripts": {
+        "start": "node src/index.js"
+    },
+    "dependencies": {
+        "socket.io": "^4.8.1"
+    },
+    "license": "ISC"
+}

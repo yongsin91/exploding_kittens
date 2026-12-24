@@ -1,0 +1,250 @@
+// Module 15 — Online Client (overview: plan.md online_multiplayer M2)
+//
+// Browser-side glue for online multiplayer: room lobby, intent forwarding,
+// and applying server-authoritative state views to the local mirror.
+//
+// In online mode the local GameState is a *mirror* — it is only ever written
+// by applying the server's redacted view (GameState.setState(view)). User
+// input is forwarded as intents; the server validates them against the real
+// state and broadcasts fresh views. A hacked client can send anything but
+// only receives what the rules allow.
+//
+// Requires the Socket.IO client served by the game server at
+// /socket.io/socket.io.js (absent on GitHub Pages — solo/hot-seat still work).
+
+import {GameState, debug} from '@ek/game-core';
+import {UIRenderer} from './10-ui-renderer.js';
+import {Events} from './12-events.js';
+import {HotSeat} from './11-hotseat.js';
+
+let socket = null;
+let started = false;
+let myPlayerId = null;
+let lobby = null;
+
+const dom = {
+    panel: () => document.getElementById('online-panel'),
+    status: () => document.getElementById('online-status'),
+    room: () => document.getElementById('online-room'),
+    players: () => document.getElementById('online-players'),
+    startBtn: () => document.getElementById('online-start-btn')
+};
+
+function available() {
+    return typeof window.io === 'function';
+}
+
+// Lazily fetch the Socket.IO client (served by the game server) only when the
+// user actually hosts or joins — a static host (GitHub Pages) then never
+// requests it on page load.
+function loadClient() {
+    return new Promise((resolve) => {
+        if (available()) return resolve(true);
+        const script = document.createElement('script');
+        script.src = '/socket.io/socket.io.js';
+        script.onload = () => resolve(available());
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+    });
+}
+
+function isActive() {
+    return started && socket !== null;
+}
+
+function setStatus(message, kind = 'info') {
+    debug(`[Online] ${message}`);
+    const el = dom.status();
+    if (el) {
+        el.textContent = message;
+        el.className = 'online-status' + (kind === 'error' ? ' online-status--error' : '');
+    }
+}
+
+async function connect() {
+    if (socket) return true;
+
+    const loaded = await loadClient();
+    if (!loaded) {
+        setStatus(
+            'No game server here — online play needs a self-hosted server (see SELF_HOSTING.md).',
+            'error'
+        );
+        return false;
+    }
+
+    socket = window.io({transports: ['websocket', 'polling']});
+
+    socket.on('lobby', (view) => {
+        lobby = view;
+        renderLobby();
+    });
+
+    socket.on('game-start', ({playerId}) => {
+        myPlayerId = playerId;
+        started = true;
+
+        HotSeat.setHotSeatMode(false);
+        UIRenderer.setViewerPlayerId(playerId);
+        if (window.GameApp) window.GameApp.showScreen('game-screen');
+        UIRenderer.init();
+        Events.init();
+        setStatus('');
+    });
+
+    socket.on('state', ({you, view}) => {
+        myPlayerId = you;
+        GameState.setState(view);
+        UIRenderer.forceRender();
+    });
+
+    socket.on('error', ({message}) => {
+        setStatus(message, 'error');
+    });
+
+    socket.on('disconnect', () => {
+        if (started) {
+            setStatus('Disconnected from server — reconnecting…', 'error');
+        }
+    });
+
+    return true;
+}
+
+function host(name) {
+    connect().then((ok) => {
+        if (!ok) return;
+        socket.emit('host', {name});
+        setStatus('Hosting…');
+    });
+}
+
+function join(code, name) {
+    connect().then((ok) => {
+        if (!ok) return;
+        socket.emit('join', {code, name});
+        setStatus('Joining ' + String(code).toUpperCase() + '…');
+    });
+}
+
+function startGame() {
+    if (socket) socket.emit('start');
+}
+
+// --- Intents (called by 12-events intercepts) -------------------------------
+
+function sendIntent(type, payload = {}) {
+    if (!isActive()) return false;
+    socket.emit('intent', {type, ...payload});
+    return true;
+}
+
+function playCard(cardInstanceId) {
+    return sendIntent('play-card', {cardInstanceId});
+}
+
+function drawCard() {
+    return sendIntent('draw');
+}
+
+function placeDefuse(position) {
+    return sendIntent('defuse-place', {position});
+}
+
+function dismissPeek() {
+    return sendIntent('dismiss-peek');
+}
+
+// --- Lobby rendering ---------------------------------------------------------
+
+function renderLobby() {
+    if (!lobby) return;
+
+    const roomEl = dom.room();
+    const playersEl = dom.players();
+    const startBtn = dom.startBtn();
+
+    if (roomEl) {
+        roomEl.textContent = lobby.isHost
+            ? 'Room code: ' + lobby.code + ' — share it with your friends.'
+            : 'Joined room ' + lobby.code + '. Waiting for the host to start.';
+    }
+    if (playersEl) {
+        playersEl.innerHTML = lobby.players
+            .map(
+                (p) =>
+                    `<div class="online-player">${escapeHtml(p.name)}${p.connected ? '' : ' (offline)'}</div>`
+            )
+            .join('');
+    }
+    if (startBtn) {
+        startBtn.classList.toggle('hidden', !lobby.isHost);
+        startBtn.disabled = !lobby.canStart;
+        startBtn.textContent = 'Start Game (' + lobby.players.length + '/5)';
+    }
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+}
+
+// --- Setup-panel bindings (called from app.js) -------------------------------
+
+function initSetupBindings() {
+    const panel = dom.panel();
+    if (!panel) return;
+
+    const nameInput = document.getElementById('online-name');
+    const hostBtn = document.getElementById('online-host-btn');
+    const codeInput = document.getElementById('online-join-code');
+    const joinBtn = document.getElementById('online-join-btn');
+    const startBtn = dom.startBtn();
+
+    const readName = () => (nameInput && nameInput.value.trim()) || 'Player';
+
+    if (hostBtn) {
+        hostBtn.addEventListener('click', () => host(readName()));
+    }
+    if (joinBtn) {
+        joinBtn.addEventListener('click', () => {
+            const code = codeInput ? codeInput.value.trim() : '';
+            if (!code) {
+                setStatus('Enter a room code to join.', 'error');
+                return;
+            }
+            join(code, readName());
+        });
+    }
+    if (startBtn) {
+        startBtn.addEventListener('click', startGame);
+    }
+}
+
+function reset() {
+    UIRenderer.setViewerPlayerId(null);
+    if (socket) {
+        socket.disconnect();
+        socket = null;
+    }
+    started = false;
+    myPlayerId = null;
+    lobby = null;
+}
+
+const OnlineClient = Object.freeze({
+    available,
+    isActive,
+    myPlayerId: () => myPlayerId,
+    host,
+    join,
+    playCard,
+    drawCard,
+    placeDefuse,
+    dismissPeek,
+    initSetupBindings,
+    reset
+});
+
+export {OnlineClient};
