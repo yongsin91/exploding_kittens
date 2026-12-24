@@ -50,9 +50,7 @@ async function isDisplayFontLoaded(page) {
 }
 
 test.describe('Self-hosted pixel display font', () => {
-    test('setup screen uses the self-hosted display font, body text does not, no CDN request', async ({
-        page
-    }) => {
+    test('setup screen uses the self-hosted display font, no CDN request', async ({page}) => {
         const requests = await collectRequests(page, async () => {
             await gotoGame(page);
         });
@@ -60,9 +58,10 @@ test.describe('Self-hosted pixel display font', () => {
         // Heading/screen title uses the pixel display font.
         await expect.poll(() => computedFontFamily(page, '.setup-title')).toContain(DISPLAY_FONT);
 
-        // Body text keeps a readable system sans.
+        // #222 supersedes the old "body sans" rule: the pixel font is now the
+        // constant game font, so body copy resolves to it as well.
         const bodyFont = await computedFontFamily(page, 'body');
-        expect(bodyFont.toLowerCase()).not.toContain(DISPLAY_FONT.toLowerCase());
+        expect(bodyFont.toLowerCase()).toContain(DISPLAY_FONT.toLowerCase());
 
         // The font file is really loaded (self-hosted, not just declared).
         expect(await isDisplayFontLoaded(page)).toBe(true);
@@ -74,9 +73,7 @@ test.describe('Self-hosted pixel display font', () => {
         expect(external).toEqual([]);
     });
 
-    test('started game uses the display font for screen titles and card names, body text does not', async ({
-        page
-    }) => {
+    test('started game uses the display font for screen titles and card names', async ({page}) => {
         const requests = await collectRequests(page, async () => {
             await gotoGame(page);
             await startGame(page, {playerCount: 2, gameMode: 'ai'});
@@ -97,9 +94,9 @@ test.describe('Self-hosted pixel display font', () => {
         // Buttons are part of the display-font set.
         await expect.poll(() => computedFontFamily(page, '#draw-btn')).toContain(DISPLAY_FONT);
 
-        // Log/body text keeps the readable sans.
+        // #222: log/body text uses the constant display font too.
         const logFont = await computedFontFamily(page, '#action-log');
-        expect(logFont.toLowerCase()).not.toContain(DISPLAY_FONT.toLowerCase());
+        expect(logFont.toLowerCase()).toContain(DISPLAY_FONT.toLowerCase());
 
         expect(await isDisplayFontLoaded(page)).toBe(true);
 
