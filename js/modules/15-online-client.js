@@ -140,8 +140,30 @@ function sendIntent(type, payload = {}) {
     return true;
 }
 
-function playCard(cardInstanceId) {
-    return sendIntent('play-card', {cardInstanceId});
+function playCard(cardInstanceId, targetId) {
+    const payload = {cardInstanceId};
+    if (targetId !== undefined && targetId !== null) payload.targetId = targetId;
+    return sendIntent('play-card', payload);
+}
+
+function favorGive(cardInstanceId) {
+    return sendIntent('favor-give', {cardInstanceId});
+}
+
+function comboSubmit(cardInstanceIds) {
+    return sendIntent('combo-submit', {cardInstanceIds});
+}
+
+function targetSelect(targetId) {
+    return sendIntent('target-select', {targetId});
+}
+
+function threeKindName(namedType) {
+    return sendIntent('three-kind-name', {namedType});
+}
+
+function discardPick(cardInstanceId) {
+    return sendIntent('discard-pick', {cardInstanceId});
 }
 
 function drawCard() {
@@ -245,6 +267,11 @@ const OnlineClient = Object.freeze({
     host,
     join,
     playCard,
+    favorGive,
+    comboSubmit,
+    targetSelect,
+    threeKindName,
+    discardPick,
     drawCard,
     placeDefuse,
     dismissPeek,

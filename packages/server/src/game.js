@@ -16,6 +16,7 @@
 import {
     CARD_TYPES,
     GAME_CONFIG,
+    Combo,
     Deck,
     GameState,
     Nope,
@@ -25,8 +26,14 @@ import {
 } from '@ek/game-core';
 import * as NopeWindow from './nope-window.js';
 
+// M3-B: a target-dependent combo (two-/three-of-a-kind) is stashed here
+// between the nope window closing and the target/name pick. One game per
+// process — same singleton convention as core's GameState.
+let pendingCombo = null;
+
 function startGame(room) {
     NopeWindow.abort();
+    pendingCombo = null;
     GameState.reset();
 
     const players = room.players.map((p, i) => {
@@ -197,18 +204,7 @@ function resolveEffectPost(result, card) {
 
 // --- Intents ----------------------------------------------------------------
 
-// M3-A: Nope is playable directly (local parity); Favor and cat combos are
-// M3-B and stay rejected until then.
-const M2_UNSUPPORTED = {
-    favor: 'Favor arrives in M3-B.',
-    tacocat: 'Cat combos arrive in M3-B.',
-    cattermelon: 'Cat combos arrive in M3-B.',
-    hairy_potato_cat: 'Cat combos arrive in M3-B.',
-    beard_cat: 'Cat combos arrive in M3-B.',
-    rainbow_cat: 'Cat combos arrive in M3-B.'
-};
-
-function playCard(playerId, cardInstanceId) {
+function playCard(playerId, cardInstanceId, targetId = null) {
     const v = validateActiveTurn(playerId);
     if (v.error) return v;
 
@@ -216,8 +212,26 @@ function playCard(playerId, cardInstanceId) {
     if (!card) {
         return {error: 'Card is not in your hand.'};
     }
-    if (M2_UNSUPPORTED[card.type]) {
-        return {error: M2_UNSUPPORTED[card.type]};
+
+    // Favor needs its target before the effect resolves so the action log
+    // names the real player. A two-player game has exactly one opponent.
+    let resolvedTargetId = null;
+    if (card.type === 'favor') {
+        const opponents = Player.getOtherAlivePlayers(playerId);
+        if (targetId === null || targetId === undefined) {
+            if (opponents.length !== 1) {
+                return {error: 'Choose a target player.'};
+            }
+            targetId = opponents[0].id;
+        }
+        const target = Player.getPlayerById(targetId);
+        if (!target || !target.isAlive) {
+            return {error: 'Choose a valid target player.'};
+        }
+        if (target.id === playerId) {
+            return {error: 'You cannot target yourself.'};
+        }
+        resolvedTargetId = target.id;
     }
 
     Player.removeCardFromHand(playerId, cardInstanceId);
@@ -227,24 +241,275 @@ function playCard(playerId, cardInstanceId) {
         state.cardsPlayed.push(cardInstanceId);
     });
 
-    const result = CardEffects.resolveCardEffect(card.type, playerId, null);
+    const result = CardEffects.resolveCardEffect(card.type, playerId, resolvedTargetId);
     if (!result.success) {
         return {error: result.error};
     }
 
     if (result.requiresNopeResolution) {
+        const targetName =
+            resolvedTargetId !== null ? Player.getPlayerById(resolvedTargetId).name : null;
         NopeWindow.open({
             type: 'play-card',
             cardType: card.type,
             playerId,
-            targetId: null,
-            description: v.player.name + ' plays ' + (card.name || card.type),
-            resolver: () => resolveEffectPost(result, {...card, playerId})
+            targetId: resolvedTargetId,
+            description:
+                v.player.name +
+                ' plays ' +
+                (card.name || card.type) +
+                (targetName ? ' on ' + targetName : ''),
+            resolver: () => {
+                if (card.type === 'favor') {
+                    // The give modal is addressed to the giver (privacy rule).
+                    GameState.setState({
+                        activeModal: 'favor-give-modal',
+                        modalData: {
+                            playerId: resolvedTargetId,
+                            targetPlayerId: resolvedTargetId,
+                            requesterId: playerId
+                        }
+                    });
+                } else {
+                    resolveEffectPost(result, {...card, playerId});
+                }
+            }
         });
     } else {
         resolveEffectPost(result, {...card, playerId});
     }
 
+    return null;
+}
+
+function favorGive(playerId, cardInstanceId) {
+    const state = GameState.getState();
+    const modalData = state.modalData || {};
+
+    if (state.activeModal !== 'favor-give-modal') {
+        return {error: 'No favor give is open.'};
+    }
+    if (modalData.playerId !== playerId) {
+        return {error: 'This favor belongs to another player.'};
+    }
+
+    const targetPlayerId = modalData.targetPlayerId;
+    const requesterId = modalData.requesterId;
+    const target = Player.getPlayerById(targetPlayerId);
+    const requester = Player.getPlayerById(requesterId);
+    if (!target || !requester) {
+        return {error: 'Invalid favor data.'};
+    }
+
+    const card = target.hand.find((c) => c.instanceId === cardInstanceId);
+    if (!card) {
+        return {error: 'Card is not in your hand.'};
+    }
+
+    Player.removeCardFromHand(targetPlayerId, cardInstanceId);
+    Player.addCardToHand(requesterId, card);
+
+    GameState.setState({activeModal: null, modalData: {}});
+    GameState.logAction({
+        type: 'FAVER_GIVEN',
+        playerId: targetPlayerId,
+        description: target.name + ' gave a card to ' + requester.name
+    });
+
+    // The favor player keeps their turn (local parity).
+    return null;
+}
+
+// --- Cat combos -------------------------------------------------------------
+
+function resolveComboPost(comboInfo, playerId) {
+    const opponents = Player.getOtherAlivePlayers(playerId);
+
+    if (comboInfo.comboType === 'two_of_a_kind') {
+        if (opponents.length === 1) {
+            const result = Combo.resolveCombo(comboInfo, playerId, opponents[0].id, null);
+            if (!result.success) console.error('[combo]', result.error);
+            return;
+        }
+        pendingCombo = {comboInfo};
+        GameState.setState({
+            activeModal: 'favor-target-modal',
+            modalData: {
+                playerId,
+                comboInfo,
+                comboStage: 'two-of-a-kind-target'
+            }
+        });
+        return;
+    }
+
+    if (comboInfo.comboType === 'three_of_a_kind') {
+        if (opponents.length === 1) {
+            GameState.setState({
+                activeModal: 'three-kind-modal',
+                modalData: {
+                    comboInfo,
+                    playerId,
+                    targetId: opponents[0].id
+                }
+            });
+            return;
+        }
+        pendingCombo = {comboInfo};
+        GameState.setState({
+            activeModal: 'favor-target-modal',
+            modalData: {
+                playerId,
+                comboInfo,
+                comboStage: 'three-kind-target'
+            }
+        });
+        return;
+    }
+
+    if (comboInfo.comboType === 'five_different') {
+        const state = GameState.getState();
+        pendingCombo = {comboInfo};
+        GameState.setState({
+            activeModal: 'discard-browser-modal',
+            modalData: {
+                comboInfo,
+                playerId,
+                discardPile: state.discardPile
+            }
+        });
+    }
+}
+
+function comboSubmit(playerId, cardInstanceIds) {
+    const v = validateActiveTurn(playerId);
+    if (v.error) return v;
+
+    const state = GameState.getState();
+    if (state.activeModal) return {error: 'A modal is already open.'};
+    if (state.nopeWindowActive || NopeWindow.isActive()) {
+        return {error: 'A nope window is open.'};
+    }
+    if (!Array.isArray(cardInstanceIds) || cardInstanceIds.length < 2) {
+        return {error: 'Select at least two cards.'};
+    }
+
+    const cards = cardInstanceIds.map((id) => v.player.hand.find((c) => c.instanceId === id));
+    if (cards.some((c) => !c)) {
+        return {error: 'Card is not in your hand.'};
+    }
+
+    const comboInfo = Combo.detectCombo(cards);
+    if (!comboInfo) {
+        return {error: 'Those cards do not form a combo.'};
+    }
+
+    const comboCardIds = comboInfo.cards.map((c) => c.instanceId);
+    Combo.removeComboCards(playerId, comboCardIds);
+    pendingCombo = null;
+
+    const comboName = {
+        two_of_a_kind: 'Two of a Kind',
+        three_of_a_kind: 'Three of a Kind',
+        five_different: 'Five Different'
+    }[comboInfo.comboType];
+
+    NopeWindow.open({
+        type: 'combo',
+        cardType: comboInfo.comboType,
+        comboInfo,
+        playerId,
+        targetId: null,
+        description: v.player.name + ' plays ' + comboName + ' combo',
+        resolver: () => resolveComboPost(comboInfo, playerId)
+    });
+
+    return null;
+}
+
+function targetSelect(playerId, targetId) {
+    const state = GameState.getState();
+    const modalData = state.modalData || {};
+
+    if (state.activeModal !== 'favor-target-modal') {
+        return {error: 'No target selection is open.'};
+    }
+    if (modalData.playerId !== playerId) {
+        return {error: 'This target selection belongs to another player.'};
+    }
+    const comboInfo = modalData.comboInfo || (pendingCombo && pendingCombo.comboInfo);
+    if (!modalData.comboStage || !comboInfo) {
+        return {error: 'No combo target selection is open.'};
+    }
+
+    const target = Player.getPlayerById(targetId);
+    if (!target || !target.isAlive) {
+        return {error: 'Choose a valid target player.'};
+    }
+    if (target.id === playerId) {
+        return {error: 'You cannot target yourself.'};
+    }
+
+    if (modalData.comboStage === 'three-kind-target') {
+        GameState.setState({
+            activeModal: 'three-kind-modal',
+            modalData: {
+                comboInfo,
+                playerId,
+                targetId
+            }
+        });
+        return null;
+    }
+
+    GameState.setState({activeModal: null, modalData: {}});
+    const result = Combo.resolveCombo(comboInfo, playerId, targetId, null);
+    if (!result.success) return {error: result.error};
+    pendingCombo = null;
+    return null;
+}
+
+function threeKindName(playerId, namedType) {
+    const state = GameState.getState();
+    const modalData = state.modalData || {};
+
+    if (state.activeModal !== 'three-kind-modal') {
+        return {error: 'No three-of-a-kind naming is open.'};
+    }
+    if (modalData.playerId !== playerId) {
+        return {error: 'This naming selection belongs to another player.'};
+    }
+    if (!CARD_TYPES[namedType]) {
+        return {error: 'Unknown card type.'};
+    }
+    const comboInfo = modalData.comboInfo || (pendingCombo && pendingCombo.comboInfo);
+    if (!comboInfo) {
+        return {error: 'No combo data is open.'};
+    }
+
+    GameState.setState({activeModal: null, modalData: {}});
+    const result = Combo.resolveCombo(comboInfo, playerId, modalData.targetId, namedType);
+    pendingCombo = null;
+    if (!result.success) return {error: result.error};
+    return null;
+}
+
+function discardPick(playerId, cardInstanceId) {
+    const state = GameState.getState();
+    const modalData = state.modalData || {};
+
+    if (state.activeModal !== 'discard-browser-modal') {
+        return {error: 'No discard selection is open.'};
+    }
+    if (modalData.playerId !== playerId) {
+        return {error: 'This discard selection belongs to another player.'};
+    }
+
+    const result = Combo.pickFromDiscard(playerId, cardInstanceId);
+    if (!result.success) return {error: result.error};
+
+    GameState.setState({activeModal: null, modalData: {}});
+    pendingCombo = null;
     return null;
 }
 
@@ -389,6 +654,7 @@ function gameOver() {
 
 function backToLobby(room) {
     NopeWindow.abort();
+    pendingCombo = null;
     room.phase = 'lobby';
     GameState.reset();
 }
@@ -400,6 +666,11 @@ export {
     placeDefuse,
     dismissPeek,
     respondNope,
+    favorGive,
+    comboSubmit,
+    targetSelect,
+    threeKindName,
+    discardPick,
     e2eGive,
     e2eClearHand,
     e2eStackDeck,
