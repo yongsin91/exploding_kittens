@@ -1,11 +1,11 @@
 // Module 8 — Nope (overview: TECHNICAL.md § Module 8)
 
-import {GAME_CONFIG, debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
-import {Player} from './04-player.js';
-import {TurnEngine} from './05-turn-engine.js';
-import {AI} from './09-ai.js';
-import {HotSeat} from './11-hotseat.js';
+import {GAME_CONFIG, debug} from './constants.js';
+import {GameState} from './state.js';
+import {Player} from './player.js';
+import {TurnEngine} from './turn-engine.js';
+import {AI} from './ai.js';
+import {CoreEvents} from './events.js';
 
 debug('[Module 8: Nope / Counter-Play System] Loading...');
 
@@ -108,8 +108,8 @@ function openNopeWindow(action) {
         });
         if (hasAliveAIExpiry) {
             startNopeWindowExpiry();
-        } else if (HotSeat && HotSeat.isHotSeatMode()) {
-            HotSeat.onNopeWindow(action.playerId);
+        } else {
+            CoreEvents.emit('nope-window', {playerId: action.playerId});
         }
 
         return true;

@@ -1,8 +1,8 @@
 // Module 5 — Turn Engine (overview: TECHNICAL.md § Module 5)
 
-import {GAME_CONFIG, debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
-import {Player} from './04-player.js';
+import {GAME_CONFIG, debug} from './constants.js';
+import {GameState} from './state.js';
+import {Player} from './player.js';
 
 debug('[Module 5: Turn Engine] Loading...');
 

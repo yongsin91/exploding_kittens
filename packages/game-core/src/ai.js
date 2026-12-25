@@ -1,11 +1,11 @@
 // Module 9 — AI (overview: TECHNICAL.md § Module 9)
 
-import {CARD_TYPES, DECK_COMPOSITION, debug} from './01-constants.js';
-import {GameState} from './03-game-state.js';
-import {Player} from './04-player.js';
-import {TurnEngine} from './05-turn-engine.js';
-import {CardEffects} from './06-card-effects.js';
-import {Combo} from './07-combo.js';
+import {CARD_TYPES, DECK_COMPOSITION, debug} from './constants.js';
+import {GameState} from './state.js';
+import {Player} from './player.js';
+import {TurnEngine} from './turn-engine.js';
+import {CardEffects} from './effects.js';
+import {Combo} from './combo.js';
 
 debug('[Module 9: AI Opponent Logic] Loading...');
 

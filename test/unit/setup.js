@@ -15,16 +15,16 @@ import {
     DECK_COMPOSITION,
     COMBO_TYPES,
     GAME_CONFIG,
-    debug
-} from '../../js/modules/01-constants.js';
-import {Deck} from '../../js/modules/02-deck.js';
-import {GameState} from '../../js/modules/03-game-state.js';
-import {Player} from '../../js/modules/04-player.js';
-import {TurnEngine} from '../../js/modules/05-turn-engine.js';
-import {CardEffects} from '../../js/modules/06-card-effects.js';
-import {Combo} from '../../js/modules/07-combo.js';
-import {Nope} from '../../js/modules/08-nope.js';
-import {AI} from '../../js/modules/09-ai.js';
+    debug,
+    Deck,
+    GameState,
+    Player,
+    TurnEngine,
+    CardEffects,
+    Combo,
+    Nope,
+    AI
+} from '@ek/game-core';
 
 // --- Create a minimal browser-like global ---
 

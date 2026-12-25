@@ -1,8 +1,7 @@
 // Module 10 — UI Renderer (overview: TECHNICAL.md § Module 10)
 
-import {CARD_TYPES, debug} from './01-constants.js';
+import {CARD_TYPES, debug, GameState} from '@ek/game-core';
 import ASSETS from './00-assets.js';
-import {GameState} from './03-game-state.js';
 import {Sound} from './16-sound.js';
 
 debug('[Module 10: UI Renderer] Loading...');

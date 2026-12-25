@@ -1,6 +1,6 @@
 // Module 2 — Deck (overview: TECHNICAL.md § Module 2)
 
-import {CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug} from './01-constants.js';
+import {CARD_TYPES, DECK_COMPOSITION, GAME_CONFIG, debug} from './constants.js';
 
 debug('[Module 2: Deck & Shuffle] Loading...');
 
