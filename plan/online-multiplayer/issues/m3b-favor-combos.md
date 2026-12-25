@@ -92,4 +92,4 @@ Same two-context + e2e-intents pattern as `51-online-m3.spec.js` (own port, `EK_
 
 - Unit green, `52-online-m3b.spec.js` green, full e2e suite green, lint 0 errors.
 - `M2_UNSUPPORTED` gone; every card/combo playable online with hot-seat-equivalent semantics.
-- Commit `M3-B: ...`. Report files changed, test counts, deviations.
+- Commit `M3-B: ...` on the `fix/issue-233-online-favor-combos` branch (NOT `main`). Write the outer-repo `report.md` via `scripts/ticket-report.sh`. Report files changed, test counts, deviations.

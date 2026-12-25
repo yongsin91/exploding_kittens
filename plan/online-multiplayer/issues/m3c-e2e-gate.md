@@ -45,4 +45,4 @@ Use the established pattern: spawn the server with `EK_E2E=1` + e2e intents for 
 
 - A full online game between two independent browser contexts matches hot-seat semantics: nope windows, favor, combos, defuse placement, StF privacy, win screen — all over the wire with redacted views.
 - Unit + full e2e + lint green. Docs updated.
-- Commit `M3-C: ...` in the `exploding_kittens` repo. Report: files changed, final test counts (unit / e2e), deviations, anything left for M4.
+- Commit `M3-C: ...` on the `fix/issue-234-m3-e2e-gate` branch in the `exploding_kittens` repo (NOT `main`). Write the outer-repo `report.md` via `scripts/ticket-report.sh`. Report: files changed, final test counts (unit / e2e), deviations, anything left for M4.

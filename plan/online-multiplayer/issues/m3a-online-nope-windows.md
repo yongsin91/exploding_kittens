@@ -12,7 +12,7 @@
 4. **Intent contract**: adding an intent = handler in `intents` map in `packages/server/src/index.js` + function in `packages/server/src/game.js` + client method in `js/modules/15-online-client.js` + intercept in `js/modules/12-events.js`.
 5. **View redaction** lives in `packages/server/src/views.js`. Modal privacy: `modalData.playerId !== viewer → strip`. New modals must carry `playerId` of their addressee.
 6. **E2E deal randomness**: online tests cannot control the deck with M2 tooling — this ticket adds env-gated test intents (below) to fix that.
-7. **Commit** your work in the `exploding_kittens` repo with message `M3-A: server-authoritative online nope windows`.
+7. **Commit** your work on a `fix/issue-232-online-nope-windows` branch (create it from `main` first — **never commit directly to `main`**) with message `M3-A: server-authoritative online nope windows`. Then run `scripts/ticket-report.sh exploding_kittens 232 online-nope-windows` from the outer repo to write `report.md`. Do NOT push or open a PR — the orchestrator handles that.
 
 ## Current state (M2)
 
@@ -145,4 +145,4 @@ Also keep the existing hot-seat nope spec green: `e2e/04-nope-mechanic.spec.js` 
 
 - Unit green, `51-online-m3.spec.js` green, full e2e suite green, lint 0 errors.
 - A two-browser nope interaction works end-to-end with server-authoritative timing.
-- Commit `M3-A: ...` on `main` of the `exploding_kittens` repo. Report back: files changed, test counts, deviations from this ticket.
+- Commit `M3-A: ...` on the `fix/issue-232-online-nope-windows` branch (NOT `main`). Write the outer-repo `report.md` via `scripts/ticket-report.sh`. Report back: files changed, test counts, deviations from this ticket.
