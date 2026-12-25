@@ -14,6 +14,7 @@
 //   C→S intent 'target-select' {targetId}
 //   C→S intent 'three-kind-name' {namedType}
 //   C→S intent 'discard-pick' {cardInstanceId}
+//   C→S intent 'play-again' {}                      (game-over only → 'lobby')
 //   C→S intent 'e2e-give' {playerId, cardType}        (only when EK_E2E=1)
 //   C→S intent 'e2e-clear-hand' {playerId}        (only when EK_E2E=1)
 //   C→S intent 'e2e-stack-deck' {types}           (only when EK_E2E=1)
@@ -93,7 +94,11 @@ const intents = {
     'target-select': (room, seat, {targetId}) => Game.targetSelect(seat.playerId, targetId),
     'three-kind-name': (room, seat, {namedType}) => Game.threeKindName(seat.playerId, namedType),
     'discard-pick': (room, seat, {cardInstanceId}) =>
-        Game.discardPick(seat.playerId, cardInstanceId)
+        Game.discardPick(seat.playerId, cardInstanceId),
+    'play-again': (room) => {
+        Game.backToLobby(room);
+        return null;
+    }
 };
 
 if (process.env.EK_E2E === '1') {
@@ -169,7 +174,13 @@ io.on('connection', (socket) => {
         if (rateLimited(socket)) return; // silently drop floods
 
         const room = socketRoom(socket);
-        if (!room || room.phase !== 'active') return;
+        if (!room) return;
+        // Normal intents require an active game; Play Again is the one
+        // exception, accepted only from the game-over phase.
+        const allowed =
+            room.phase === 'active' ||
+            (room.phase === 'game-over' && payload.type === 'play-again');
+        if (!allowed) return;
         const seat = seatOf(room, socket);
         if (!seat || !seat.connected) return;
 
@@ -180,6 +191,12 @@ io.on('connection', (socket) => {
             const rejection = handler(room, seat, payload);
             if (rejection) {
                 socket.emit('error', {message: rejection.error});
+                return;
+            }
+            if (payload.type === 'play-again') {
+                // backToLobby() reset the game and put the room back in the
+                // lobby phase; tell every client so it can return to setup.
+                broadcastLobby(room);
                 return;
             }
             broadcastState(room);

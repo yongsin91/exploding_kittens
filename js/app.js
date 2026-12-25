@@ -457,7 +457,12 @@ function setupEventListeners() {
         DOM.resetDefaultsBtn.addEventListener('click', handleResetDefaults);
     }
 
-    DOM.playAgainBtn.addEventListener('click', resetToSetupScreen);
+    DOM.playAgainBtn.addEventListener('click', () => {
+        // Online restart is server-driven: 12-events forwards a play-again
+        // intent and the lobby broadcast performs the reset.
+        if (OnlineClient.isActive()) return;
+        resetToSetupScreen();
+    });
 
     setupModalListeners();
 

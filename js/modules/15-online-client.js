@@ -76,6 +76,14 @@ async function connect() {
     socket = window.io({transports: ['websocket', 'polling']});
 
     socket.on('lobby', (view) => {
+        // A lobby push while a game is in progress is the server's Play Again
+        // response: the room returned to the lobby, so this client leaves the
+        // game and drops its socket. Initial host/join lobby views arrive
+        // before `started` is set and render normally.
+        if (started) {
+            if (window.GameApp) window.GameApp.resetToSetupScreen();
+            return;
+        }
         lobby = view;
         renderLobby();
     });
@@ -129,6 +137,10 @@ function join(code, name) {
 
 function startGame() {
     if (socket) socket.emit('start');
+}
+
+function playAgain() {
+    return sendIntent('play-again');
 }
 
 // --- Intents (called by 12-events intercepts) -------------------------------
@@ -277,6 +289,7 @@ const OnlineClient = Object.freeze({
     dismissPeek,
     respondNope,
     sendIntent,
+    playAgain,
     initSetupBindings,
     reset
 });
