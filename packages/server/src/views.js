@@ -11,6 +11,8 @@
 //   - modal data (defuse placement, See-the-Future peek) is delivered only
 //     to the player it belongs to (modalData.playerId)
 
+import {Nope} from '@ek/game-core';
+
 function hiddenCard(i) {
     return {instanceId: 'hidden-' + i, type: 'hidden', name: 'Hidden', emoji: ''};
 }
@@ -37,10 +39,14 @@ function buildPlayerView(state, viewerPlayerId) {
         view.modalData = {};
     }
 
-    // M2 has no online nope windows — never expose stale window state.
-    view.nopeWindowActive = false;
-    view.nopeWindowCard = null;
-    view.nopeWindowExpires = null;
+    // The nope window is public: the played card is face up and the stack is
+    // shared. nopeWindowActive/Card/Expires pass through unchanged.
+
+    // Each viewer gets its own nope eligibility (button state).
+    if (view.activeModal === 'nope-modal') {
+        view.modalData = view.modalData || {};
+        view.modalData.youCanNope = Nope.canPlayerNope(viewerPlayerId);
+    }
 
     // Scrub instance ids of hidden cards from the log? The action log only
     // records names/types, not hand contents — safe as is.

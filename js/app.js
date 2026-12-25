@@ -516,6 +516,7 @@ window.Nope = Nope;
 window.AI = AI;
 window.UIRenderer = UIRenderer;
 window.HotSeat = HotSeat;
+window.OnlineClient = OnlineClient;
 window.Events = Events;
 window.GameFlow = GameFlow;
 window.AIController = AIController;

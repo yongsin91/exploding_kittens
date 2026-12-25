@@ -1235,10 +1235,11 @@ function renderNopeModal(state) {
         }
     }
 
-    const humanEligible = eligiblePlayers.some((p) => p.isHuman);
+    const canNope =
+        data.youCanNope !== undefined ? !!data.youCanNope : eligiblePlayers.some((p) => p.isHuman);
     const nopeYesBtn = document.getElementById('nope-yes-btn');
     if (nopeYesBtn) {
-        if (humanEligible) {
+        if (canNope) {
             nopeYesBtn.disabled = false;
             nopeYesBtn.classList.remove('btn--disabled');
             nopeYesBtn.textContent = 'Nope!';

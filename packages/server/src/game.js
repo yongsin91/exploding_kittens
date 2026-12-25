@@ -5,7 +5,7 @@
 // performs locally in 12-events/13-flow for AI/hot-seat play:
 //
 //   play-card:  validate → remove from hand → discard → resolveCardEffect
-//               → (M2: nope windows auto-resolve immediately)
+//               → nope window (server-armed expiry) → resolver
 //   draw:      TurnEngine.drawCard → defuse placement or death or turn end
 //   defuse:    placeExplodingKitten → discard defuse → turn end
 //   turn end:  win check → attack bookkeeping → next player's turn
@@ -13,9 +13,20 @@
 // Every exported intent handler returns {error} on rejection or null on
 // success (views are broadcast by index.js after each accepted intent).
 
-import {GAME_CONFIG, Deck, GameState, Player, TurnEngine, CardEffects} from '@ek/game-core';
+import {
+    CARD_TYPES,
+    GAME_CONFIG,
+    Deck,
+    GameState,
+    Nope,
+    Player,
+    TurnEngine,
+    CardEffects
+} from '@ek/game-core';
+import * as NopeWindow from './nope-window.js';
 
 function startGame(room) {
+    NopeWindow.abort();
     GameState.reset();
 
     const players = room.players.map((p, i) => {
@@ -157,8 +168,8 @@ function handlePlayerDeath(playerId) {
     }
 }
 
-// M2: online nope windows arrive in M3 — effects that require nope
-// resolution resolve immediately, as if every eligible player declined.
+// Runs only once the nope window closes without a cancellation (or inline
+// for effects that do not require nope resolution).
 function resolveEffectPost(result, card) {
     if (!result.success) return;
 
@@ -186,14 +197,15 @@ function resolveEffectPost(result, card) {
 
 // --- Intents ----------------------------------------------------------------
 
+// M3-A: Nope is playable directly (local parity); Favor and cat combos are
+// M3-B and stay rejected until then.
 const M2_UNSUPPORTED = {
-    favor: 'Favor arrives in M3.',
-    nope: 'Online nope windows arrive in M3.',
-    tacocat: 'Cat combos arrive in M3.',
-    cattermelon: 'Cat combos arrive in M3.',
-    hairy_potato_cat: 'Cat combos arrive in M3.',
-    beard_cat: 'Cat combos arrive in M3.',
-    rainbow_cat: 'Cat combos arrive in M3.'
+    favor: 'Favor arrives in M3-B.',
+    tacocat: 'Cat combos arrive in M3-B.',
+    cattermelon: 'Cat combos arrive in M3-B.',
+    hairy_potato_cat: 'Cat combos arrive in M3-B.',
+    beard_cat: 'Cat combos arrive in M3-B.',
+    rainbow_cat: 'Cat combos arrive in M3-B.'
 };
 
 function playCard(playerId, cardInstanceId) {
@@ -220,9 +232,82 @@ function playCard(playerId, cardInstanceId) {
         return {error: result.error};
     }
 
-    // M2: no nope window — resolve immediately.
-    resolveEffectPost(result, {...card, playerId});
+    if (result.requiresNopeResolution) {
+        NopeWindow.open({
+            type: 'play-card',
+            cardType: card.type,
+            playerId,
+            targetId: null,
+            description: v.player.name + ' plays ' + (card.name || card.type),
+            resolver: () => resolveEffectPost(result, {...card, playerId})
+        });
+    } else {
+        resolveEffectPost(result, {...card, playerId});
+    }
 
+    return null;
+}
+
+function respondNope(playerId, wantNope) {
+    if (!Nope.isNopeWindowActive()) return {error: 'No nope window open.'};
+
+    if (wantNope) {
+        if (!Nope.playNope(playerId)) return {error: 'You cannot Nope right now.'};
+    } else {
+        Nope.handleNopeResponse(false, playerId);
+    }
+    return null;
+}
+
+// --- E2E deal controls (registered only when EK_E2E=1) --------------------
+//
+// Online tests cannot control the shuffled deal. These helpers build fresh
+// cards from CARD_TYPES and place them deterministically. They are still
+// validated server-side and are never registered in production.
+
+let e2eCardCounter = 0;
+
+function e2eCard(type) {
+    const def = CARD_TYPES[type];
+    e2eCardCounter += 1;
+    return {
+        instanceId: 'e2e-' + type + '-' + e2eCardCounter,
+        type,
+        name: def.name,
+        emoji: def.emoji,
+        color: def.color,
+        cornerIcon: def.cornerIcon
+    };
+}
+
+function validPlayer(playerId) {
+    return Number.isInteger(playerId) && Player.getPlayerById(playerId) !== null;
+}
+
+function e2eGive(playerId, type) {
+    if (!validPlayer(playerId)) return {error: 'Invalid player id.'};
+    if (!CARD_TYPES[type]) return {error: 'Unknown card type.'};
+    Player.addCardToHand(playerId, e2eCard(type));
+    return null;
+}
+
+function e2eClearHand(playerId) {
+    if (!validPlayer(playerId)) return {error: 'Invalid player id.'};
+    GameState.mutate((state) => {
+        state.players[playerId].hand = [];
+    });
+    return null;
+}
+
+function e2eStackDeck(types) {
+    if (!Array.isArray(types)) return {error: 'types must be an array.'};
+    for (const type of types) {
+        if (!CARD_TYPES[type]) return {error: 'Unknown card type: ' + type};
+    }
+    const cards = types.map((type) => e2eCard(type)).reverse();
+    GameState.mutate((state) => {
+        state.drawPile.push(...cards);
+    });
     return null;
 }
 
@@ -303,8 +388,22 @@ function gameOver() {
 }
 
 function backToLobby(room) {
+    NopeWindow.abort();
     room.phase = 'lobby';
     GameState.reset();
 }
 
-export {startGame, playCard, drawCard, placeDefuse, dismissPeek, getState, gameOver, backToLobby};
+export {
+    startGame,
+    playCard,
+    drawCard,
+    placeDefuse,
+    dismissPeek,
+    respondNope,
+    e2eGive,
+    e2eClearHand,
+    e2eStackDeck,
+    getState,
+    gameOver,
+    backToLobby
+};

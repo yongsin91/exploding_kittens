@@ -5,6 +5,22 @@
 
 ---
 
+## Task Workflow (issue-driven)
+
+Every task in this repo is tracked as a **GitHub issue** — see the outer
+`projects-main/agents.md` "Standard Ticket Workflow" for the full process.
+In short:
+
+- New task? **File it first**: `gh issue create --repo yongsin91/exploding_kittens …`
+  — never start work that isn't an issue. Long-form tickets may also be
+  committed under `plan/<wave>/issues/` linking the issue number.
+- Solving? One ticket = one **fresh agent session**; the agent reads the full
+  issue body itself (`scripts/ticket-view.sh exploding_kittens <num>` or
+  `gh issue view <num> --repo yongsin91/exploding_kittens`), then follows the
+  ticket's ground rules, TDD requirements, and verification steps.
+
+---
+
 ## Project Overview
 
 A browser-based card game where players draw cards and try to avoid the Exploding Kitten. Pure vanilla HTML/CSS/JS — no frameworks, no build tools, no runtime dependencies. Single-page app with 14 JavaScript modules loaded via `<script>` tags.

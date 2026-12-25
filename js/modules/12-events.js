@@ -425,6 +425,11 @@ function handleFavorGive(cardInstanceId) {
 }
 
 function handleNopeResponse(wantNope, playerId) {
+    if (OnlineClient.isActive()) {
+        OnlineClient.respondNope(wantNope);
+        return;
+    }
+
     if (HotSeat && HotSeat.isHotSeatMode() && typeof HotSeat.handleNopeResponse === 'function') {
         HotSeat.handleNopeResponse(wantNope);
         return;
