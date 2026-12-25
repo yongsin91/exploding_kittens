@@ -4,11 +4,16 @@
 //   C→S 'host'   {name}                      → S→C 'lobby' {view}
 //   C→S 'join'  {code, name}                 → S→C 'lobby' {view} | 'error'
 //   C→S 'start' {}        (host, ≥2 players) → S→C 'game-start' {playerId}
-//   C→S intent 'play-card' {cardInstanceId}
+//   C→S intent 'play-card' {cardInstanceId, targetId?}
 //   C→S intent 'draw' {}
 //   C→S intent 'defuse-place' {position}
 //   C→S intent 'dismiss-peek' {}
 //   C→S intent 'nope' {wantNope}
+//   C→S intent 'favor-give' {cardInstanceId}
+//   C→S intent 'combo-submit' {cardInstanceIds}
+//   C→S intent 'target-select' {targetId}
+//   C→S intent 'three-kind-name' {namedType}
+//   C→S intent 'discard-pick' {cardInstanceId}
 //   C→S intent 'e2e-give' {playerId, cardType}        (only when EK_E2E=1)
 //   C→S intent 'e2e-clear-hand' {playerId}        (only when EK_E2E=1)
 //   C→S intent 'e2e-stack-deck' {types}           (only when EK_E2E=1)
@@ -76,11 +81,19 @@ function broadcastState(room) {
 }
 
 const intents = {
-    'play-card': (room, seat, {cardInstanceId}) => Game.playCard(seat.playerId, cardInstanceId),
+    'play-card': (room, seat, {cardInstanceId, targetId}) =>
+        Game.playCard(seat.playerId, cardInstanceId, targetId ?? null),
     draw: (room, seat) => Game.drawCard(seat.playerId),
     'defuse-place': (room, seat, {position}) => Game.placeDefuse(seat.playerId, position),
     'dismiss-peek': (room, seat) => Game.dismissPeek(seat.playerId),
-    nope: (room, seat, {wantNope}) => Game.respondNope(seat.playerId, wantNope !== false)
+    nope: (room, seat, {wantNope}) => Game.respondNope(seat.playerId, wantNope !== false),
+    'favor-give': (room, seat, {cardInstanceId}) => Game.favorGive(seat.playerId, cardInstanceId),
+    'combo-submit': (room, seat, {cardInstanceIds}) =>
+        Game.comboSubmit(seat.playerId, cardInstanceIds),
+    'target-select': (room, seat, {targetId}) => Game.targetSelect(seat.playerId, targetId),
+    'three-kind-name': (room, seat, {namedType}) => Game.threeKindName(seat.playerId, namedType),
+    'discard-pick': (room, seat, {cardInstanceId}) =>
+        Game.discardPick(seat.playerId, cardInstanceId)
 };
 
 if (process.env.EK_E2E === '1') {

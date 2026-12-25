@@ -88,9 +88,73 @@ function resolveFavorTargetOrOpenModal(playerId, comboContext) {
     });
 }
 
+function handleOnlineCardClick(cardInstanceId) {
+    const state = GameState.getState();
+    const myId = OnlineClient.myPlayerId();
+    const player = state.players[state.currentPlayerIndex];
+
+    if (!player || player.id !== myId) return;
+    if (state.gamePhase !== 'active' || state.nopeWindowActive || state.activeModal) return;
+
+    const card = player.hand.find(function (c) {
+        return c.instanceId === cardInstanceId;
+    });
+    if (!card) return;
+    if (card.type === 'defuse' || card.type === 'exploding_kitten') return;
+
+    if (card.cornerIcon) {
+        const sameType = player.hand.filter(function (c) {
+            return c.type === card.type;
+        });
+        if (sameType.length >= 2) {
+            GameState.setStateProperty('activeModal', 'combo-modal');
+            selectedComboCards = [];
+            return;
+        }
+
+        const catCards = player.hand.filter(function (c) {
+            return c.cornerIcon;
+        });
+        const uniqueIcons = new Set(
+            catCards.map(function (c) {
+                return c.cornerIcon;
+            })
+        );
+        if (uniqueIcons.size >= 5) {
+            GameState.setStateProperty('activeModal', 'combo-modal');
+            selectedComboCards = [];
+            return;
+        }
+
+        OnlineClient.playCard(cardInstanceId);
+        return;
+    }
+
+    if (card.type === 'favor') {
+        const decision = getFavorTargetDecision(state.players, myId);
+        if (decision.shouldAutoTarget) {
+            OnlineClient.playCard(cardInstanceId, decision.autoTargetId);
+            return;
+        }
+        // Purely local pre-pick: the next server push cannot arrive before an
+        // intent is sent, so this modal only exists until a target is chosen.
+        GameState.setState({
+            activeModal: 'favor-target-modal',
+            modalData: {
+                playerId: myId,
+                favorTarget: true,
+                cardInstanceId: cardInstanceId
+            }
+        });
+        return;
+    }
+
+    OnlineClient.playCard(cardInstanceId);
+}
+
 function handleCardClick(cardInstanceId) {
     if (OnlineClient.isActive()) {
-        OnlineClient.playCard(cardInstanceId);
+        handleOnlineCardClick(cardInstanceId);
         return;
     }
     const v = validateTurn();
@@ -294,7 +358,22 @@ function handleEndTurnClick() {
 
 function handleTargetSelect(targetPlayerId) {
     if (OnlineClient.isActive()) {
-        debug('[Events] Favor/combo targeting arrives in M3 for online play');
+        const modalData = GameState.getState().modalData || {};
+        const comboStage = modalData.comboStage;
+        const favorCardId = modalData.cardInstanceId;
+        const favorTarget = modalData.favorTarget;
+
+        GameState.setState({activeModal: null, modalData: {}});
+
+        if (comboStage) {
+            OnlineClient.targetSelect(targetPlayerId);
+            return;
+        }
+        if (favorTarget && favorCardId) {
+            OnlineClient.playCard(favorCardId, targetPlayerId);
+            return;
+        }
+        debug('[Events] No online target selection is open');
         return;
     }
     const state = GameState.getState();
@@ -386,6 +465,11 @@ function handleTargetSelect(targetPlayerId) {
 }
 
 function handleFavorGive(cardInstanceId) {
+    if (OnlineClient.isActive()) {
+        OnlineClient.favorGive(cardInstanceId);
+        return;
+    }
+
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const targetPlayerId = modalData.targetPlayerId;
@@ -529,7 +613,14 @@ function handleComboCardToggle(cardInstanceId) {
 
 function handleComboSubmit() {
     if (OnlineClient.isActive()) {
-        debug('[Events] Cat combos arrive in M3 for online play');
+        if (selectedComboCards.length < 2) {
+            debug('[Events] Need at least 2 cards for combo');
+            return;
+        }
+        const cardInstanceIds = selectedComboCards.slice();
+        selectedComboCards = [];
+        GameState.setState({activeModal: null, modalData: {}});
+        OnlineClient.comboSubmit(cardInstanceIds);
         return;
     }
     const state = GameState.getState();
@@ -625,6 +716,13 @@ function handleComboSubmit() {
 }
 
 function handleThreeKindName() {
+    if (OnlineClient.isActive()) {
+        const namedType = UIRenderer.getSelectedCardName();
+        GameState.setState({activeModal: null, modalData: {}});
+        OnlineClient.threeKindName(namedType);
+        return;
+    }
+
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const comboInfo = modalData.comboInfo;
@@ -648,6 +746,11 @@ function handleThreeKindName() {
 }
 
 function handleDiscardPick(cardInstanceId) {
+    if (OnlineClient.isActive()) {
+        OnlineClient.discardPick(cardInstanceId);
+        return;
+    }
+
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const playerId = modalData.playerId;
