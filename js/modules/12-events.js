@@ -2,6 +2,7 @@
 
 import {debug, GameState, Player, TurnEngine, CardEffects, Combo, Nope, AI} from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
+import {OnlineClient} from './15-online-client.js';
 import {HotSeat} from './11-hotseat.js';
 import {GameFlow} from './13-flow.js';
 import {Sound} from './16-sound.js';
@@ -88,6 +89,10 @@ function resolveFavorTargetOrOpenModal(playerId, comboContext) {
 }
 
 function handleCardClick(cardInstanceId) {
+    if (OnlineClient.isActive()) {
+        OnlineClient.playCard(cardInstanceId);
+        return;
+    }
     const v = validateTurn();
     if (!v.valid) {
         debug('[Events] Cannot play card:', v.error);
@@ -228,6 +233,10 @@ function handleEffectUI(effectResult, playerId) {
 }
 
 function handleDrawClick() {
+    if (OnlineClient.isActive()) {
+        OnlineClient.drawCard();
+        return;
+    }
     const v = validateTurn();
     if (!v.valid) {
         debug('[Events] Cannot draw:', v.error);
@@ -284,6 +293,10 @@ function handleEndTurnClick() {
 }
 
 function handleTargetSelect(targetPlayerId) {
+    if (OnlineClient.isActive()) {
+        debug('[Events] Favor/combo targeting arrives in M3 for online play');
+        return;
+    }
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const playerId = modalData.playerId;
@@ -444,6 +457,10 @@ function handleNopeResponse(wantNope, playerId) {
 }
 
 function handleDefusePlace() {
+    if (OnlineClient.isActive()) {
+        OnlineClient.placeDefuse(UIRenderer.getDefusePosition());
+        return;
+    }
     const state = GameState.getState();
     const modalData = state.modalData || {};
     const ekCard = modalData.ekCard;
@@ -506,6 +523,10 @@ function handleComboCardToggle(cardInstanceId) {
 }
 
 function handleComboSubmit() {
+    if (OnlineClient.isActive()) {
+        debug('[Events] Cat combos arrive in M3 for online play');
+        return;
+    }
     const state = GameState.getState();
     const player = state.players[state.currentPlayerIndex];
     if (!player || !player.isAlive || !player.isHuman) return;

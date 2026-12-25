@@ -1,0 +1,187 @@
+// @ek/server — HTTP static hosting + Socket.IO game transport on one port.
+//
+// Protocol (all client messages are *intents*; the server is authoritative):
+//   C→S 'host'   {name}                      → S→C 'lobby' {view}
+//   C→S 'join'  {code, name}                 → S→C 'lobby' {view} | 'error'
+//   C→S 'start' {}        (host, ≥2 players) → S→C 'game-start' {playerId}
+//   C→S intent 'play-card' {cardInstanceId}
+//   C→S intent 'draw' {}
+//   C→S intent 'defuse-place' {position}
+//   C→S intent 'dismiss-peek' {}
+//   S→C 'state' {you, view}  — after every accepted intent / lifecycle event
+//   S→C 'lobby' {view}       — lobby membership changes
+//   S→C 'error' {message}   — rejected intent (also logged server-side)
+//
+// M2: no reconnect tokens (M4), no AI seats (M4), one room per process.
+
+import http from 'node:http';
+import {Server} from 'socket.io';
+import {GameState} from '@ek/game-core';
+import {serveStatic} from './static.js';
+import * as Rooms from './rooms.js';
+import * as Game from './game.js';
+import {buildPlayerView} from './views.js';
+
+const PORT = Number(process.env.PORT || 8080);
+
+const server = http.createServer(serveStatic);
+const io = new Server(server, {
+    // Restrict to same-origin pages; the game is served from this server.
+    cors: {origin: false}
+});
+
+const MAX_INTENTS_PER_SECOND = 10;
+const intentTimestamps = new Map(); // socket.id -> recent timestamps
+
+function rateLimited(socket) {
+    const now = Date.now();
+    let stamps = intentTimestamps.get(socket.id);
+    if (!stamps) {
+        stamps = [];
+        intentTimestamps.set(socket.id, stamps);
+    }
+    stamps.push(now);
+    while (stamps.length && now - stamps[0] > 1000) stamps.shift();
+    return stamps.length > MAX_INTENTS_PER_SECOND;
+}
+
+function socketRoom(socket) {
+    for (const room of Rooms.rooms.values()) {
+        if (room.players.some((p) => p.socketId === socket.id)) return room;
+    }
+    return null;
+}
+
+function seatOf(room, socket) {
+    return room.players.find((p) => p.socketId === socket.id) || null;
+}
+
+function broadcastLobby(room) {
+    for (const p of room.players) {
+        io.to(p.socketId).emit('lobby', Rooms.lobbyView(room, p.socketId));
+    }
+}
+
+function broadcastState(room) {
+    if (room.phase !== 'active' && room.phase !== 'game-over') return;
+    for (const p of room.players) {
+        const view = buildPlayerView(Game.getState(), p.playerId);
+        io.to(p.socketId).emit('state', {you: p.playerId, view});
+    }
+}
+
+const intents = {
+    'play-card': (room, seat, {cardInstanceId}) => Game.playCard(seat.playerId, cardInstanceId),
+    draw: (room, seat) => Game.drawCard(seat.playerId),
+    'defuse-place': (room, seat, {position}) => Game.placeDefuse(seat.playerId, position),
+    'dismiss-peek': (room, seat) => Game.dismissPeek(seat.playerId)
+};
+
+io.on('connection', (socket) => {
+    socket.on('host', ({name} = {}) => {
+        const created = Rooms.createRoom(name);
+        if (created.error) {
+            socket.emit('error', {message: created.error});
+            return;
+        }
+        const {room, hostPlayer} = created;
+        hostPlayer.socketId = socket.id;
+        room.hostSocketId = socket.id;
+        socket.emit('lobby', Rooms.lobbyView(room, socket.id));
+    });
+
+    socket.on('join', ({code, name} = {}) => {
+        const room = Rooms.getRoom(code);
+        if (!room) {
+            socket.emit('error', {message: 'Room not found. Check the code.'});
+            return;
+        }
+        const added = Rooms.addPlayer(room, socket.id, name);
+        if (added.error) {
+            socket.emit('error', {message: added.error});
+            return;
+        }
+        broadcastLobby(room);
+    });
+
+    socket.on('start', () => {
+        const room = socketRoom(socket);
+        if (!room || !Rooms.isHost(room, socket.id)) return;
+        if (room.players.length < 2) {
+            socket.emit('error', {message: 'Need at least 2 players to start.'});
+            return;
+        }
+        if (room.phase !== 'lobby') return;
+
+        Rooms.assignSeats(room);
+        Game.startGame(room);
+
+        for (const p of room.players) {
+            io.to(p.socketId).emit('game-start', {playerId: p.playerId});
+            io.to(p.socketId).emit('state', {
+                you: p.playerId,
+                view: buildPlayerView(Game.getState(), p.playerId)
+            });
+        }
+    });
+
+    socket.on('intent', (payload = {}) => {
+        if (rateLimited(socket)) return; // silently drop floods
+
+        const room = socketRoom(socket);
+        if (!room || room.phase !== 'active') return;
+        const seat = seatOf(room, socket);
+        if (!seat || !seat.connected) return;
+
+        const handler = intents[payload.type];
+        if (!handler) return;
+
+        try {
+            const rejection = handler(room, seat, payload);
+            if (rejection) {
+                socket.emit('error', {message: rejection.error});
+                return;
+            }
+            broadcastState(room);
+
+            if (Game.gameOver()) {
+                room.phase = 'game-over';
+                broadcastState(room); // re-broadcast with game-over phase
+            }
+        } catch (err) {
+            console.error('[intent]', payload.type, err);
+            socket.emit('error', {message: 'Internal error.'});
+        }
+    });
+
+    socket.on('disconnect', () => {
+        intentTimestamps.delete(socket.id);
+        const room = socketRoom(socket);
+        if (!room) return;
+
+        const seat = seatOf(room, socket);
+        if (seat) seat.connected = false;
+
+        // Everyone gone — close the room and reset the singleton game state
+        // so the next lobby starts clean (M2: one game per process).
+        if (room.players.every((p) => !p.connected)) {
+            room.phase = 'closed';
+            Rooms.rooms.delete(room.code);
+            GameState.reset();
+            return;
+        }
+
+        if (room.phase === 'lobby') {
+            Rooms.removePlayer(room, socket.id);
+            if (Rooms.rooms.has(room.code)) broadcastLobby(room);
+        } else {
+            // M4 adds the 60s reconnect window / AI takeover. For M2 the seat
+            // stays in place and the game stalls if it was the dropper's turn.
+            broadcastLobby(room);
+        }
+    });
+});
+
+server.listen(PORT, () => {
+    process.stdout.write(`[ek-server] listening on http://localhost:${PORT}\n`);
+});

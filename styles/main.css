@@ -2389,3 +2389,40 @@ input::placeholder {
     font-size: var(--font-size-md);
     text-align: center;
 }
+
+/* ===== Online Multiplayer (setup panel) ===== */
+
+.online-actions {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+#online-join-code {
+    width: 90px;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.online-status {
+    margin-top: 8px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    min-height: 1.2em;
+}
+
+.online-status--error {
+    color: #e5735f;
+}
+
+.online-room {
+    margin-top: 4px;
+    font-size: var(--font-size-md);
+}
+
+.online-player {
+    padding: 2px 0;
+}

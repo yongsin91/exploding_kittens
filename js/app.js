@@ -24,6 +24,7 @@ import {HotSeat} from './modules/11-hotseat.js';
 import {Events} from './modules/12-events.js';
 import {GameFlow} from './modules/13-flow.js';
 import {AIController} from './modules/14-ai-controller.js';
+import {OnlineClient} from './modules/15-online-client.js';
 import {Sound} from './modules/16-sound.js';
 
 const DEFAULT_PLAYER_COUNT = GAME_CONFIG.MIN_PLAYERS;
@@ -213,6 +214,11 @@ function handleDifficultyChange(event) {
 function handleFormSubmit(event) {
     event.preventDefault();
 
+    // Online mode is driven by the lobby panel buttons, not the form.
+    if (setupState.gameMode === 'online') {
+        return;
+    }
+
     gatherPlayerNames();
 
     const validation = validateSetup();
@@ -288,7 +294,31 @@ function updateModeToggleUI() {
         button.setAttribute('aria-pressed', isActive);
     });
 
+    updateOnlineVisibility();
     updatePlayerNameInputs();
+}
+
+// Online mode replaces the local-game controls with the server lobby panel.
+function updateOnlineVisibility() {
+    const isOnline = setupState.gameMode === 'online';
+
+    const onlinePanel = document.getElementById('online-panel');
+    const countGroup = DOM.playerCountSlider.closest('.form-group');
+    const namesGroup = document.getElementById('player-names-group');
+
+    [onlinePanel, countGroup, namesGroup, DOM.startBtn].forEach((el) => {
+        if (!el) return;
+        const isPanel = el === onlinePanel;
+        el.classList.toggle('hidden', isPanel ? !isOnline : isOnline);
+    });
+
+    if (isOnline) {
+        const status = document.getElementById('online-status');
+        if (status && !status.textContent) {
+            status.textContent = 'Host a game or join with a room code.';
+            status.className = 'online-status';
+        }
+    }
 }
 
 function updateDifficultyVisibility() {
@@ -330,6 +360,10 @@ function closeModal(modalId) {
     }
     if (modalId === 'combo-modal' && Events && typeof Events.clearComboSelection === 'function') {
         Events.clearComboSelection();
+    }
+    if (modalId === 'peek-modal' && OnlineClient.isActive()) {
+        OnlineClient.dismissPeek();
+        return;
     }
     if (GameState) {
         GameState.setState({activeModal: null, modalData: {}});
@@ -384,6 +418,7 @@ function startGame() {
 }
 
 function resetToSetupScreen() {
+    OnlineClient.reset();
     const restored = restoreSettings();
     if (!restored) {
         updateSetupState({
@@ -434,6 +469,8 @@ function init() {
         log('Initializing application...');
 
         setupEventListeners();
+
+        OnlineClient.initSetupBindings();
 
         if (Sound && typeof Sound.init === 'function') {
             Sound.init();
