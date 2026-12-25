@@ -8,6 +8,10 @@
 //   C→S intent 'draw' {}
 //   C→S intent 'defuse-place' {position}
 //   C→S intent 'dismiss-peek' {}
+//   C→S intent 'nope' {wantNope}
+//   C→S intent 'e2e-give' {playerId, cardType}        (only when EK_E2E=1)
+//   C→S intent 'e2e-clear-hand' {playerId}        (only when EK_E2E=1)
+//   C→S intent 'e2e-stack-deck' {types}           (only when EK_E2E=1)
 //   S→C 'state' {you, view}  — after every accepted intent / lifecycle event
 //   S→C 'lobby' {view}       — lobby membership changes
 //   S→C 'error' {message}   — rejected intent (also logged server-side)
@@ -20,6 +24,7 @@ import {GameState} from '@ek/game-core';
 import {serveStatic} from './static.js';
 import * as Rooms from './rooms.js';
 import * as Game from './game.js';
+import * as NopeWindow from './nope-window.js';
 import {buildPlayerView} from './views.js';
 
 const PORT = Number(process.env.PORT || 8080);
@@ -74,8 +79,30 @@ const intents = {
     'play-card': (room, seat, {cardInstanceId}) => Game.playCard(seat.playerId, cardInstanceId),
     draw: (room, seat) => Game.drawCard(seat.playerId),
     'defuse-place': (room, seat, {position}) => Game.placeDefuse(seat.playerId, position),
-    'dismiss-peek': (room, seat) => Game.dismissPeek(seat.playerId)
+    'dismiss-peek': (room, seat) => Game.dismissPeek(seat.playerId),
+    nope: (room, seat, {wantNope}) => Game.respondNope(seat.playerId, wantNope !== false)
 };
+
+if (process.env.EK_E2E === '1') {
+    intents['e2e-give'] = (room, seat, {playerId, cardType, type}) =>
+        Game.e2eGive(playerId, cardType || type);
+    intents['e2e-clear-hand'] = (room, seat, {playerId}) => Game.e2eClearHand(playerId);
+    intents['e2e-stack-deck'] = (room, seat, {types}) => Game.e2eStackDeck(types);
+}
+
+// Timer-driven nope resolution (expiry / decline auto-close) mutates state
+// outside an intent handler, so broadcast whenever the window changes.
+NopeWindow.setOnChange(() => {
+    const room = [...Rooms.rooms.values()].find(
+        (r) => r.phase === 'active' || r.phase === 'game-over'
+    );
+    if (!room) return;
+    broadcastState(room);
+    if (Game.gameOver() && room.phase === 'active') {
+        room.phase = 'game-over';
+        broadcastState(room);
+    }
+});
 
 io.on('connection', (socket) => {
     socket.on('host', ({name} = {}) => {

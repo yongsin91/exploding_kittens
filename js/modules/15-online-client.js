@@ -135,7 +135,8 @@ function startGame() {
 
 function sendIntent(type, payload = {}) {
     if (!isActive()) return false;
-    socket.emit('intent', {type, ...payload});
+    // Payload first so a payload field can never clobber the intent type.
+    socket.emit('intent', {...payload, type});
     return true;
 }
 
@@ -153,6 +154,10 @@ function placeDefuse(position) {
 
 function dismissPeek() {
     return sendIntent('dismiss-peek');
+}
+
+function respondNope(wantNope) {
+    return sendIntent('nope', {wantNope: !!wantNope});
 }
 
 // --- Lobby rendering ---------------------------------------------------------
@@ -243,6 +248,8 @@ const OnlineClient = Object.freeze({
     drawCard,
     placeDefuse,
     dismissPeek,
+    respondNope,
+    sendIntent,
     initSetupBindings,
     reset
 });
