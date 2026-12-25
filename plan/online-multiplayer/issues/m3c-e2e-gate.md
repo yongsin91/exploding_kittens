@@ -1,5 +1,6 @@
 # Ticket M3-C — M3 E2E suite completion + quality gate
 
+**GitHub issue:** https://github.com/yongsin91/exploding_kittens/issues/234
 **Milestone:** M3 of the online multiplayer plan (`../docs/exploding_kittens/online_multiplayer_20261222/plan.md`).
 **Prerequisite:** M3-A and M3-B are merged. Read `agents.md` (repo root) plus the outer-repo docs at `../docs/exploding_kittens/online_multiplayer_20261222/` (`TASKS.md`, `PROGRESS-M2.md`), the M3-A and M3-B commits, and this ticket.
 

@@ -1,5 +1,6 @@
 # Ticket M3-B — Favor + cat combos online
 
+**GitHub issue:** https://github.com/yongsin91/exploding_kittens/issues/233
 **Milestone:** M3 of the online multiplayer plan (`../docs/exploding_kittens/online_multiplayer_20261222/plan.md`).
 **Prerequisite:** M3-A is merged (online nope windows, e2e test intents, `youCanNope` view flag). Read `agents.md` (repo root), the outer-repo docs at `../docs/exploding_kittens/online_multiplayer_20261222/` (`TASKS.md`, `PROGRESS-M2.md`), the M3-A commit, and this ticket.
 

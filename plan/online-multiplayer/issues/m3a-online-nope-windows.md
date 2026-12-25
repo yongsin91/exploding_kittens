@@ -1,5 +1,6 @@
 # Ticket M3-A — Online nope windows (server-authoritative)
 
+**GitHub issue:** https://github.com/yongsin91/exploding_kittens/issues/232
 **Milestone:** M3 of the online multiplayer plan. The plan docs (`plan.md`, `TASKS.md`, `PROGRESS-M2.md`) live in the OUTER `projects-main` repo at `../docs/exploding_kittens/online_multiplayer_20261222/` (outside this git repo).
 **Read first:** `agents.md` (repo root), the outer `TASKS.md` (ground rules + M3 briefs), the outer `PROGRESS-M2.md` (what M2 built), this ticket.
 
