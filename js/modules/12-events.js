@@ -766,6 +766,12 @@ function handleDiscardPick(cardInstanceId) {
 }
 
 function handlePlayAgain() {
+    if (OnlineClient.isActive()) {
+        // Online: ask the server to return the room to its lobby. The lobby
+        // broadcast then sends every client back to the setup screen.
+        OnlineClient.playAgain();
+        return;
+    }
     if (GameFlow && typeof GameFlow.restartGame === 'function') {
         GameFlow.restartGame();
     } else {
