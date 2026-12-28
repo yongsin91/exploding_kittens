@@ -2,3 +2,15 @@ node_modules/
 test-results/
 playwright-report/
 playwright/.cache/
+
+# secrets / credentials — never commit
+.env*
+*.pem
+*.key
+*.p12
+id_rsa*
+.npmrc
+.netrc
+.aws
+.ssh
+.gnupg
