@@ -8,6 +8,7 @@
 // container/tunnel for their own friends — one room is enough.
 
 import crypto from 'node:crypto';
+import {createToken} from './session.js';
 
 const MAX_PLAYERS = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no ambiguous chars
@@ -59,7 +60,43 @@ function addPlayer(room, socketId, name) {
     if (room.phase !== 'lobby') {
         return {error: 'Game already in progress.'};
     }
-    const player = {socketId, name: String(name).slice(0, 20), playerId: null, connected: true};
+    const player = {
+        socketId,
+        name: String(name).slice(0, 20),
+        playerId: null,
+        connected: true,
+        isAI: false,
+        token: createToken(),
+        disconnectedAt: null
+    };
+    room.players.push(player);
+    return {player};
+}
+
+function addAI(room) {
+    if (room.players.length >= MAX_PLAYERS) {
+        return {error: 'Room is full (5 players max).'};
+    }
+    if (room.phase !== 'lobby') {
+        return {error: 'Game already in progress.'};
+    }
+
+    let n = room.players.filter((p) => p.isAI).length + 1;
+    let name = 'AI ' + n;
+    while (room.players.some((p) => p.name === name)) {
+        n += 1;
+        name = 'AI ' + n;
+    }
+
+    const player = {
+        socketId: null,
+        name,
+        playerId: null,
+        connected: true,
+        isAI: true,
+        token: null,
+        disconnectedAt: null
+    };
     room.players.push(player);
     return {player};
 }
@@ -72,11 +109,12 @@ function removePlayer(room, socketId) {
     const idx = room.players.findIndex((p) => p.socketId === socketId);
     if (idx === -1) return null;
     const [removed] = room.players.splice(idx, 1);
-    if (room.players.length === 0) {
+    if (room.players.length === 0 || room.players.every((p) => p.isAI)) {
         room.phase = 'closed';
         rooms.delete(room.code);
     } else if (room.hostSocketId === socketId) {
-        room.hostSocketId = room.players[0].socketId; // host migrates
+        const nextHost = room.players.find((p) => !p.isAI);
+        room.hostSocketId = nextHost ? nextHost.socketId : null; // host migrates
     }
     return removed;
 }
@@ -89,13 +127,19 @@ function assignSeats(room) {
 }
 
 function lobbyView(room, youSocketId) {
+    const you = youSocketId ? room.players.find((p) => p.socketId === youSocketId) || null : null;
     return {
         code: room.code,
         phase: room.phase,
         isHost: isHost(room, youSocketId),
-        players: room.players.map((p) => ({name: p.name, connected: p.connected})),
+        token: you ? you.token : null,
+        players: room.players.map((p) => ({
+            name: p.name,
+            connected: p.connected,
+            isAI: p.isAI
+        })),
         canStart: isHost(room, youSocketId) && room.players.length >= 2
     };
 }
 
-export {createRoom, getRoom, addPlayer, removePlayer, isHost, assignSeats, lobbyView, rooms};
+export {createRoom, getRoom, addPlayer, addAI, removePlayer, isHost, assignSeats, lobbyView, rooms};

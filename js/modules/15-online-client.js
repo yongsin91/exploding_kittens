@@ -21,13 +21,18 @@ let socket = null;
 let started = false;
 let myPlayerId = null;
 let lobby = null;
+let rejoinPending = false;
+
+const SESSION_KEY = 'ek-online-session';
 
 const dom = {
     panel: () => document.getElementById('online-panel'),
     status: () => document.getElementById('online-status'),
     room: () => document.getElementById('online-room'),
     players: () => document.getElementById('online-players'),
-    startBtn: () => document.getElementById('online-start-btn')
+    startBtn: () => document.getElementById('online-start-btn'),
+    addAiBtn: () => document.getElementById('online-add-ai-btn'),
+    rejoinBtn: () => document.getElementById('online-rejoin-btn')
 };
 
 function available() {
@@ -50,6 +55,24 @@ function loadClient() {
 
 function isActive() {
     return started && socket !== null;
+}
+
+function readSession() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        return parsed && parsed.token && parsed.code ? parsed : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function storeSession(view) {
+    if (!view || !view.token || !view.code) return;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({token: view.token, code: view.code}));
+}
+
+function clearSession() {
+    localStorage.removeItem(SESSION_KEY);
 }
 
 function setStatus(message, kind = 'info') {
@@ -85,10 +108,14 @@ async function connect() {
             return;
         }
         lobby = view;
+        rejoinPending = false;
+        storeSession(view);
+        renderRejoinButton();
         renderLobby();
     });
 
     socket.on('game-start', ({playerId}) => {
+        rejoinPending = false;
         myPlayerId = playerId;
         started = true;
 
@@ -101,12 +128,18 @@ async function connect() {
     });
 
     socket.on('state', ({you, view}) => {
+        rejoinPending = false;
         myPlayerId = you;
         GameState.setState(view);
         UIRenderer.forceRender();
     });
 
     socket.on('error', ({message}) => {
+        if (rejoinPending) {
+            rejoinPending = false;
+            clearSession();
+            renderRejoinButton();
+        }
         setStatus(message, 'error');
     });
 
@@ -116,10 +149,26 @@ async function connect() {
         }
     });
 
+    // A transport reconnect keeps the session token; ask the server for the
+    // same seat without sending the user back to the setup screen.
+    socket.on('connect', () => {
+        if (!started) return;
+        const stored = readSession();
+        if (stored) requestRejoin(stored.token);
+    });
+
     return true;
 }
 
+function requestRejoin(token) {
+    if (!socket) return;
+    rejoinPending = true;
+    socket.emit('rejoin', {token});
+}
+
 function host(name) {
+    clearSession();
+    renderRejoinButton();
     connect().then((ok) => {
         if (!ok) return;
         socket.emit('host', {name});
@@ -128,11 +177,31 @@ function host(name) {
 }
 
 function join(code, name) {
+    clearSession();
+    renderRejoinButton();
     connect().then((ok) => {
         if (!ok) return;
         socket.emit('join', {code, name});
         setStatus('Joining ' + String(code).toUpperCase() + '…');
     });
+}
+
+function rejoin() {
+    const stored = readSession();
+    if (!stored) {
+        renderRejoinButton();
+        setStatus('No saved session to rejoin.', 'error');
+        return;
+    }
+    connect().then((ok) => {
+        if (!ok) return;
+        requestRejoin(stored.token);
+        setStatus('Rejoining room ' + stored.code + '…');
+    });
+}
+
+function addAI() {
+    if (socket) socket.emit('add-ai');
 }
 
 function startGame() {
@@ -210,10 +279,10 @@ function renderLobby() {
     }
     if (playersEl) {
         playersEl.innerHTML = lobby.players
-            .map(
-                (p) =>
-                    `<div class="online-player">${escapeHtml(p.name)}${p.connected ? '' : ' (offline)'}</div>`
-            )
+            .map((p) => {
+                const suffix = p.isAI ? ' (AI)' : p.connected ? '' : ' (offline)';
+                return `<div class="online-player">${escapeHtml(p.name)}${suffix}</div>`;
+            })
             .join('');
     }
     if (startBtn) {
@@ -221,6 +290,19 @@ function renderLobby() {
         startBtn.disabled = !lobby.canStart;
         startBtn.textContent = 'Start Game (' + lobby.players.length + '/5)';
     }
+    const addAiBtn = dom.addAiBtn();
+    if (addAiBtn) {
+        addAiBtn.classList.toggle('hidden', !lobby.isHost);
+        addAiBtn.disabled = lobby.players.length >= 5;
+    }
+}
+
+function renderRejoinButton() {
+    const btn = dom.rejoinBtn();
+    if (!btn) return;
+    const stored = readSession();
+    btn.classList.toggle('hidden', !stored);
+    if (stored) btn.textContent = 'Rejoin room ' + stored.code;
 }
 
 function escapeHtml(s) {
@@ -240,6 +322,8 @@ function initSetupBindings() {
     const codeInput = document.getElementById('online-join-code');
     const joinBtn = document.getElementById('online-join-btn');
     const startBtn = dom.startBtn();
+    const addAiBtn = dom.addAiBtn();
+    const rejoinBtn = dom.rejoinBtn();
 
     const readName = () => (nameInput && nameInput.value.trim()) || 'Player';
 
@@ -259,6 +343,14 @@ function initSetupBindings() {
     if (startBtn) {
         startBtn.addEventListener('click', startGame);
     }
+    if (addAiBtn) {
+        addAiBtn.addEventListener('click', addAI);
+    }
+    if (rejoinBtn) {
+        rejoinBtn.addEventListener('click', rejoin);
+    }
+
+    renderRejoinButton();
 }
 
 function reset() {
@@ -270,6 +362,9 @@ function reset() {
     started = false;
     myPlayerId = null;
     lobby = null;
+    rejoinPending = false;
+    // The room survives Play Again, so the stored session stays valid.
+    renderRejoinButton();
 }
 
 const OnlineClient = Object.freeze({
@@ -278,6 +373,8 @@ const OnlineClient = Object.freeze({
     myPlayerId: () => myPlayerId,
     host,
     join,
+    rejoin,
+    addAI,
     playCard,
     favorGive,
     comboSubmit,
