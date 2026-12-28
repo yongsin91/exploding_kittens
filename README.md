@@ -52,6 +52,12 @@ Play against 1–4 computer opponents. Choose from three difficulty levels:
 
 Pass-the-device multiplayer for 2–5 players on the same screen. Privacy screens hide your hand between turns so nobody can peek.
 
+### 🌐 Online Mode (self-hosted)
+
+Online multiplayer needs a game server, which the hosted GitHub Pages demo does not have — there, stick to AI or hot-seat. To play with friends over the network, run the server on your own machine and share the link: the server hosts the game page and the real-time connection on one port.
+
+See **[SELF_HOSTING.md](SELF_HOSTING.md)** for the three-command Docker quickstart, the ngrok tunnel setup, and a Node.js-only alternative.
+
 ## Features
 
 - **2–5 players** — AI opponents or local hot-seat multiplayer

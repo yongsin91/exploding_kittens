@@ -10,6 +10,7 @@
         "test": "test"
     },
     "scripts": {
+        "start": "node packages/server/src/index.js",
         "test": "npm run test:unit && npm run test:e2e",
         "test:unit": "vitest run",
         "test:unit:watch": "vitest",
