@@ -1,0 +1,16 @@
+node_modules
+.git*
+.husky
+.github
+test
+test-results
+playwright-report
+playwright/.cache
+e2e
+scripts/art
+docs
+plan
+task-completion
+.worktrees
+Dockerfile
+docker-compose.yml
