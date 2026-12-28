@@ -13,6 +13,10 @@ import {createToken} from './session.js';
 const MAX_PLAYERS = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no ambiguous chars
 
+const MAX_ROOMS_PER_IP = Number(process.env.EK_MAX_ROOMS_PER_IP || 5);
+const ROOM_IDLE_MS = Number(process.env.EK_ROOM_IDLE_MS || 2 * 60 * 60 * 1000);
+const ROOM_SWEEP_MS = Number(process.env.EK_ROOM_SWEEP_MS || 60000);
+
 const rooms = new Map(); // code -> room
 
 function generateCode() {
@@ -26,7 +30,20 @@ function generateCode() {
     return code;
 }
 
-function createRoom(hostName) {
+function countRoomsForIp(ip) {
+    if (!ip) return 0;
+    return [...rooms.values()].filter((r) => r.phase !== 'closed' && r.creatorIp === ip).length;
+}
+
+function createRoom(hostName, creatorIp = null) {
+    // One room per process normally dominates, so the cap only fires once
+    // multi-room support exists (or with a lowered EK_MAX_ROOMS_PER_IP).
+    if (countRoomsForIp(creatorIp) >= MAX_ROOMS_PER_IP) {
+        return {
+            error: 'Too many rooms are open from this address. Try again later.'
+        };
+    }
+
     // Single active game per process (see header note).
     const existing = [...rooms.values()].find((r) => r.phase !== 'closed');
     if (existing) {
@@ -40,7 +57,9 @@ function createRoom(hostName) {
         phase: 'lobby', // lobby | active | game-over | closed
         players: [], // {socketId, name, playerId (assigned at start), connected}
         hostSocketId: null,
-        createdAt: Date.now()
+        creatorIp: creatorIp || null,
+        createdAt: Date.now(),
+        lastActivity: Date.now()
     };
     rooms.set(room.code, room);
     const host = addPlayer(room, null, hostName);
@@ -70,6 +89,7 @@ function addPlayer(room, socketId, name) {
         disconnectedAt: null
     };
     room.players.push(player);
+    touch(room);
     return {player};
 }
 
@@ -98,7 +118,21 @@ function addAI(room) {
         disconnectedAt: null
     };
     room.players.push(player);
+    touch(room);
     return {player};
+}
+
+function touch(room, now = Date.now()) {
+    room.lastActivity = now;
+}
+
+function isIdle(room, idleMs = ROOM_IDLE_MS, now = Date.now()) {
+    return now - room.lastActivity >= idleMs;
+}
+
+function closeRoom(room) {
+    room.phase = 'closed';
+    rooms.delete(room.code);
 }
 
 function isHost(room, socketId) {
@@ -142,4 +176,21 @@ function lobbyView(room, youSocketId) {
     };
 }
 
-export {createRoom, getRoom, addPlayer, addAI, removePlayer, isHost, assignSeats, lobbyView, rooms};
+export {
+    MAX_ROOMS_PER_IP,
+    ROOM_IDLE_MS,
+    ROOM_SWEEP_MS,
+    createRoom,
+    getRoom,
+    addPlayer,
+    addAI,
+    removePlayer,
+    isHost,
+    assignSeats,
+    lobbyView,
+    countRoomsForIp,
+    touch,
+    isIdle,
+    closeRoom,
+    rooms
+};

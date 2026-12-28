@@ -107,6 +107,29 @@ function clearTakeover(token) {
     }
 }
 
+function clearRoomTimers(room) {
+    for (const p of room.players) {
+        if (p.token) clearTakeover(p.token);
+    }
+}
+
+function closeRoom(room) {
+    const hadGame = room.phase === 'active' || room.phase === 'game-over';
+    AITurn.abort();
+    clearRoomTimers(room);
+    Rooms.closeRoom(room);
+    if (hadGame) GameState.reset();
+}
+
+function sweepIdleRooms(now = Date.now()) {
+    for (const room of [...Rooms.rooms.values()]) {
+        if (Rooms.isIdle(room, Rooms.ROOM_IDLE_MS, now)) closeRoom(room);
+    }
+}
+
+const sweepInterval = setInterval(sweepIdleRooms, Rooms.ROOM_SWEEP_MS);
+if (typeof sweepInterval.unref === 'function') sweepInterval.unref();
+
 function scheduleTakeover(room, seat) {
     if (!seat.token) return;
     clearTakeover(seat.token);
@@ -119,10 +142,7 @@ function scheduleTakeover(room, seat) {
         // Once every human seat has timed out there is nobody left to play
         // against; close the room so the process can host a fresh game.
         if (room.players.every((p) => p.isAI)) {
-            AITurn.abort();
-            room.phase = 'closed';
-            Rooms.rooms.delete(room.code);
-            GameState.reset();
+            closeRoom(room);
             return;
         }
         publishGame(room);
@@ -171,7 +191,7 @@ NopeWindow.setOnChange(() => {
 
 io.on('connection', (socket) => {
     socket.on('host', ({name} = {}) => {
-        const created = Rooms.createRoom(name);
+        const created = Rooms.createRoom(name, socket.handshake.address);
         if (created.error) {
             socket.emit('error', {message: created.error});
             return;
@@ -227,6 +247,7 @@ io.on('connection', (socket) => {
         }
 
         clearTakeover(seat.token);
+        Rooms.touch(room);
         const wasHost = room.hostSocketId === seat.socketId;
         seat.socketId = socket.id;
         seat.connected = true;
@@ -254,6 +275,7 @@ io.on('connection', (socket) => {
         }
         if (room.phase !== 'lobby') return;
 
+        Rooms.touch(room);
         Rooms.assignSeats(room);
         Game.startGame(room);
 
@@ -274,6 +296,7 @@ io.on('connection', (socket) => {
 
         const room = socketRoom(socket);
         if (!room) return;
+        Rooms.touch(room);
         // Normal intents require an active game; Play Again is the one
         // exception, accepted only from the game-over phase.
         const allowed =
@@ -325,10 +348,7 @@ io.on('connection', (socket) => {
         // Nobody is left to reconnect to — close the room and reset the
         // singleton game state so the next lobby starts clean.
         if (room.phase !== 'lobby' && room.players.every((p) => !p.connected)) {
-            AITurn.abort();
-            room.phase = 'closed';
-            Rooms.rooms.delete(room.code);
-            GameState.reset();
+            closeRoom(room);
             return;
         }
 
