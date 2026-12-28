@@ -37,7 +37,7 @@ function startGame(room) {
     GameState.reset();
 
     const players = room.players.map((p, i) => {
-        const core = Player.createPlayer(i, p.name, false);
+        const core = Player.createPlayer(i, p.name, !!p.isAI);
         p.playerId = i;
         return core;
     });
@@ -585,7 +585,31 @@ function drawCard(playerId) {
         return {error: result.error};
     }
 
-    const state = GameState.getState();
+    let state = GameState.getState();
+
+    // Core leaves AI defuse placement to the controller. Open the same modal
+    // humans get so ai-turn.js can drive placeDefuse through the validation
+    // layer, then re-read the state before the turn-end checks.
+    if (
+        !state.activeModal &&
+        result.card &&
+        result.card.type === 'exploding_kitten' &&
+        Player.getPlayerById(playerId).isAI
+    ) {
+        const defuseCard = Player.findCardInHand(playerId, 'defuse');
+        if (defuseCard) {
+            GameState.setState({
+                turnPhase: 'defuse-placement',
+                activeModal: 'defuse-modal',
+                modalData: {
+                    playerId,
+                    ekCard: result.card,
+                    defuseCard
+                }
+            });
+        }
+        state = GameState.getState();
+    }
 
     // Defuse placement pending — the player must now choose a position
     // (their view will show the defuse modal; turn continues afterwards).

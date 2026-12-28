@@ -12,6 +12,7 @@ import {GAME_CONFIG, GameState, Nope} from '@ek/game-core';
 let expiryTimeout = null;
 let countdownInterval = null;
 let deadline = 0;
+let closureBroadcast = false; // a server path already broadcast the close
 let onChange = null; // set by index.js → broadcast views
 
 function setOnChange(fn) {
@@ -44,7 +45,13 @@ function armTimer() {
 
     countdownInterval = setInterval(() => {
         if (!Nope.isNopeWindowActive()) {
+            // Core can close the window on its own (AI auto-nope/auto-close),
+            // bypassing the server expiry timer. Notify so clients still get
+            // the post-resolution broadcast — unless an intent handler already
+            // broadcast this close.
             clearTimer();
+            if (!closureBroadcast) notify();
+            closureBroadcast = true;
             return;
         }
         const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -57,12 +64,18 @@ function armTimer() {
     expiryTimeout = setTimeout(() => {
         clearTimer();
         if (Nope.isNopeWindowActive()) Nope.forceCloseNopeWindow();
+        closureBroadcast = true;
         notify();
     }, GAME_CONFIG.NOPE_WINDOW_DURATION_MS);
 }
 
+function markResolved() {
+    closureBroadcast = true;
+}
+
 function open(action) {
     // Core resolves synchronously when nobody is eligible and returns true.
+    closureBroadcast = false;
     const ok = Nope.openNopeWindow(action);
     if (ok && Nope.isNopeWindowActive()) armTimer();
     return ok;
@@ -73,4 +86,4 @@ function abort() {
     clearTimer();
 }
 
-export {setOnChange, isActive, open, clearTimer, abort};
+export {setOnChange, isActive, open, markResolved, clearTimer, abort};
