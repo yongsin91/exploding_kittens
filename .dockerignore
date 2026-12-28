@@ -14,3 +14,15 @@ task-completion
 .worktrees
 Dockerfile
 docker-compose.yml
+
+# secrets / credentials — never bake into an image
+.env*
+*.pem
+*.key
+*.p12
+id_rsa*
+.npmrc
+.netrc
+.aws
+.ssh
+.gnupg
