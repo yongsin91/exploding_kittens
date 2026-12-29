@@ -3,7 +3,8 @@ import {
     validHostPayload,
     validJoinPayload,
     validRejoinPayload,
-    validIntentPayload
+    validIntentPayload,
+    resolveIntent
 } from '../../packages/server/src/validate.js';
 
 const HOSTILE_VALUE = {toString: 1};
@@ -80,5 +81,28 @@ describe('socket payload validation', () => {
         it('rejects a missing type', () => {
             expect(validIntentPayload({})).toBe(false);
         });
+    });
+});
+
+describe('intent dispatch lookup', () => {
+    const intents = {
+        draw: () => 'drew',
+        'play-card': () => 'played'
+    };
+
+    it('resolves a known intent type to its handler', () => {
+        expect(resolveIntent(intents, 'draw')).toBe(intents.draw);
+        expect(resolveIntent(intents, 'play-card')).toBe(intents['play-card']);
+    });
+
+    it.each(['constructor', 'toString', 'hasOwnProperty', 'valueOf', '__proto__'])(
+        'does not resolve the inherited property %p',
+        (type) => {
+            expect(resolveIntent(intents, type)).toBeNull();
+        }
+    );
+
+    it('returns null for an unknown intent type', () => {
+        expect(resolveIntent(intents, 'nope-not-real')).toBeNull();
     });
 });
