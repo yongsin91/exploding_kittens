@@ -22,6 +22,23 @@ const MIME = {
     '.md': 'text/plain; charset=utf-8'
 };
 
+const CLIENT_FILES = new Set(['/index.html', '/SELF_HOSTING.md']);
+const CLIENT_PREFIXES = ['/js/', '/styles/', '/assets/', '/packages/game-core/src/'];
+
+// Only the paths the browser client actually references are servable; the
+// rest of the repo (server source, .env, .git, docs) stays private even when
+// the server runs directly from a working tree.
+function isClientPath(urlPath) {
+    const normalized = path.posix.normalize(urlPath);
+    if (CLIENT_FILES.has(normalized)) return true;
+    return CLIENT_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
+function notFound(res) {
+    res.writeHead(404, {'Content-Type': 'text/plain'});
+    res.end('Not found');
+}
+
 // The client only needs to READ files from ROOT; path traversal is blocked
 // by resolving and asserting the prefix.
 function serveStatic(req, res) {
@@ -45,10 +62,14 @@ function serveStatic(req, res) {
         return;
     }
 
+    if (!isClientPath(urlPath)) {
+        notFound(res);
+        return;
+    }
+
     fs.readFile(filePath, (err, data) => {
         if (err) {
-            res.writeHead(404, {'Content-Type': 'text/plain'});
-            res.end('Not found');
+            notFound(res);
             return;
         }
         const ext = path.extname(filePath).toLowerCase();
@@ -60,4 +81,4 @@ function serveStatic(req, res) {
     });
 }
 
-export {serveStatic, ROOT};
+export {serveStatic, isClientPath, ROOT};
