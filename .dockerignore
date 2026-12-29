@@ -9,7 +9,6 @@ playwright/.cache
 scripts/art
 docs
 plan
-task-completion
 .worktrees
 Dockerfile
 docker-compose.yml
