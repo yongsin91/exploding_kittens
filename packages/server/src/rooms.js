@@ -79,6 +79,9 @@ function addPlayer(room, socketId, name) {
     if (room.phase !== 'lobby') {
         return {error: 'Game already in progress.'};
     }
+    if (room.players.some((p) => p.socketId === socketId)) {
+        return {error: 'You are already in this room.'};
+    }
     const player = {
         socketId,
         name: String(name).slice(0, 20),
