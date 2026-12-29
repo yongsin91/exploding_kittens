@@ -68,7 +68,7 @@ See **[SELF_HOSTING.md](SELF_HOSTING.md)** for the three-command Docker quicksta
 - **Keyboard shortcuts** — `D` to draw, `S` to end turn, `Esc` to close modals
 - **Responsive design** — Works on desktop, tablet, and mobile
 - **Dark theme** — Easy on the eyes for long sessions
-- **No install required** — Pure browser game, no external dependencies
+- **No install required** — The browser client is pure HTML/CSS/JS with zero runtime dependencies
 - **ES modules** — Modern modular JavaScript (requires a local server — see below)
 
 ## Getting Started
@@ -142,7 +142,7 @@ Works in any modern browser:
 
 ## Tech Stack
 
-Built with vanilla HTML, CSS, and JavaScript — no frameworks, no build tools, no external dependencies. The game is a single-page app with 14 JavaScript ES modules loaded via a single `<script type="module">` entry point. End-to-end tests (Playwright) and unit tests (Vitest) cover all game mechanics.
+Built with vanilla HTML, CSS, and JavaScript — no frameworks and no build tools. The browser client has zero runtime dependencies: it is a single-page app whose `js/app.js` entry point imports 8 browser ES modules under `js/modules/` plus the shared `@ek/game-core` package through an import map. The optional self-hosted multiplayer server has one runtime dependency, `socket.io`. End-to-end tests (Playwright) and unit tests (Vitest) cover all game mechanics.
 
 ## License
 
