@@ -127,7 +127,6 @@ exploding_kittens/
 │       ├── helpers.js      # Shared test utilities
 │       └── *.spec.js       # Test specs (00-smoke through 10-corrected-mechanics)
 ├── plan/                   # Architecture reviews, implementation plans, progress
-├── task-completion/        # Task completion reports
 ├── playwright.config.js    # Playwright config (Chromium, headless, 30s timeout)
 └── package.json            # Scripts: test:unit, test:e2e, test:e2e:headed
 ```
