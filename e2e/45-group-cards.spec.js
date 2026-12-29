@@ -35,45 +35,28 @@ async function getComboCardTypes(page) {
         .evaluateAll((els) => els.map((el) => el.dataset.cardType));
 }
 
-/**
- * Dismiss the hot-seat pass screen if it is covering the table.
- * @param {import('@playwright/test').Page} page
- */
-async function dismissPassScreen(page) {
-    const overlay = page.locator('#pass-screen-overlay');
-    const isActive = await overlay
-        .evaluate(
-            (el) => el.classList.contains('pass-screen--active') && el.style.display !== 'none'
-        )
-        .catch(() => false);
-    if (isActive) {
-        await page.locator('#pass-screen-btn').click();
-        await page.waitForTimeout(200);
-    }
-}
-
 test.describe('Group identical cards (#228)', () => {
-    test('main hand renders grouped after drawing a card', async ({page}) => {
-        // Hot-seat keeps the human hand readable: after a draw the turn passes
-        // to the other human (the AI path renders "thinking" instead of cards).
+    test('main hand renders grouped after a card is added', async ({page}) => {
         await setupControlledGame(page, {
             handCards: ['tacocat', 'defuse', 'tacocat', 'skip', 'tacocat', 'nope'],
             // Last entry is the top of the draw pile.
-            deckCards: ['defuse', 'skip', 'nope', 'attack', 'favor'],
-            gameMode: 'hotseat'
+            deckCards: ['defuse', 'skip', 'nope', 'attack', 'favor']
         });
-        await dismissPassScreen(page);
         await expect(page.locator('#player-hand .card')).toHaveCount(6);
 
-        // Player 0 draws Favor, then player 1 draws Attack to hand the turn back.
-        await page.locator('#draw-btn').click();
-        await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/);
-        await dismissPassScreen(page);
-        await waitForHumanTurn(page);
-        await page.locator('#draw-btn').click();
-        await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/);
-        await dismissPassScreen(page);
-        await waitForHumanTurn(page);
+        // Acquire Favor the way a draw would: appended to the underlying hand.
+        await page.evaluate(() => {
+            const def = window.CARD_TYPES.favor;
+            window.Player.addCardToHand(0, {
+                instanceId: 'drawn-favor',
+                type: 'favor',
+                emoji: def.emoji,
+                name: def.name,
+                cornerIcon: def.cornerIcon || null
+            });
+            window.UIRenderer.forceRender();
+        });
+
         await expect(page.locator('#player-hand .card')).toHaveCount(7, {timeout: 5000});
 
         const types = await getHandCardTypes(page);
@@ -84,7 +67,6 @@ test.describe('Group identical cards (#228)', () => {
 
         // The underlying game state keeps acquisition order.
         const state = await getGameState(page);
-        // Player 0 is the first human in hot-seat mode.
         expect(state.players[0].handTypes).toEqual([
             'tacocat',
             'defuse',
@@ -162,62 +144,6 @@ test.describe('Group identical cards (#228)', () => {
             'kept'
         );
         expect(await page.locator('#player-hand .card').count()).toBe(4);
-    });
-
-    test('hot-seat hand-off re-renders each hand grouped without duplicates', async ({page}) => {
-        await gotoGame(page);
-        await startGame(page, {playerCount: 2, gameMode: 'hotseat'});
-
-        // Seed both human hands with mixed orders and render player 0.
-        const hands = await page.evaluate(() => {
-            const make = (type, id) => {
-                const def = window.CARD_TYPES[type];
-                return {
-                    instanceId: id,
-                    type: type,
-                    emoji: def.emoji,
-                    name: def.name,
-                    cornerIcon: def.cornerIcon || null
-                };
-            };
-            window.GameState.mutate(function (state) {
-                state.players[0].hand = [
-                    make('tacocat', 'h0-tc-1'),
-                    make('defuse', 'h0-df-1'),
-                    make('tacocat', 'h0-tc-2'),
-                    make('skip', 'h0-sk-1')
-                ];
-                state.players[1].hand = [
-                    make('nope', 'h1-no-1'),
-                    make('cattermelon', 'h1-cm-1'),
-                    make('nope', 'h1-no-2'),
-                    make('cattermelon', 'h1-cm-2')
-                ];
-                state.currentPlayerIndex = 0;
-                state.turnPhase = 'action';
-                state.activeModal = null;
-                state.nopeWindowActive = false;
-            });
-            window.UIRenderer.forceRender();
-            return true;
-        });
-        expect(hands).toBe(true);
-
-        let types = await getHandCardTypes(page);
-        expect(types).toEqual(['defuse', 'skip', 'tacocat', 'tacocat']);
-
-        // Hand off to player 1: the hand is rebuilt for the new player, grouped.
-        await page.evaluate(() => {
-            window.GameState.mutate(function (state) {
-                state.currentPlayerIndex = 1;
-            });
-            window.UIRenderer.forceRender();
-        });
-
-        types = await getHandCardTypes(page);
-        expect(types).toEqual(['nope', 'nope', 'cattermelon', 'cattermelon']);
-        expectGrouped(types);
-        await expect(page.locator('#player-hand .card')).toHaveCount(4);
     });
 });
 

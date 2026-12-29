@@ -1,6 +1,6 @@
 # 🐱 Exploding Kittens
 
-A browser-based card game where you draw cards and try to avoid the Exploding Kitten. Play solo against AI opponents or gather friends for hot-seat multiplayer.
+A browser-based card game where you draw cards and try to avoid the Exploding Kitten. Play solo against AI opponents or with friends on a self-hosted server.
 
 ## 🎮 Play the Game
 
@@ -48,19 +48,15 @@ Play against 1–4 computer opponents. Choose from three difficulty levels:
 - **Medium** — Strategic priorities (survival, disruption, card advantage)
 - **Hard** — Card counting and advanced threat assessment
 
-### 👥 Hot-Seat Mode
-
-Pass-the-device multiplayer for 2–5 players on the same screen. Privacy screens hide your hand between turns so nobody can peek.
-
 ### 🌐 Online Mode (self-hosted)
 
-Online multiplayer needs a game server, which the hosted GitHub Pages demo does not have — there, stick to AI or hot-seat. To play with friends over the network, run the server on your own machine and share the link: the server hosts the game page and the real-time connection on one port.
+Online multiplayer needs a game server, which the hosted GitHub Pages demo does not have — there, stick to AI mode. To play with friends over the network, run the server on your own machine and share the link: the server hosts the game page and the real-time connection on one port.
 
 See **[SELF_HOSTING.md](SELF_HOSTING.md)** for the three-command Docker quickstart, the ngrok tunnel setup, and a Node.js-only alternative.
 
 ## Features
 
-- **2–5 players** — AI opponents or local hot-seat multiplayer
+- **2–5 players** — AI opponents, or online multiplayer on a self-hosted server
 - **3 AI difficulty levels** — From casual to challenging
 - **Custom player names** — Or use auto-generated defaults
 - **All 56 cards** — Full deck with every card type and combo
@@ -81,7 +77,7 @@ The hosted build is the easiest way to play:
 
 1. Go to **[the game page](https://yongsin91.github.io/exploding_kittens/)**
 2. Choose how many players (2–5)
-3. Pick AI Mode or Hot-Seat
+3. Pick AI Mode or Online
 4. Enter player names
 5. Click **Start Game**
 

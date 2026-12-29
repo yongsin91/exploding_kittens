@@ -40,9 +40,9 @@ test.describe('Rules Audit Issues #78–#83', () => {
             }
         });
 
-        test('each player receives 8 cards after game init (4p hotseat)', async ({page}) => {
+        test('each player receives 8 cards after game init (4p AI)', async ({page}) => {
             await gotoGame(page);
-            await startGame(page, {playerCount: 4, gameMode: 'hotseat'});
+            await startGame(page, {playerCount: 4, gameMode: 'ai'});
 
             const state = await page.evaluate(() => {
                 const s = window.GameState.getState();

@@ -2,7 +2,7 @@
 //
 // All RULES live in @ek/game-core (deck, effects, combos, turn engine) —
 // this module only sequences core calls, the same orchestration the client
-// performs locally in 12-events/13-flow for AI/hot-seat play:
+// performs locally in 12-events/13-flow for AI play:
 //
 //   play-card:  validate → remove from hand → discard → resolveCardEffect
 //               → nope window (server-armed expiry) → resolver
@@ -42,7 +42,7 @@ function startGame(room) {
         return core;
     });
 
-    // Deal sequence identical to 13-flow.initGame (minus AI/hot-seat hooks).
+    // Deal sequence identical to 13-flow.initGame (minus AI hooks).
     let deck = Deck.createDeck(players.length);
     const ekResult = Deck.removeExplodingKittens(deck);
     deck = ekResult.cleanDeck;

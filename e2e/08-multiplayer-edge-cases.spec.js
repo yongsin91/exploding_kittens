@@ -43,20 +43,6 @@ test.describe('Multi-Player Edge Cases', () => {
         await expect(page.locator('.opponent-panel')).toHaveCount(4);
     });
 
-    test('2-player hot-seat game starts correctly', async ({page}) => {
-        await gotoGame(page);
-        await startGame(page, {playerCount: 2, gameMode: 'hotseat'});
-
-        await expect(page.locator('#game-screen')).toHaveClass(/screen--active/);
-    });
-
-    test('5-player hot-seat game starts correctly', async ({page}) => {
-        await gotoGame(page);
-        await startGame(page, {playerCount: 5, gameMode: 'hotseat'});
-
-        await expect(page.locator('#game-screen')).toHaveClass(/screen--active/);
-    });
-
     // ========== Deck Size Validation ==========
 
     test('2-player game has correct deck count', async ({page}) => {

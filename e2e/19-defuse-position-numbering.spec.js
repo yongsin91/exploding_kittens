@@ -7,25 +7,6 @@
 const {test, expect} = require('@playwright/test');
 const {setupControlledGame, getGameState, waitForHumanTurn} = require('./helpers');
 
-/** Dismiss the hot-seat pass screen if it is showing. */
-async function dismissPassScreenIfPresent(page, timeout = 4000) {
-    const overlay = page.locator('#pass-screen-overlay');
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-        const isActive = await overlay
-            .evaluate(
-                (el) => el.classList.contains('pass-screen--active') && el.style.display !== 'none'
-            )
-            .catch(() => false);
-        if (isActive) {
-            await page.locator('#pass-screen-btn').click();
-            await page.waitForTimeout(300);
-            return;
-        }
-        await page.waitForTimeout(100);
-    }
-}
-
 /** Move the defuse slider to `position` and fire its input event. */
 async function setDefusePosition(page, position) {
     const slider = page.locator('#defuse-position-slider');
@@ -33,6 +14,28 @@ async function setDefusePosition(page, position) {
         el.value = String(value);
         el.dispatchEvent(new Event('input', {bubbles: true}));
     }, position);
+}
+
+/** Turn player 1 into a human so the turn passes to a clickable draw button. */
+async function makePlayerOneHuman(page) {
+    await page.evaluate(() => {
+        window.GameState.mutate(function (state) {
+            state.players[1].isAI = false;
+            state.players[1].isHuman = true;
+        });
+        window.UIRenderer.forceRender();
+    });
+}
+
+/** Wait until player 1's turn is active and player 0's turn is fully over. */
+async function waitForPlayerOneTurn(page) {
+    await page.waitForFunction(
+        () => {
+            const state = window.GameState.getState();
+            return state.currentPlayerIndex === 1 && state.activeModal !== 'defuse-modal';
+        },
+        {timeout: 5000}
+    );
 }
 
 async function givePlayerOneNoDefuse(page, cardTypes) {
@@ -60,11 +63,10 @@ test.describe('Issue #150 — defuse position numbering (0 = top)', () => {
     }) => {
         await setupControlledGame(page, {
             playerCount: 2,
-            gameMode: 'hotseat',
             handCards: ['defuse', 'skip'],
             deckCards: ['skip', 'attack', 'favor', 'exploding_kitten']
         });
-        await dismissPassScreenIfPresent(page);
+        await makePlayerOneHuman(page);
 
         // Player 1 must not be able to defuse, so drawing the kitten proves
         // the kitten really was the next card.
@@ -97,7 +99,7 @@ test.describe('Issue #150 — defuse position numbering (0 = top)', () => {
         expect(topCard).toBe('exploding_kitten');
 
         // Real next draw: player 1 draws it and is eliminated (no defuse).
-        await dismissPassScreenIfPresent(page);
+        await waitForPlayerOneTurn(page);
         await waitForHumanTurn(page);
         await page.locator('#draw-btn').click();
         await page.waitForTimeout(1000);
@@ -111,11 +113,10 @@ test.describe('Issue #150 — defuse position numbering (0 = top)', () => {
     }) => {
         await setupControlledGame(page, {
             playerCount: 2,
-            gameMode: 'hotseat',
             handCards: ['defuse', 'skip'],
             deckCards: ['skip', 'attack', 'favor', 'exploding_kitten']
         });
-        await dismissPassScreenIfPresent(page);
+        await makePlayerOneHuman(page);
 
         await page.locator('#draw-btn').click();
         await expect(page.locator('#defuse-modal')).toHaveClass(/modal--active/);
@@ -145,7 +146,7 @@ test.describe('Issue #150 — defuse position numbering (0 = top)', () => {
         expect(pile.top).not.toBe('exploding_kitten');
 
         // The next real draw is NOT the kitten.
-        await dismissPassScreenIfPresent(page);
+        await waitForPlayerOneTurn(page);
         await waitForHumanTurn(page);
         await page.locator('#draw-btn').click();
         await page.waitForTimeout(1000);

@@ -7,14 +7,7 @@
 
 import {CoreEvents} from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
-import {HotSeat} from './11-hotseat.js';
 
 CoreEvents.on('force-render', function () {
     UIRenderer.forceRender();
-});
-
-CoreEvents.on('nope-window', function ({playerId}) {
-    if (HotSeat.isHotSeatMode()) {
-        HotSeat.onNopeWindow(playerId);
-    }
 });

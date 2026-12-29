@@ -29,9 +29,6 @@ test.describe('Settings Persistence', () => {
         await page.locator('#player-count-slider').fill('4');
         await page.locator('#player-count-slider').dispatchEvent('change');
 
-        // Switch to hotseat mode
-        await page.locator('[data-mode="hotseat"]').click();
-
         // Start game (triggers save)
         await page.locator('#start-btn').click();
         await page.waitForSelector('#game-screen.screen--active');
@@ -44,7 +41,7 @@ test.describe('Settings Persistence', () => {
 
         expect(saved).not.toBeNull();
         expect(saved.playerCount).toBe(4);
-        expect(saved.gameMode).toBe('hotseat');
+        expect(saved.gameMode).toBe('ai');
     });
 
     test('saved settings are restored on page reload', async ({page}) => {
@@ -77,27 +74,29 @@ test.describe('Settings Persistence', () => {
         await expect(page.locator('#player-names-container input').nth(2)).toHaveValue('Carol');
     });
 
-    test('hotseat mode is restored on page reload', async ({page}) => {
-        // Switch to hotseat and set player count
-        await page.locator('#player-count-slider').fill('4');
-        await page.locator('#player-count-slider').dispatchEvent('change');
-        await page.locator('[data-mode="hotseat"]').click();
+    test('an unknown saved mode falls back to AI mode', async ({page}) => {
+        await page.evaluate(
+            ({key, settings}) => localStorage.setItem(key, JSON.stringify(settings)),
+            {
+                key: STORAGE_KEY,
+                settings: {
+                    playerCount: 4,
+                    gameMode: 'legacy-mode',
+                    aiDifficulty: 'hard',
+                    playerNames: []
+                }
+            }
+        );
 
-        // Submit to save
-        await page.locator('#start-btn').click();
-        await page.waitForSelector('#game-screen.screen--active');
-
-        // Reload
         await page.reload();
         await page.waitForSelector('#setup-screen.screen--active');
 
-        // Verify hotseat mode restored
-        await expect(page.locator('[data-mode="hotseat"]')).toHaveClass(/toggle-btn--active/);
-        await expect(page.locator('[data-mode="ai"]')).not.toHaveClass(/toggle-btn--active/);
+        // Unknown mode is ignored: AI mode is restored.
+        await expect(page.locator('[data-mode="ai"]')).toHaveClass(/toggle-btn--active/);
+        await expect(page.locator('[data-mode="online"]')).not.toHaveClass(/toggle-btn--active/);
         await expect(page.locator('#player-count-slider')).toHaveValue('4');
         await expect(page.locator('#player-names-container input')).toHaveCount(4);
-        // Difficulty selector should be disabled in hotseat
-        await expect(page.locator('#ai-difficulty')).toBeDisabled();
+        await expect(page.locator('#ai-difficulty')).toBeEnabled();
     });
 
     test('reset to defaults clears localStorage and restores defaults', async ({page}) => {

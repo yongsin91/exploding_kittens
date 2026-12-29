@@ -210,8 +210,8 @@ function getCardClass(cardType) {
     return classMap[cardType] || 'cat';
 }
 
-// Viewer identity — online mode only. Local modes (AI/hot-seat) render from
-// the current player's perspective, so this stays null there. In online
+// Viewer identity — online mode only. Local AI mode renders from the
+// current player's perspective, so this stays null there. In online
 // mode each client renders from ITS seat: my hand at the bottom, others as
 // opponents, and the draw button enabled only on my turn.
 let viewerPlayerId = null;

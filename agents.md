@@ -118,7 +118,6 @@ exploding_kittens/
 │       ├── 08-nope.js          # Nope counter-play, stacking
 │       ├── 09-ai.js            # AI decision-making (3 difficulty levels)
 │       ├── 10-ui-renderer.js   # DOM rendering (sole DOM touchpoint for game)
-│       ├── 11-hotseat.js       # Pass-the-device multiplayer
 │       ├── 12-events.js        # User input handlers
 │       ├── 13-flow.js          # Game lifecycle — init, turns, win, restart
 │       └── 14-ai-controller.js # AI turn execution
@@ -143,7 +142,7 @@ Modules load via `<script>` tags in `index.html` in strict dependency order. **D
 ```
 01-constants → 02-deck → 03-game-state → 04-player → 05-turn-engine →
 06-card-effects → 07-combo → 08-nope → 09-ai → 10-ui-renderer →
-11-hotseat → 12-events → 13-flow → 14-ai-controller → app.js
+12-events → 13-flow → 14-ai-controller → app.js
 ```
 
 Each module is an IIFE that attaches a frozen API to `window`:

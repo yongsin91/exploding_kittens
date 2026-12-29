@@ -995,43 +995,6 @@ test.describe('Player Elimination', () => {
     });
 });
 
-// ========== HOT-SEAT TURN SWITCHING ==========
-
-test.describe('Hot-Seat Turn Switching', () => {
-    test('turn switches to next player after draw in hot-seat', async ({page}) => {
-        await gotoGame(page);
-        await startGame(page, {playerCount: 3, gameMode: 'hotseat'});
-
-        // Dismiss pass screen if present
-        await page.waitForTimeout(500);
-        const overlay = page.locator('#pass-screen-overlay');
-        const isActive = await overlay.evaluate(
-            (el) => el.classList.contains('pass-screen--active') && el.style.display !== 'none'
-        );
-        if (isActive) {
-            await page.locator('#pass-screen-btn').click();
-            await page.waitForTimeout(500);
-        }
-
-        const playerBefore = await getCurrentPlayerIndex(page);
-
-        // Draw to end turn
-        await page.locator('#draw-btn').click();
-        await page.waitForTimeout(1000);
-
-        // Pass screen should appear for next player (or defuse modal)
-        const state = await getGameState(page);
-        if (state.activeModal !== 'defuse-modal') {
-            // Check if pass screen appeared or player changed
-            const passActive = await overlay.evaluate(
-                (el) => el.classList.contains('pass-screen--active') && el.style.display !== 'none'
-            );
-            const playerAfter = state.currentPlayerIndex;
-            expect(passActive || playerAfter !== playerBefore).toBe(true);
-        }
-    });
-});
-
 // ========== COMBO CANCEL ==========
 
 test.describe('Combo Cancel', () => {

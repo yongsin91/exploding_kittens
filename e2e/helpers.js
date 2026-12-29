@@ -19,11 +19,15 @@ async function gotoGame(page) {
  * @param {import('@playwright/test').Page} page
  * @param {object} options
  * @param {number} [options.playerCount=2] - Number of players (2-5)
- * @param {string} [options.gameMode='ai'] - 'ai' or 'hotseat'
+ * @param {string} [options.gameMode='ai'] - only 'ai' is a local game mode
  * @param {string} [options.aiDifficulty='medium'] - 'easy', 'medium', 'hard'
  */
 async function startGame(page, options = {}) {
     const {playerCount = 2, gameMode = 'ai', aiDifficulty = 'medium'} = options;
+
+    if (gameMode !== 'ai') {
+        throw new Error(`startGame only supports local 'ai' games, got: ${gameMode}`);
+    }
 
     // Set player count via slider
     const slider = page.locator('#player-count-slider');
@@ -35,16 +39,10 @@ async function startGame(page, options = {}) {
     await expect(page.locator('#player-count-display')).toHaveText(String(playerCount));
 
     // Set game mode
-    if (gameMode === 'hotseat') {
-        await page.locator('[data-mode="hotseat"]').click();
-    } else {
-        await page.locator('[data-mode="ai"]').click();
-    }
+    await page.locator('[data-mode="ai"]').click();
 
-    // Set AI difficulty (only in AI mode)
-    if (gameMode === 'ai') {
-        await page.locator('#ai-difficulty').selectOption(aiDifficulty);
-    }
+    // Set AI difficulty
+    await page.locator('#ai-difficulty').selectOption(aiDifficulty);
 
     // Click start button
     await page.locator('#start-btn').click();

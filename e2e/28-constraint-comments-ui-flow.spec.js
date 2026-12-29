@@ -15,113 +15,6 @@ async function readActivity(page) {
     });
 }
 
-test.describe('Module 11 — hot-seat privacy screens', () => {
-    test('the pass screen covers the favor-give modal until it is dismissed', async ({page}) => {
-        await setupControlledGame(page, {
-            playerCount: 2,
-            gameMode: 'hotseat',
-            handCards: ['favor', 'skip'],
-            deckCards: ['skip', 'attack', 'favor', 'shuffle']
-        });
-
-        await page.evaluate(() => {
-            window.HotSeat.hidePassScreen();
-            window.GameState.setState({
-                activeModal: 'favor-give-modal',
-                modalData: {targetPlayerId: 1, requesterId: 0}
-            });
-            window.HotSeat.showFavorGiveScreen(1);
-        });
-
-        await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/);
-        await expect(page.locator('#favor-give-modal')).toHaveClass(/modal--active/);
-
-        // The pass-screen overlay must sit above the already-rendered modal.
-        const overlayIsTopmost = await page.evaluate(() => {
-            const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
-            return !!(el && el.closest('#pass-screen-overlay'));
-        });
-        expect(overlayIsTopmost).toBe(true);
-
-        await page.locator('#pass-screen-btn').click();
-        await expect(page.locator('#pass-screen-overlay')).not.toHaveClass(/pass-screen--active/);
-        await expect(page.locator('#favor-give-modal')).toHaveClass(/modal--active/);
-    });
-
-    test('a counter-nope re-asks earlier players in the hot-seat queue', async ({page}) => {
-        await setupControlledGame(page, {
-            playerCount: 4,
-            gameMode: 'hotseat',
-            handCards: ['skip'],
-            deckCards: ['skip', 'attack', 'favor', 'shuffle', 'see_the_future']
-        });
-
-        await page.evaluate(() => {
-            window.HotSeat.hidePassScreen();
-            window.GameState.mutate(function (state) {
-                for (let id = 1; id <= 3; id++) {
-                    state.players[id].hand = [
-                        {
-                            instanceId: 'nope-' + id,
-                            type: 'nope',
-                            emoji: window.CARD_TYPES['nope'].emoji,
-                            name: window.CARD_TYPES['nope'].name,
-                            cornerIcon: null
-                        }
-                    ];
-                }
-            });
-            window.Nope.openNopeWindow({
-                type: 'play-card',
-                cardType: 'skip',
-                playerId: 0,
-                description: 'test action',
-                resolver: function () {}
-            });
-        });
-
-        expect(await page.evaluate(() => window.HotSeat.getPendingNopePlayerId())).toBe(1);
-
-        await page.evaluate(() => window.HotSeat.handleNopeResponse(false));
-        expect(await page.evaluate(() => window.HotSeat.getPendingNopePlayerId())).toBe(2);
-
-        // Player 2 nopes. The queue is rebuilt from the alive players minus the
-        // noper and the original actor, so player 1 is asked again to counter.
-        await page.evaluate(() => window.HotSeat.handleNopeResponse(true));
-        expect(await page.evaluate(() => window.HotSeat.getPendingNopePlayerId())).toBe(1);
-    });
-
-    test('the current hand is hidden while the pass screen is active', async ({page}) => {
-        await setupControlledGame(page, {
-            playerCount: 2,
-            gameMode: 'hotseat',
-            handCards: ['skip', 'attack'],
-            deckCards: ['skip', 'attack', 'favor', 'shuffle']
-        });
-
-        const visibility = () =>
-            page.evaluate(() => document.getElementById('player-hand').style.visibility);
-
-        await page.evaluate(() => {
-            window.HotSeat.hidePassScreen();
-            window.HotSeat.hideHandForNonCurrentPlayers();
-        });
-        expect(await visibility()).toBe('');
-
-        await page.evaluate(() => {
-            window.HotSeat.showPassScreen('Player 1');
-            window.HotSeat.hideHandForNonCurrentPlayers();
-        });
-        expect(await visibility()).toBe('hidden');
-
-        await page.evaluate(() => {
-            window.HotSeat.hidePassScreen();
-            window.HotSeat.hideHandForNonCurrentPlayers();
-        });
-        expect(await visibility()).toBe('');
-    });
-});
-
 test.describe('Module 12 — event constraints', () => {
     test('the favor card is discarded only when a target is chosen', async ({page}) => {
         await setupControlledGame(page, {
@@ -254,20 +147,13 @@ test.describe('Modules 12–14 — AI favor hand-off', () => {
 });
 
 test.describe('Module 13 — turn order', () => {
-    test('AI mode always starts with the human; hot-seat uses the random index', async ({page}) => {
+    test('AI mode always starts with the human', async ({page}) => {
         await gotoGame(page);
         await page.evaluate(() => {
             Math.random = () => 0.9;
         });
         await startGame(page, {playerCount: 3, gameMode: 'ai'});
         expect(await page.evaluate(() => window.GameState.getState().currentPlayerIndex)).toBe(0);
-
-        await gotoGame(page);
-        await page.evaluate(() => {
-            Math.random = () => 0.9;
-        });
-        await startGame(page, {playerCount: 3, gameMode: 'hotseat'});
-        expect(await page.evaluate(() => window.GameState.getState().currentPlayerIndex)).toBe(2);
     });
 
     test('attack turns keep the same player until they are exhausted', async ({page}) => {
@@ -322,7 +208,6 @@ test.describe('App — window compatibility layer', () => {
                 'Nope',
                 'AI',
                 'UIRenderer',
-                'HotSeat',
                 'Events',
                 'GameFlow',
                 'AIController',

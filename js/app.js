@@ -20,7 +20,6 @@ import {
 } from '@ek/game-core';
 import './modules/core-bridge.js';
 import {UIRenderer} from './modules/10-ui-renderer.js';
-import {HotSeat} from './modules/11-hotseat.js';
 import {Events} from './modules/12-events.js';
 import {GameFlow} from './modules/13-flow.js';
 import {AIController} from './modules/14-ai-controller.js';
@@ -139,7 +138,7 @@ function restoreSettings() {
             return false;
         }
 
-        const validModes = ['ai', 'hotseat'];
+        const validModes = ['ai'];
         const gameMode = validModes.includes(saved.gameMode) ? saved.gameMode : DEFAULT_GAME_MODE;
 
         const validDifficulties = ['easy', 'medium', 'hard'];
@@ -520,7 +519,6 @@ window.Combo = Combo;
 window.Nope = Nope;
 window.AI = AI;
 window.UIRenderer = UIRenderer;
-window.HotSeat = HotSeat;
 window.OnlineClient = OnlineClient;
 window.Events = Events;
 window.GameFlow = GameFlow;

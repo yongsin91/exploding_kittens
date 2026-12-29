@@ -331,11 +331,6 @@ The following are **implementation-specific details** not part of the official r
 - AI can play up to 3 cards per turn (official rules allow unlimited).
 - AI decisions delayed 1.5s for readability.
 
-### Hot-Seat Mode
-
-- Pass-the-device multiplayer with privacy screens.
-- Starting player randomized (official rules say "pick a player to go first").
-
 ### Nope Window
 
 - Implementation uses a **5-second window** for Nope responses.
@@ -345,7 +340,7 @@ The following are **implementation-specific details** not part of the official r
 ### Game Modes
 
 - AI Mode: Human always goes first.
-- Hot-Seat Mode: Random starting player.
+- Online Mode: Random starting player.
 
 ---
 

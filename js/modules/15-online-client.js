@@ -10,12 +10,11 @@
 // only receives what the rules allow.
 //
 // Requires the Socket.IO client served by the game server at
-// /socket.io/socket.io.js (absent on GitHub Pages — solo/hot-seat still work).
+// /socket.io/socket.io.js (absent on GitHub Pages — AI mode still works).
 
 import {GameState, debug} from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
 import {Events} from './12-events.js';
-import {HotSeat} from './11-hotseat.js';
 
 let socket = null;
 let started = false;
@@ -119,7 +118,6 @@ async function connect() {
         myPlayerId = playerId;
         started = true;
 
-        HotSeat.setHotSeatMode(false);
         UIRenderer.setViewerPlayerId(playerId);
         if (window.GameApp) window.GameApp.showScreen('game-screen');
         UIRenderer.init();
