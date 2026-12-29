@@ -8,6 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ROOT_WITH_SEP = ROOT + path.sep;
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -38,7 +39,7 @@ function serveStatic(req, res) {
     if (urlPath === '/') urlPath = '/index.html';
 
     const filePath = path.resolve(ROOT, '.' + urlPath);
-    if (!filePath.startsWith(ROOT)) {
+    if (!filePath.startsWith(ROOT_WITH_SEP)) {
         res.writeHead(403);
         res.end('Forbidden');
         return;
