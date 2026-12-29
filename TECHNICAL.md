@@ -50,10 +50,9 @@ exploding_kittens/
 │       ├── 08-multiplayer-edge-cases.spec.js  # 2-5 players, eliminations, stability
 │       ├── 09-game-actions.spec.js     # All card types, combos, defuse, EK
 │       └── 10-corrected-mechanics.spec.js  # Attack stacking, skip under attack, five-diff nope
-└── plan/                           # Implementation plans, code reviews, progress tracking
 ```
 
-**Total:** ~7,350 lines of source + ~3,600 lines of E2E tests. 148 tests covering all game mechanics.
+**Total:** ~9,200 lines of JavaScript source (`js/` + `packages/`) + ~2,500 lines of CSS; ~14,650 lines of E2E tests and ~5,400 lines of unit tests. 417 E2E + 474 unit tests cover all game mechanics.
 
 ---
 
@@ -642,7 +641,7 @@ When AI plays a nopeable card:
 
 ### Framework
 
-Playwright E2E tests. 148 tests across 11 spec files. Tests run in Chromium.
+Playwright E2E tests. 417 tests across 65 spec files, plus 474 Vitest unit tests. Tests run in Chromium.
 
 ### Shared Helpers (`test/e2e/helpers.js`)
 
@@ -688,7 +687,7 @@ window.AI.getPeekMemory(1); // AI player 1's peek memory
 
 ## Coding Conventions
 
-- **Module pattern** — IIFE with `Object.freeze()` on public API
+- **Module pattern** — ES modules with `Object.freeze()` on public API
 - **Variables** — `const` for constants, `let` for mutables. No `var`.
 - **Naming** — `camelCase` for functions/variables, `UPPER_SNAKE_CASE` for constants
 - **State access** — `mutate(fn)` for modifications, `getState()` for reads
