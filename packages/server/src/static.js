@@ -24,7 +24,17 @@ const MIME = {
 // The client only needs to READ files from ROOT; path traversal is blocked
 // by resolving and asserting the prefix.
 function serveStatic(req, res) {
-    let urlPath = decodeURIComponent(req.url.split('?')[0]);
+    let urlPath;
+    try {
+        urlPath = decodeURIComponent(req.url.split('?')[0]);
+    } catch (err) {
+        if (err instanceof URIError) {
+            res.writeHead(400, {'Content-Type': 'text/plain'});
+            res.end('Bad request');
+            return;
+        }
+        throw err;
+    }
     if (urlPath === '/') urlPath = '/index.html';
 
     const filePath = path.resolve(ROOT, '.' + urlPath);
