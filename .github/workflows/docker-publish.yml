@@ -19,7 +19,7 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/ek-server"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            printf 'tags=%s:%s\n%s:latest\n' "$image" "${GITHUB_REF_NAME}" "$image" >> "$GITHUB_OUTPUT"
+            printf 'tags=%s:%s %s:latest\n' "$image" "${GITHUB_REF_NAME}" "$image" >> "$GITHUB_OUTPUT"
           else
             printf 'tags=%s:%s\n' "$image" "${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           fi
