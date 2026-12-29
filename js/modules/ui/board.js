@@ -1,5 +1,6 @@
 // Board, pile, opponent and action-button rendering.
 
+import {Combo} from '@ek/game-core';
 import ASSETS from '../00-assets.js';
 import {dom, getOpponents, uiRenderState, viewerPlayerId} from './context.js';
 import {createCardImage, renderCard} from './cards.js';
@@ -216,6 +217,24 @@ export function renderOpponents(state) {
     }
 
     uiRenderState.lastOpponentSignature = signature;
+}
+
+const COMBO_HINT_TEXT = Object.freeze({
+    five_different: 'You can play a combo — 5 different cats',
+    three_of_a_kind: 'You can play a combo — 3 matching cats',
+    two_of_a_kind: 'You can play a combo — 2 matching cats'
+});
+
+export function renderComboHint(state) {
+    if (!dom.comboHint) return;
+
+    const player = state.players[state.currentPlayerIndex];
+    const isViewerTurn = viewerPlayerId === null || state.currentPlayerIndex === viewerPlayerId;
+    const combo = player && player.isHuman && isViewerTurn ? Combo.detectCombo(player.hand) : null;
+    const text = combo ? COMBO_HINT_TEXT[combo.type] || '' : '';
+
+    dom.comboHint.textContent = text;
+    dom.comboHint.classList.toggle('hidden', !text);
 }
 
 export function updateActionButtons(state) {

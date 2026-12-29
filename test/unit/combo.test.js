@@ -330,6 +330,53 @@ describe('Module 07 — Combo Detection', () => {
         });
     });
 
+    describe('eligibility on a full hand (#281)', () => {
+        it('detects a pair among non-cat cards', () => {
+            const hand = [
+                makeCard('skip', 1),
+                makeCard('tacocat', 1),
+                makeCard('attack', 1),
+                makeCard('tacocat', 2)
+            ];
+            expect(Combo.detectCombo(hand).type).toBe('two_of_a_kind');
+        });
+
+        it('prefers three of a kind over a separate pair', () => {
+            const hand = [
+                makeCard('tacocat', 1),
+                makeCard('tacocat', 2),
+                makeCard('tacocat', 3),
+                makeCard('cattermelon', 1),
+                makeCard('cattermelon', 2)
+            ];
+            expect(Combo.detectCombo(hand).type).toBe('three_of_a_kind');
+        });
+
+        it('prefers five different over three of a kind', () => {
+            const hand = [
+                makeCard('tacocat', 1),
+                makeCard('tacocat', 2),
+                makeCard('tacocat', 3),
+                makeCard('cattermelon', 1),
+                makeCard('hairy_potato_cat', 1),
+                makeCard('beard_cat', 1),
+                makeCard('rainbow_cat', 1)
+            ];
+            expect(Combo.detectCombo(hand).type).toBe('five_different');
+        });
+
+        it('returns null when no combo tier is possible', () => {
+            const hand = [
+                makeCard('skip', 1),
+                makeCard('attack', 1),
+                makeCard('favor', 1),
+                makeCard('tacocat', 1),
+                makeCard('cattermelon', 1)
+            ];
+            expect(Combo.detectCombo(hand)).toBeNull();
+        });
+    });
+
     describe('getComboDescription()', () => {
         it('returns description for two_of_a_kind', () => {
             const combo = Combo.detectCombo(makeCards('tacocat', 2));

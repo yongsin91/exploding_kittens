@@ -325,6 +325,20 @@
     align-items: flex-end;
 }
 
+.combo-hint {
+    align-self: center;
+    margin: 0;
+    padding: var(--spacing-xs) var(--spacing-md);
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-warning);
+    background-color: rgba(255, 170, 0, 0.15);
+    border: 1px solid rgba(255, 170, 0, 0.35);
+    clip-path: var(--stair-clip-sm);
+    text-align: center;
+}
+
 .action-bar {
     display: flex;
     justify-content: center;

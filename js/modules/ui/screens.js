@@ -5,6 +5,7 @@ import {Sound} from '../16-sound.js';
 import {dom, uiRenderState} from './context.js';
 import {
     renderAttackTurnCounter,
+    renderComboHint,
     renderDeckInfo,
     renderDiscardPile,
     renderOpponents,
@@ -44,6 +45,7 @@ function renderGameScreen(state) {
     renderOpponents(state);
     renderPlayerHand(state);
     renderLog(state);
+    renderComboHint(state);
     updateActionButtons(state);
     updateCurrentPlayerName(state);
     renderAttackTurnCounter(state);
