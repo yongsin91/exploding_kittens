@@ -110,22 +110,22 @@ npx playwright install chromium
 npm test
 ```
 
-`e2e/25-screenshots.spec.js` locks the visuals in with Playwright `toHaveScreenshot` baselines:
+`test/e2e/25-screenshots.spec.js` locks the visuals in with Playwright `toHaveScreenshot` baselines:
 every card type as an icon in the hand (desktop 1280×720 and phone 390×844), every card face at
 1×, the card back / deck pile, the initial game screen at both viewports, and the table
-background. Each PNG baseline lives in `e2e/25-screenshots.spec.js-snapshots/` and is committed;
+background. Each PNG baseline lives in `test/e2e/25-screenshots.spec.js-snapshots/` and is committed;
 a normal run compares the rendered page against it pixel-by-pixel and fails on any difference.
 
 The captures are deterministic — `deviceScaleFactor: 1`, reduced-motion emulation, animations
-disabled, the self-hosted pixel font loaded, and a fixed game state from `e2e/helpers.js` instead
+disabled, the self-hosted pixel font loaded, and a fixed game state from `test/e2e/helpers.js` instead
 of a random deal — so only real UI changes trip a comparison. Elements with timestamps (the action
 log) are masked.
 
 Run just the screenshot spec, or regenerate the baselines after an intentional UI change:
 
 ```bash
-npx playwright test e2e/25-screenshots.spec.js
-npx playwright test e2e/25-screenshots.spec.js --update-snapshots
+npx playwright test test/e2e/25-screenshots.spec.js
+npx playwright test test/e2e/25-screenshots.spec.js --update-snapshots
 ```
 
 Baselines are generated for the local platform (currently Chromium on Linux) and are **not** run

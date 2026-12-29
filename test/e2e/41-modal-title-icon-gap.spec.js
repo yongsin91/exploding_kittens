@@ -1,8 +1,8 @@
 // Issue #214 — the card icon in a modal title needs a deliberate gap from the
 // title text. #199 placed the 32×32 icon beside the wording with only
 // --spacing-xs (4 px), which reads as missing padding. See
-// e2e/35-modal-title-icons.spec.js for the icon conventions and
-// e2e/34-modal-title-padding.spec.js for the title band.
+// test/e2e/35-modal-title-icons.spec.js for the icon conventions and
+// test/e2e/34-modal-title-padding.spec.js for the title band.
 
 const {test, expect} = require('@playwright/test');
 const {setupControlledGame} = require('./helpers');

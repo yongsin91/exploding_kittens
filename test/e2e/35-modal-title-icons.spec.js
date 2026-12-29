@@ -1,8 +1,8 @@
 // Issue #199 — modal titles use the cards' pixel icons, not legacy emoji.
 // The four titles that carried pre-#90 emoji text (peek, defuse, favor-target,
 // nope) now show the matching 32×32 manifest icon from assets/icons/ beside
-// unchanged wording. See e2e/23-card-images.spec.js for the manifest art
-// conventions and e2e/34-modal-title-padding.spec.js for the title band.
+// unchanged wording. See test/e2e/23-card-images.spec.js for the manifest art
+// conventions and test/e2e/34-modal-title-padding.spec.js for the title band.
 
 const {test, expect} = require('@playwright/test');
 const {setupControlledGame} = require('./helpers');

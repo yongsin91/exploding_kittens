@@ -1,7 +1,7 @@
 // Issue #195 — the modal title band needs horizontal breathing room.
 // The title band (.modal-title) is shared by every modal, so the fix must be
 // one consistent rule: text no longer starts on the band's border.
-// See e2e/31-chrome-theming.spec.js for the pixel-art chrome conventions.
+// See test/e2e/31-chrome-theming.spec.js for the pixel-art chrome conventions.
 
 const {test, expect} = require('@playwright/test');
 const {setupControlledGame} = require('./helpers');

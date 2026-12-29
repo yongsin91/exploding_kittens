@@ -121,10 +121,11 @@ exploding_kittens/
 │       ├── 12-events.js        # User input handlers
 │       ├── 13-flow.js          # Game lifecycle — init, turns, win, restart
 │       └── 14-ai-controller.js # AI turn execution
-├── e2e/                    # Playwright E2E tests (152 tests, 11 spec files)
-│   ├── helpers.js          # Shared test utilities
-│   └── *.spec.js           # Test specs (00-smoke through 10-corrected-mechanics)
-├── test/                   # Node.js unit tests
+├── test/                   # All tests
+│   ├── unit/               # Vitest unit tests (*.test.js)
+│   └── e2e/                # Playwright E2E tests (152 tests, 11 spec files)
+│       ├── helpers.js      # Shared test utilities
+│       └── *.spec.js       # Test specs (00-smoke through 10-corrected-mechanics)
 ├── plan/                   # Architecture reviews, implementation plans, progress
 ├── task-completion/        # Task completion reports
 ├── playwright.config.js    # Playwright config (Chromium, headless, 30s timeout)
@@ -175,7 +176,7 @@ window.ModuleName = Object.freeze({methodA, methodB});
 
 ### Writing Tests
 
-- Shared helpers live in `e2e/helpers.js` — use `gotoGame()`, `startGame()`, `waitForHumanTurn()`, `setupControlledGame()`, etc.
+- Shared helpers live in `test/e2e/helpers.js` — use `gotoGame()`, `startGame()`, `waitForHumanTurn()`, `setupControlledGame()`, etc.
 - For controlled state setup, use `page.evaluate()` to call `window.GameState.mutate()` directly — don't rely on random deck order.
 - Use polling loops for timing-dependent assertions (nope resolution, AI turns).
 
@@ -229,7 +230,7 @@ The game is deployed via GitHub Pages from the `main` branch. Pushing to `main` 
 | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Add a new card type | Define in `01-constants.js` → add handler in `06-card-effects.js` → add UI in `10-ui-renderer.js` → write E2E test |
 | Fix a game mechanic | Identify module → fix → run `npm run test:e2e` → verify all 152 tests pass                                         |
-| Add a new test      | Create `e2e/NN-name.spec.js` → use helpers from `e2e/helpers.js` → run `npm run test:e2e`                          |
+| Add a new test      | Create `test/e2e/NN-name.spec.js` → use helpers from `test/e2e/helpers.js` → run `npm run test:e2e`                |
 | Change UI/styling   | Edit `styles/main.css` and/or `10-ui-renderer.js` only                                                             |
 | Debug AI behavior   | Enable `GAME_CONFIG.DEBUG = true` → check `window.AI.getPeekMemory()` in console                                   |
 

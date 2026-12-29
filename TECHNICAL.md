@@ -36,18 +36,20 @@ exploding_kittens/
 │       ├── 13-flow.js              # Game lifecycle — init, turns, win condition, restart
 │       ├── 14-ai-controller.js     # AI turn execution — play, draw, nope integration
 │       └── 16-sound.js             # Sound manager
-├── e2e/
-│   ├── helpers.js                  # Shared test utilities (setup, assertions, helpers)
-│   ├── 00-smoke.spec.js            # Page load verification
-│   ├── 01-setup-screen.spec.js     # Setup screen interactions
-│   ├── 02-game-screen-initial.spec.js  # Initial game state
-│   ├── 03-gameplay-interactions.spec.js # Card play, draw, modals
-│   ├── 04-nope-mechanic.spec.js    # Nope window, stacking, resolution
-│   ├── 05-ai-turn-flow.spec.js     # AI turn timing, card play, draw
-│   ├── 07-win-gameover.spec.js     # Win condition, game over screen, restart
-│   ├── 08-multiplayer-edge-cases.spec.js  # 2-5 players, eliminations, stability
-│   ├── 09-game-actions.spec.js     # All card types, combos, defuse, EK
-│   └── 10-corrected-mechanics.spec.js  # Attack stacking, skip under attack, five-diff nope
+├── test/
+│   ├── unit/                       # Vitest unit tests (*.test.js)
+│   └── e2e/                        # Playwright E2E specs
+│       ├── helpers.js                  # Shared test utilities (setup, assertions, helpers)
+│       ├── 00-smoke.spec.js            # Page load verification
+│       ├── 01-setup-screen.spec.js     # Setup screen interactions
+│       ├── 02-game-screen-initial.spec.js  # Initial game state
+│       ├── 03-gameplay-interactions.spec.js # Card play, draw, modals
+│       ├── 04-nope-mechanic.spec.js    # Nope window, stacking, resolution
+│       ├── 05-ai-turn-flow.spec.js     # AI turn timing, card play, draw
+│       ├── 07-win-gameover.spec.js     # Win condition, game over screen, restart
+│       ├── 08-multiplayer-edge-cases.spec.js  # 2-5 players, eliminations, stability
+│       ├── 09-game-actions.spec.js     # All card types, combos, defuse, EK
+│       └── 10-corrected-mechanics.spec.js  # Attack stacking, skip under attack, five-diff nope
 └── plan/                           # Implementation plans, code reviews, progress tracking
 ```
 
@@ -642,7 +644,7 @@ When AI plays a nopeable card:
 
 Playwright E2E tests. 148 tests across 11 spec files. Tests run in Chromium.
 
-### Shared Helpers (`e2e/helpers.js`)
+### Shared Helpers (`test/e2e/helpers.js`)
 
 | Helper                               | Purpose                                        |
 | ------------------------------------ | ---------------------------------------------- |
