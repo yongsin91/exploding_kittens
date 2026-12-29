@@ -1,0 +1,157 @@
+/* ========== MODALS & OVERLAYS ========== */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: var(--z-modal-backdrop);
+    align-items: center;
+    justify-content: center;
+}
+
+.modal--active {
+    display: flex;
+}
+
+.modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--palette-overlay);
+    cursor: pointer;
+    animation: fadeIn var(--transition-normal);
+}
+
+/* Stepped ("pixel-rounded") corners (#203): the modal family shares the
+   3-step --stair-clip-lg stair with the banners (#209). */
+.modal-content {
+    position: relative;
+    background-color: var(--palette-surface);
+    border: 1px solid var(--palette-outline);
+    border-radius: 0;
+    /* The scrollable content lives in .modal-body so these background layers
+       stay put while a long list scrolls. */
+    padding: 0;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow: hidden;
+    clip-path: var(--stair-clip-lg);
+    animation: slideIn var(--transition-normal);
+    z-index: var(--z-modal-content);
+}
+
+/* The rectangular border is clipped away at the stair cuts, so the 1 px
+   outline is painted as a full outline box behind an inset surface box. */
+.modal-content::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background-color: var(--palette-outline);
+    pointer-events: none;
+}
+
+/* Inset surface box: one pixel in from the outline layer, with the same stair
+   cut, which leaves a continuous hard 1 px border around the stepped shape.
+   This is also the modal's scroll container (overflow-y: auto). */
+.modal-body {
+    position: relative;
+    z-index: 1;
+    padding: var(--spacing-xl);
+    max-height: calc(90vh - 2px);
+    overflow-y: auto;
+    background-color: var(--palette-surface);
+    clip-path: var(--stair-clip-lg);
+}
+
+.modal-content--small {
+    max-width: 350px;
+}
+
+.modal-content--small .modal-body {
+    padding: var(--spacing-lg);
+}
+
+.modal-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    margin-bottom: calc(var(--spacing-md) - var(--spacing-xs));
+    /* Horizontal padding keeps the text off the band borders (#195). */
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-top: 1px solid var(--palette-outline);
+    border-bottom: 1px solid var(--palette-outline);
+    background-color: var(--palette-raised);
+    color: var(--palette-text-bright);
+}
+
+/* Titles that show a card's manifest icon (#199): the 32×32 pixel icon at 1×,
+   vertically centred with the wording inside the padded title band. Only the
+   four mapped titles get this layout, so text-only titles are unchanged.
+   #214: the icon needs a deliberate gutter from the wording — the old 4 px
+   (--spacing-xs) read as missing padding. */
+.modal-title--with-icon {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.modal-title__icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+
+.modal-title__text {
+    min-width: 0;
+}
+
+.modal-description {
+    /* #222: descriptions (incl. the combo modal's "Build a Combo" copy) are
+       part of the constant font. line-height stays at body's 1.6 because the
+       pixel font reads denser and long descriptions wrap to several lines. */
+    font-family: var(--font-display);
+    line-height: 1.6;
+    color: var(--color-text-muted);
+    margin-bottom: var(--spacing-md);
+    font-size: var(--font-size-sm);
+}
+
+.nope-countdown {
+    /* Numeric readout ("3s"). #224: display font (Silkscreen retired) at the
+       semibold weight shared by every numeral readout. The 24 px size is the
+       #207 readable size (16 px on phones); no 8 px grid any more. */
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-card-nope);
+    text-align: center;
+    margin-bottom: var(--spacing-md);
+    min-height: 1.5em;
+    font-variant-numeric: tabular-nums;
+}
+
+.modal-actions {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-lg);
+    justify-content: flex-end;
+}
+
+.modal-actions--centered {
+    justify-content: center;
+}
+
+.modal-close {
+    width: 100%;
+    margin-top: var(--spacing-lg);
+}
+
+.modal--alert .modal-content {
+    max-width: 300px;
+}

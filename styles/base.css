@@ -1,0 +1,349 @@
+/* ========================================================
+   EXPLODING KITTENS - Main Stylesheet
+   ======================================================== */
+
+/* ========== CSS CUSTOM PROPERTIES (VARIABLES) ========== */
+:root {
+    /* ===== Color Palette ===== */
+    /* Background Colors */
+    --color-bg-dark: #1a1a1a;
+    --color-bg-darker: #0f0f0f;
+    --color-bg-hover: #2a2a2a;
+
+    /* Text Colors */
+    --color-text-light: #e0e0e0;
+    --color-text-lighter: #f0f0f0;
+    --color-text-muted: #999;
+    --color-text-subtle: #666;
+
+    /* Border Colors */
+    --color-border: #333;
+    --color-border-light: #555;
+    --color-border-focus: #00d4ff;
+
+    /* Card Type Colors */
+    --color-card-exploding: #ff4444;
+    --color-card-defuse: #44aa44;
+    --color-card-attack: #ff4444;
+    --color-card-skip: #4488ff;
+    --color-card-favor: #ff44aa;
+    --color-card-shuffle: #8844ff;
+    --color-card-see-future: #44aaaa;
+    --color-card-nope: #ff8800;
+    --color-card-cat: #ffaa44;
+
+    /* Accent Colors */
+    --color-primary: #00d4ff;
+    --color-primary-dark: #0099cc;
+    --color-primary-hover: #00e6ff;
+    --color-danger: #ff4444;
+    --color-danger-hover: #cc3333;
+    --color-success: #44aa44;
+    --color-warning: #ffaa00;
+
+    /* Pixel-art chrome palette (Endesga 32 indices in comments). */
+    --palette-outline: #181425; /* 26 */
+    --palette-surface: #262b44; /* 25 */
+    --palette-raised: #3a4466; /* 24 */
+    --palette-edge: #5a6988; /* 23 */
+    --palette-text: #c0cbdc; /* 21 */
+    --palette-text-bright: #ffffff; /* 20 */
+    --palette-primary: #0099db; /* 18 */
+    --palette-primary-dark: #124e89; /* 17 */
+    --palette-danger: #e43b44; /* 9 */
+    --palette-danger-dark: #a22633; /* 8 */
+    --palette-success: #63c74d; /* 13 */
+    --palette-success-dark: #3e8948; /* 14 */
+    --palette-overlay: rgba(24, 20, 37, 0.8);
+
+    /* ===== Spacing System ===== */
+    --spacing-xs: 0.25rem;
+    --spacing-sm: 0.5rem;
+    --spacing-md: 1rem;
+    --spacing-lg: 1.5rem;
+    --spacing-xl: 2rem;
+    --spacing-2xl: 3rem;
+
+    /* ===== Typography ===== */
+    /* #222/#224: the game is a single constant font — --font-display
+       (Pixelify Sans). It lives in styles/fonts.css. */
+    --font-family: var(--font-display);
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.25rem;
+    --font-size-xl: 1.5rem;
+    --font-size-2xl: 2rem;
+    --font-size-3xl: 3rem;
+
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* ===== Sizing ===== */
+    --card-width: 100px;
+    --card-height: 140px;
+    --card-border-radius: 8px;
+    --card-border-width: 2px;
+
+    --button-height: 40px;
+
+    /* ===== Stepped ("pixel-rounded") corner clips (#209) ===== */
+    /* Large surfaces (modals, banners): #203's 3-step stair — 1/2/4 px steps,
+       7 px deep. Shared verbatim so the modal appearance is unchanged. */
+    --stair-clip-lg: polygon(
+        7px 0,
+        calc(100% - 7px) 0,
+        calc(100% - 7px) 1px,
+        calc(100% - 6px) 1px,
+        calc(100% - 6px) 3px,
+        calc(100% - 4px) 3px,
+        calc(100% - 4px) 7px,
+        100% 7px,
+        100% calc(100% - 7px),
+        calc(100% - 4px) calc(100% - 7px),
+        calc(100% - 4px) calc(100% - 3px),
+        calc(100% - 6px) calc(100% - 3px),
+        calc(100% - 6px) calc(100% - 1px),
+        calc(100% - 7px) calc(100% - 1px),
+        calc(100% - 7px) 100%,
+        7px 100%,
+        7px calc(100% - 1px),
+        6px calc(100% - 1px),
+        6px calc(100% - 3px),
+        4px calc(100% - 3px),
+        4px calc(100% - 7px),
+        0 calc(100% - 7px),
+        0 7px
+    );
+    /* Small chrome (buttons, toggles): 2-step stair — 1/2 px steps, 3 px deep,
+       shallow enough to read at a 32 px control's size. */
+    --stair-clip-sm: polygon(
+        3px 0,
+        calc(100% - 3px) 0,
+        calc(100% - 3px) 1px,
+        calc(100% - 2px) 1px,
+        calc(100% - 2px) 3px,
+        100% 3px,
+        100% calc(100% - 3px),
+        calc(100% - 2px) calc(100% - 3px),
+        calc(100% - 2px) calc(100% - 1px),
+        calc(100% - 3px) calc(100% - 1px),
+        calc(100% - 3px) 100%,
+        3px 100%,
+        3px calc(100% - 1px),
+        2px calc(100% - 1px),
+        2px calc(100% - 3px),
+        0 calc(100% - 3px),
+        0 3px,
+        2px 3px,
+        2px 1px,
+        3px 1px
+    );
+
+    /* ===== Effects ===== */
+    --transition-fast: 150ms ease-in-out;
+    --transition-normal: 300ms ease-in-out;
+    --transition-slow: 500ms ease-in-out;
+
+    --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.5);
+    --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.6);
+
+    /* ===== Z-Index Stack ===== */
+    --z-screen: 0;
+    /* The log drawer sits above the board; its toggle must sit above the
+       drawer so it can always close it (#163). Modals stay on top. */
+    --z-log-drawer: 90;
+    --z-log-toggle: 91;
+    --z-modal-backdrop: 100;
+    --z-modal-content: 101;
+}
+
+/* ========== STEPPED ("PIXEL-ROUNDED") CORNERS (#209) ========== */
+/* One corner language for modals, banners and buttons: a whole-pixel,
+   axis-aligned stair clip instead of an anti-aliased radius. Large surfaces
+   reuse the #203 modal stair (--stair-clip-lg); buttons/toggles use the
+   shallower --stair-clip-sm so a 32 px control's face survives the cut.
+   clip-path changes paint only — layout boxes and hit areas are untouched. */
+:is(.game-header, .game-footer, .opponent-panel) {
+    clip-path: var(--stair-clip-lg);
+}
+
+:is(.btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close) {
+    clip-path: var(--stair-clip-sm);
+    border-radius: 0;
+}
+
+/* A clip-path also cuts away the rectangular border along the stairs, so the
+   1 px outline is painted as an outline box (::before, inset -1px) behind an
+   inset surface box (::after, inset 0) that repeats the stair one pixel in.
+   This is the #203 outline technique, shared by every filled stepped surface.
+   The opponent panels are transparent by design (their background variable is
+   undefined), so they only take the clip - an outline box would paint the
+   whole panel in the outline colour. */
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::before,
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+}
+
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::before {
+    inset: -1px;
+    background-color: var(--stair-edge, var(--palette-outline));
+    z-index: -2;
+}
+
+/* Full-bleed bars have no side border, so their padding box touches the
+   viewport edge: an all-round -1px outline box would add a 1 px horizontal
+   overflow. Extend only into the edge that actually has a border. */
+.game-header::before {
+    inset: -1px 0;
+}
+
+.game-footer::before {
+    inset: -1px 0 0 0;
+}
+
+:is(.game-header, .game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close)::after {
+    inset: 0;
+    background-color: inherit;
+    clip-path: inherit;
+    z-index: -1;
+}
+
+:is(.game-footer, .btn, .toggle-btn, .log-toggle, .sound-toggle, .log-close) {
+    position: relative;
+    isolation: isolate;
+    --stair-edge: var(--palette-outline);
+}
+
+/* The header's clip-path makes it a stacking context, so the negative outline
+   and surface layers paint above its own fill and the stepped outline shows. */
+.game-header {
+    position: relative;
+}
+
+.game-header::after {
+    background-color: var(--color-bg-darker);
+}
+
+/* A clip-path establishes a stacking context, which would trap the log
+   toggle's z-index below the open drawer (#163). Drop the header clip while
+   the drawer is open; the open drawer covers that edge anyway. */
+.game-header--drawer-open {
+    clip-path: none;
+}
+
+/* ========== RESET & NORMALIZE ========== */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+}
+
+body {
+    /* #222: constant pixel font. Player-facing text (descriptions, log
+       entries, form controls, subtitles) all renders in the display font. */
+    font-family: var(--font-display);
+    background-color: var(--color-bg-dark);
+    color: var(--color-text-light);
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========== DISPLAY FONT ========== */
+/* #222: the pixel display font is the constant game font — headings, labels,
+   descriptions, log entries, form controls and body copy all use it. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.setup-title,
+.game-over-title,
+.current-player,
+.modal-title,
+.card-name,
+button {
+    font-family: var(--font-display);
+}
+
+/* ========== FORM ELEMENTS ========== */
+button {
+    font-family: var(--font-display);
+    cursor: pointer;
+    border: none;
+    background: none;
+    transition: all var(--transition-fast);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+input,
+select,
+textarea {
+    font-family: var(--font-family);
+    font-size: var(--font-size-base);
+    background-color: var(--color-bg-darker);
+    color: var(--color-text-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: 4px;
+    padding: var(--spacing-sm) var(--spacing-md);
+    transition: all var(--transition-fast);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+    border-color: var(--color-border);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+}
+
+input::placeholder {
+    color: var(--color-text-subtle);
+}
+
+/* ========== SCREEN MANAGEMENT ========== */
+.screen {
+    display: none;
+    width: 100%;
+    min-height: 100vh;
+    /* Issue #220: the active screen is the page, not an overlay. An absolutely
+       positioned screen is sized to the viewport and does not grow the
+       document, which forced a second (inner) scrollbar. In normal flow the
+       active screen contributes its full height, so the browser's own scroll
+       is the only scroll; inactive screens are display: none and occupy
+       nothing. */
+    position: relative;
+    z-index: var(--z-screen);
+    animation: fadeIn var(--transition-normal);
+}
+
+.screen--active {
+    display: flex;
+    z-index: calc(var(--z-screen) + 1);
+}

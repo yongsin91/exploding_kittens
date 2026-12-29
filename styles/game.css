@@ -1,0 +1,343 @@
+/* ========== GAME SCREEN ========== */
+
+/* The table texture is set as an inline background-image by the renderer from
+   the asset manifest (#92). The 64×64 tile is drawn at 2× — an integer scale,
+   so the pixel art stays crisp and the tile repeats seamlessly. */
+#game-screen {
+    background-color: var(--color-bg-dark);
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    image-rendering: pixelated;
+}
+
+.game-container {
+    display: flex;
+    flex-direction: column;
+    /* Issue #218: a fixed 100vh clipped the middle region once a large hand
+       wrapped. min-height keeps a viewport-sized floor while allowing the
+       phone's dynamic toolbar to settle (dvh, with a vh fallback). */
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    background-color: transparent;
+}
+
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-sm) var(--spacing-lg);
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-bg-darker);
+    gap: var(--spacing-md);
+}
+
+.deck-info,
+.discard-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+/* Both piles are exactly a rendered card's box (issue #167). The 1 px frame
+   is an inset outline rather than a border: with border-box sizing a border
+   would eat 1 px off each side, making the 80x112 card art overflow the
+   pile and paint over the label below it. The outline keeps the inner box
+   card-sized, so a 1x back or a discarded card fits exactly. */
+.deck-pile,
+.discard-pile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--card-width);
+    height: var(--card-height);
+    border: 0;
+    outline: 1px solid var(--color-border-light);
+    outline-offset: -1px;
+    border-radius: var(--card-border-radius);
+    background-color: var(--color-bg-dark);
+    position: relative;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.deck-pile:hover,
+.discard-pile:hover {
+    outline-color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Deck-count badge (issue #172, numeral glyphs #205, grid #207, font #213).
+   12 px Pixelify Sans digits were below the readable threshold: the coarse
+   "2" curve closed and read as an "8". #205 moved the digits to Silkscreen
+   (--font-numeric), whose "2" and "5" are clearly distinct, but set them at
+   an off-grid 14 px to fit the 32 px circle — Silkscreen's 8 px design grid
+   smudges "4" (and other strokes) at that size (#207).
+
+   #207 snapped the digits up to 16 px (the next grid multiple, still above the
+   #172 14 px readable floor) and widened the badge 32 → 36 px so a two-digit
+   count keeps >= 2 px clearance on each side.
+
+   #213 returns the deck count to the display font (Pixelify Sans) at the same
+   semibold weight as the opponent names — the owner compared the two and finds
+   Pixelify more readable for the deck pile. #224 makes that the rule for every
+   numeral readout and retires Silkscreen. The 16 px size and 36 px badge are
+   unchanged; never shrink either to fit. */
+.deck-count {
+    font-family: var(--font-display);
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    background-color: var(--color-primary);
+    color: var(--color-bg-dark);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: var(--font-weight-semibold);
+    font-size: 16px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.game-status {
+    text-align: center;
+    flex: 1;
+    min-width: 200px;
+}
+
+.current-player {
+    font-family: var(--font-display);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-primary);
+    animation: pulse 2s infinite;
+}
+
+.attack-turn-counter {
+    /* Numeric readout ("⚔️ 3 turns remaining"). #224: display font (Silkscreen
+       retired) at the semibold numeric weight; 16 px keeps the readable floor. */
+    font-family: var(--font-display);
+    display: block;
+    font-size: 16px;
+    font-weight: var(--font-weight-semibold);
+    margin-top: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: 4px;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.attack-turn-counter--red {
+    color: var(--color-danger);
+    background-color: rgba(255, 68, 68, 0.15);
+}
+
+.attack-turn-counter--yellow {
+    color: var(--color-warning);
+    background-color: rgba(255, 170, 0, 0.15);
+}
+
+.attack-turn-counter--green {
+    color: var(--color-success);
+    background-color: rgba(68, 170, 68, 0.15);
+}
+
+.game-board {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xl);
+    padding: var(--spacing-md) var(--spacing-lg);
+    /* Issue #220: natural flow. The board is not a scroll container — the
+       document scrolls as a whole and the piles scroll with the page. No
+       overflow rules here (overflow-x: hidden would make overflow-y compute to
+       auto) and no min-height: 0 (which let the flex box squeeze past its
+       content). */
+}
+
+/* Opponents sit across the table at the top as compact card-back rows. */
+.opponents-area {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-lg);
+    min-height: 0;
+    overflow-x: auto;
+}
+
+/* The middle of the table: draw pile and discard pile, centred. */
+.table-center {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.table-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+    flex: 0 0 auto;
+}
+
+.table-zone__label {
+    font-family: var(--font-display);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    font-weight: var(--font-weight-semibold);
+}
+
+.log-toggle,
+.sound-toggle {
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    color: var(--palette-text);
+    background-color: var(--palette-surface);
+    border: 1px solid var(--palette-outline);
+    border-radius: 0;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    cursor: pointer;
+    min-height: 32px;
+    /* Stay above the open drawer (#163). Relative positioning keeps the
+       resting layout identical — no offsets are applied. */
+    position: relative;
+    z-index: var(--z-log-toggle);
+}
+
+.log-toggle:hover,
+.sound-toggle:hover {
+    border-color: var(--palette-edge);
+    background-color: var(--palette-raised);
+    color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
+}
+
+/* On state (#157): filled with the primary colour and dark text, so the open
+   drawer reads as pressed/active rather than merely hovered. Pixel-art rules:
+   hard edges, palette variables, no gradients/blur/shadows. */
+.log-toggle--active,
+.log-toggle--active:hover,
+.sound-toggle--active,
+.sound-toggle--active:hover {
+    border-color: var(--palette-outline);
+    background-color: var(--palette-primary);
+    color: var(--palette-outline);
+    font-weight: var(--font-weight-bold);
+}
+
+/* The action log is a drawer in the corner; it keeps its layout box (and so
+   stays scrollable) while the closed state slides it off-screen. */
+.action-log {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: var(--z-log-drawer);
+    width: min(360px, 92vw);
+    height: 100vh;
+    padding: var(--spacing-md);
+    font-size: var(--font-size-sm);
+    overflow-y: auto;
+    background-color: var(--color-bg-darker);
+    border-left: 1px solid var(--color-border);
+    /* Right-side drawer: only the two left corners are visible; the shared
+       large stair rounds them like the banner family. */
+    clip-path: var(--stair-clip-lg);
+    transform: translateX(105%);
+    transition: transform var(--transition-fast);
+    pointer-events: none;
+}
+
+.action-log--open {
+    transform: translateX(0);
+    pointer-events: auto;
+}
+
+/* In-drawer close affordance (#163): a hard-edged pixel-art button at the
+   drawer's top-left, clear of the toggle that floats above the top-right. */
+.log-drawer-header {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: var(--spacing-sm);
+}
+
+.log-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--button-height);
+    height: var(--button-height);
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-base);
+    line-height: 1;
+    color: var(--palette-text);
+    background-color: var(--palette-surface);
+    border: 1px solid var(--palette-outline);
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.log-close:hover {
+    border-color: var(--palette-edge);
+    background-color: var(--palette-raised);
+    color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
+}
+
+.log-entry {
+    /* #222: log entries use the constant font. line-height also moves from
+       1.4 to 1.6 — the pixel font reads cramped at 12 px with tight leading,
+       and entries wrap a lot at 360 px. */
+    font-family: var(--font-display);
+    padding: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.game-footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-lg);
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-bg-darker);
+}
+
+.player-hand {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    min-height: 160px;
+    align-items: flex-end;
+}
+
+.action-bar {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+/* #227: Draw Card / End Turn are the primary controls, so they get a larger
+   face than ordinary buttons: a 48 px minimum height, one type step up and
+   the wider --spacing-md/--spacing-lg padding. The #209 stepped chrome and
+   palette colours are inherited unchanged. */
+.action-bar .btn {
+    min-height: 48px;
+    padding: var(--spacing-md) var(--spacing-lg);
+    font-size: var(--font-size-lg);
+}

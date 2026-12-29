@@ -1,0 +1,111 @@
+/* ========== GAME OVER SCREEN ========== */
+.game-over-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 100vh;
+    flex-shrink: 0;
+    align-self: flex-start;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg);
+}
+
+.game-over-title {
+    font-size: clamp(1.5rem, 6vw, 3rem);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-primary);
+    animation: bounce 0.6s ease-in-out;
+}
+
+.winner-text {
+    font-family: var(--font-display);
+    font-size: var(--font-size-xl);
+    text-align: center;
+    max-width: 600px;
+    color: var(--color-text-light);
+    margin: var(--spacing-md) 0;
+}
+
+/* ========== PLAYER STATS (GAME OVER) ========== */
+.stats-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-md);
+    max-width: 800px;
+    width: 100%;
+}
+
+.stats-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--card-border-radius);
+    background-color: var(--color-bg-medium);
+    min-width: 180px;
+}
+
+.stats-card--winner {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+}
+
+.stats-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    font-family: var(--font-display);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-lighter);
+    text-align: center;
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.stats-card__name {
+    display: block;
+}
+
+.stats-card__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.stats-card__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: var(--spacing-xs);
+    border-radius: 4px;
+    background-color: var(--color-bg-dark);
+}
+
+.stats-card__icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.stats-card__value {
+    /* Numeric readout. #224: display font (Silkscreen retired) at the shared
+       semibold numeric weight. 24 px is the #207 readable size (16 px on
+       phones); the 8 px grid died with Silkscreen. */
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-primary);
+}
+
+.stats-card__label {
+    font-family: var(--font-display);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+}
