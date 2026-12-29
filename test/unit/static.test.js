@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import path from 'node:path';
-import {serveStatic, ROOT} from '../../packages/server/src/static.js';
+import {serveStatic, isClientPath, ROOT} from '../../packages/server/src/static.js';
 
 function fakeRes(onEnd) {
     return {
@@ -45,6 +45,72 @@ describe('serveStatic — request path decoding', () => {
         const res = await serveAsync('/js/app.js');
 
         expect(res.status).toBe(200);
+    });
+});
+
+describe('serveStatic — client path allowlist', () => {
+    const serverOnly = [
+        '/.env',
+        '/.git/config',
+        '/packages/server/src/index.js',
+        '/TECHNICAL.md',
+        '/package.json'
+    ];
+
+    for (const url of serverOnly) {
+        it(`returns 404 for server-only path ${url}`, async () => {
+            const res = await serveAsync(url);
+
+            expect(res.status).toBe(404);
+            expect(res.headers['Content-Type']).toMatch(/text\/plain/);
+            expect(res.body).toBe('Not found');
+        });
+    }
+
+    const clientPaths = [
+        '/index.html',
+        '/js/app.js',
+        '/styles/main.css',
+        '/assets/cards/back.png',
+        '/packages/game-core/src/index.js',
+        '/SELF_HOSTING.md'
+    ];
+
+    for (const url of clientPaths) {
+        it(`still serves client path ${url}`, async () => {
+            const res = await serveAsync(url);
+
+            expect(res.status).toBe(200);
+        });
+    }
+
+    it('still serves the root as index.html', async () => {
+        const res = await serveAsync('/');
+
+        expect(res.status).toBe(200);
+        expect(res.headers['Content-Type']).toMatch(/text\/html/);
+    });
+});
+
+describe('isClientPath', () => {
+    it('accepts the exact client entry files', () => {
+        expect(isClientPath('/index.html')).toBe(true);
+        expect(isClientPath('/SELF_HOSTING.md')).toBe(true);
+    });
+
+    it('accepts files under the client directories only', () => {
+        expect(isClientPath('/js/modules/16-sound.js')).toBe(true);
+        expect(isClientPath('/styles/effects.css')).toBe(true);
+        expect(isClientPath('/assets/avatars/a.png')).toBe(true);
+        expect(isClientPath('/packages/game-core/src/deck.js')).toBe(true);
+        expect(isClientPath('/packages/game-core/src/../package.json')).toBe(false);
+    });
+
+    it('rejects everything else', () => {
+        expect(isClientPath('/.env')).toBe(false);
+        expect(isClientPath('/js')).toBe(false);
+        expect(isClientPath('/package.json')).toBe(false);
+        expect(isClientPath('/packages/server/src/static.js')).toBe(false);
     });
 });
 
