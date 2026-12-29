@@ -5,7 +5,7 @@
 // 3-step 1/2/4 px stair as the modal family.
 // Clipping is invisible to getComputedStyle on hidden elements, so every probe
 // runs against real, laid-out chrome and uses document.elementFromPoint, the
-// same technique as e2e/37-modal-stepped-corners.spec.js.
+// same technique as test/e2e/37-modal-stepped-corners.spec.js.
 
 const {test, expect} = require('@playwright/test');
 const {gotoGame, setupControlledGame} = require('./helpers');

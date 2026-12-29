@@ -3,7 +3,7 @@ const {defineConfig} = require('@playwright/test');
 const path = require('path');
 
 module.exports = defineConfig({
-    testDir: './e2e',
+    testDir: './test/e2e',
     timeout: 30000,
     expect: {timeout: 10000},
     fullyParallel: false,

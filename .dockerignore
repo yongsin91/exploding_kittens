@@ -6,7 +6,6 @@ test
 test-results
 playwright-report
 playwright/.cache
-e2e
 scripts/art
 docs
 plan

@@ -11,7 +11,7 @@
 // AI decisions are non-deterministic — pure UI dealing cannot guarantee the
 // cards needed to reproduce a specific bug. Where setup is used, it ONLY
 // establishes the starting hand/deck; every subsequent action and assertion is
-// UI-driven. This mirrors the existing e2e/ convention (helpers.setupControlledGame)
+// UI-driven. This mirrors the existing test/e2e/ convention (helpers.setupControlledGame)
 // while keeping the bug-reproduction path fully UI-driven.
 //
 // Bugs covered:

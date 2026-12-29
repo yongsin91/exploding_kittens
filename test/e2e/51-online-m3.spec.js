@@ -17,7 +17,7 @@ let serverProcess = null;
 
 test.beforeAll(async () => {
     serverProcess = spawn('node', ['packages/server/src/index.js'], {
-        cwd: path.resolve(__dirname, '..'),
+        cwd: path.resolve(__dirname, '../..'),
         env: {...process.env, PORT: String(ONLINE_PORT), EK_E2E: '1'},
         stdio: 'pipe'
     });

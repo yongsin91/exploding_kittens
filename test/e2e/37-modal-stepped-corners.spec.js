@@ -4,7 +4,7 @@
 // hard edges only. Clipping is invisible to getComputedStyle unless a real
 // modal is on screen, so these tests open the nope prompt through a real game
 // flow and probe the actual cut geometry with document.elementFromPoint.
-// See e2e/31-chrome-theming.spec.js for the pixel-art chrome conventions.
+// See test/e2e/31-chrome-theming.spec.js for the pixel-art chrome conventions.
 
 const {test, expect} = require('@playwright/test');
 const {setupControlledGame, gotoGame} = require('./helpers');

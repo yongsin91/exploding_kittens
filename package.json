@@ -17,8 +17,8 @@
         "test:e2e": "npx playwright test",
         "test:e2e:headed": "npx playwright test --headed",
         "test:e2e:report": "npx playwright show-report",
-        "lint": "eslint js/ packages/ e2e/ test/ playwright.config.js",
-        "lint:fix": "eslint --fix js/ packages/ e2e/ test/ playwright.config.js",
+        "lint": "eslint js/ packages/ test/ playwright.config.js",
+        "lint:fix": "eslint --fix js/ packages/ test/ playwright.config.js",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "prepare": "husky"

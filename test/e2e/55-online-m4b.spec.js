@@ -8,7 +8,7 @@ const {test, expect} = require('@playwright/test');
 const {spawn} = require('child_process');
 const path = require('path');
 
-const REPO_ROOT = path.resolve(__dirname, '..');
+const REPO_ROOT = path.resolve(__dirname, '../..');
 
 async function startServer(port, extraEnv = {}) {
     const serverProcess = spawn('node', ['packages/server/src/index.js'], {
