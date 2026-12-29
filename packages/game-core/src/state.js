@@ -18,6 +18,9 @@ function createInitialState() {
         cardsPlayed: [],
         lastPlayedCardId: null,
         lastDrawnCardId: null,
+        lastStolenCardId: null,
+        lastStolenFromPlayerId: null,
+        lastStolenFromDiscard: false,
         attackTurnsRemaining: 0,
         pendingAttackForNext: 0,
 

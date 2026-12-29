@@ -306,6 +306,11 @@ function favorGive(playerId, cardInstanceId) {
         return {error: 'Card is not in your hand.'};
     }
 
+    GameState.setState({
+        lastStolenCardId: card.instanceId,
+        lastStolenFromPlayerId: targetPlayerId,
+        lastStolenFromDiscard: false
+    });
     Player.removeCardFromHand(targetPlayerId, cardInstanceId);
     Player.addCardToHand(requesterId, card);
 

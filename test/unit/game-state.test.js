@@ -25,6 +25,9 @@ describe('Module 03 — Game State', () => {
             expect(state.turnPhase).toBe('action');
             expect(state.lastPlayedCardId).toBeNull();
             expect(state.lastDrawnCardId).toBeNull();
+            expect(state.lastStolenCardId).toBeNull();
+            expect(state.lastStolenFromPlayerId).toBeNull();
+            expect(state.lastStolenFromDiscard).toBe(false);
             expect(state.attackTurnsRemaining).toBe(0);
         });
 
