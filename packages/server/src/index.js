@@ -42,7 +42,8 @@ import {
     validHostPayload,
     validJoinPayload,
     validRejoinPayload,
-    validIntentPayload
+    validIntentPayload,
+    resolveIntent
 } from './validate.js';
 
 const PORT = Number(process.env.PORT || 8080);
@@ -329,7 +330,7 @@ io.on('connection', (socket) => {
         const seat = seatOf(room, socket);
         if (!seat || !seat.connected) return;
 
-        const handler = intents[payload.type];
+        const handler = resolveIntent(intents, payload.type);
         if (!handler) return;
 
         if (room.phase === 'active' && room.players.some((p) => !p.isAI && !p.connected)) {

@@ -29,4 +29,10 @@ function validIntentPayload(payload) {
     return isPlainObject(payload) && typeof payload.type === 'string';
 }
 
-export {validHostPayload, validJoinPayload, validRejoinPayload, validIntentPayload};
+// Plain-object intent maps inherit Object.prototype keys, so a payload type of
+// 'constructor' would otherwise resolve to a truthy non-handler.
+function resolveIntent(intents, type) {
+    return Object.hasOwn(intents, type) ? intents[type] : null;
+}
+
+export {validHostPayload, validJoinPayload, validRejoinPayload, validIntentPayload, resolveIntent};
