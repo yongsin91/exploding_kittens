@@ -1,0 +1,249 @@
+/* ========== RESPONSIVE DESIGN ========== */
+
+/* Tablet & Medium Screens */
+@media (max-width: 768px) {
+    :root {
+        --font-size-2xl: 1.5rem;
+        --font-size-xl: 1.125rem;
+        --card-width: 80px;
+        --card-height: 112px;
+        --spacing-lg: 1rem;
+    }
+
+    .setup-container {
+        padding: var(--spacing-md);
+    }
+
+    .setup-form {
+        max-width: 100%;
+        padding: var(--spacing-lg);
+    }
+
+    .game-board {
+        flex-direction: row;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+    }
+
+    .opponents-area {
+        justify-content: flex-start;
+        padding: var(--spacing-xs) var(--spacing-md);
+    }
+
+    .modal-content {
+        max-width: 90%;
+    }
+
+    .modal-body {
+        padding: var(--spacing-lg);
+    }
+
+    .card-grid {
+        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    }
+
+    .card-selection {
+        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    }
+
+    /* Hand inner width drops below 64 px — show the icon at 1×. */
+    .card:not(.card--large) .card-art {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+/* Mobile Screens */
+@media (max-width: 480px) {
+    :root {
+        --font-size-base: 1rem;
+        --font-size-lg: 1rem;
+        --font-size-xl: 1.125rem;
+        --font-size-2xl: 1.25rem;
+        --spacing-lg: 0.875rem;
+        --spacing-xl: 1.25rem;
+    }
+
+    body {
+        font-size: 16px;
+    }
+
+    .setup-container {
+        padding: var(--spacing-md);
+        gap: var(--spacing-md);
+    }
+
+    .setup-form {
+        gap: var(--spacing-md);
+        padding: var(--spacing-lg);
+        max-width: 100%;
+    }
+
+    .form-group {
+        gap: var(--spacing-sm);
+    }
+
+    .form-label {
+        font-size: var(--font-size-xs);
+    }
+
+    .btn {
+        padding: var(--spacing-md) var(--spacing-lg);
+        font-size: var(--font-size-sm);
+    }
+
+    .btn--large {
+        padding: var(--spacing-lg);
+        font-size: var(--font-size-base);
+    }
+
+    .toggle-btn {
+        padding: var(--spacing-sm) var(--spacing-md);
+        font-size: var(--font-size-xs);
+    }
+
+    .player-input-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .player-input-group label {
+        min-width: auto;
+    }
+
+    .game-header {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-xs) var(--spacing-md);
+    }
+
+    .game-status {
+        min-width: 0;
+    }
+
+    .game-footer {
+        padding: var(--spacing-md);
+        gap: var(--spacing-sm);
+    }
+
+    .action-bar {
+        gap: var(--spacing-sm);
+    }
+
+    /* #227: phones keep the full-size action treatment; only share the row. */
+    .action-bar .btn {
+        flex: 1;
+    }
+
+    .card-back-mini {
+        width: 24px;
+        height: 34px;
+    }
+
+    .modal-content {
+        width: 95%;
+    }
+
+    .modal-body {
+        padding: var(--spacing-lg);
+    }
+
+    .modal-content--small {
+        width: 90%;
+    }
+
+    .modal-content--small .modal-body {
+        padding: var(--spacing-md);
+    }
+
+    .winner-text {
+        font-size: var(--font-size-base);
+    }
+
+    /* #207: keep the 8 px grid while preserving the former 16 px mobile
+       scale for these two enlarged readouts. */
+    .nope-countdown,
+    .stats-card__value {
+        font-size: 16px;
+    }
+
+    .card-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .card-selection {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Small Mobile Screens */
+@media (max-width: 360px) {
+    :root {
+        /* Cards stay at the 80x112 base (the <=768 px rule): two 80 px
+           pile zones plus gaps fit a 360 px viewport at 1x (#167). */
+        --spacing-lg: 0.75rem;
+    }
+
+    .card-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .card-selection {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .game-board {
+        gap: var(--spacing-sm);
+    }
+
+    .table-zone__label {
+        font-size: 0.625rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .game-screen,
+    .game-over-screen,
+    .modal,
+    .action-bar {
+        display: none !important;
+    }
+
+    body {
+        background: white;
+        color: black;
+    }
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: more) {
+    :root {
+        --color-border-light: #666;
+        --color-text-muted: #aaa;
+    }
+
+    .btn {
+        border-color: var(--palette-edge);
+    }
+
+    .card {
+        border-width: 3px;
+    }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    html {
+        scroll-behavior: auto;
+    }
+}

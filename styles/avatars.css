@@ -1,0 +1,85 @@
+/* ========== PLAYER AVATARS ========== */
+.avatar {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.avatar--current {
+    margin-right: var(--spacing-sm);
+}
+
+/* ========== OPPONENT PANEL STYLES ========== */
+.opponent-panel {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+    background-color: var(--color-bg-medium);
+    min-width: 0;
+    transition:
+        opacity 0.6s ease-out,
+        transform 0.6s ease-out,
+        border-color 0.6s ease-out;
+}
+
+.opponent-panel--current {
+    border-color: var(--color-primary);
+    /* Inset so the current-turn ring survives the stair clip. */
+    outline: 1px solid var(--color-primary);
+    outline-offset: -1px;
+}
+
+.opponent-panel--dead {
+    opacity: 0.5;
+    transform: scale(0.95);
+    border-color: var(--color-danger);
+}
+
+.opponent-panel--eliminated {
+    animation: playerFadeOut 0.6s ease-out forwards;
+}
+
+.opponent-name {
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-light);
+}
+
+.opponent-card-count {
+    font-family: var(--font-display);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.opponent-cards-visual {
+    display: flex;
+    gap: 2px;
+}
+
+.card-back-mini {
+    display: block;
+    width: 32px;
+    height: 45px;
+    image-rendering: pixelated;
+}
+
+.opponent-status {
+    font-family: var(--font-display);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.opponent-status--dead {
+    color: var(--color-danger);
+}

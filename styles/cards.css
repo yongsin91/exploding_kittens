@@ -1,0 +1,149 @@
+/* ========== CARD COMPONENTS ========== */
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: var(--card-width);
+    height: var(--card-height);
+    border-radius: var(--card-border-radius);
+    border: var(--card-border-width) solid;
+    background-color: var(--color-bg-dark);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    padding: var(--spacing-sm);
+    text-align: center;
+    gap: var(--spacing-xs);
+    user-select: none;
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* Card art comes from the asset manifest; base sizes are icon 32×32 and
+   face 80×112, displayed only at integer multiples (#90). */
+.card-art {
+    display: block;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+/* Small surfaces (hand, discard top): icon at 2× on desktop. */
+.card .card-art {
+    width: 64px;
+    height: 64px;
+}
+
+/* Large surfaces (peek, discard browser, favor, combo modals):
+   80 px face at 1× inside a 2 px border + 4 px padding frame, plus room
+   for the (wrapping) card name. */
+.card--large {
+    width: 92px;
+    min-height: 160px;
+    height: auto;
+    padding: var(--spacing-xs);
+}
+
+.card--large .card-art {
+    width: 80px;
+    height: 112px;
+}
+
+.card-name {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-light);
+    word-wrap: break-word;
+}
+
+.card-description {
+    /* #222: favor-give card lists etc. use the constant font. */
+    font-family: var(--font-display);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    margin-top: var(--spacing-xs);
+}
+
+/* Corner pips sit in the two top corners so the centred card name never
+   collides with them. */
+.card-corner {
+    position: absolute;
+    top: 2px;
+    font-size: 0.7rem;
+    line-height: 1;
+    opacity: 0.6;
+    font-family: var(--font-display);
+}
+
+.card-corner--tl {
+    left: 4px;
+}
+
+.card-corner--tr {
+    right: 4px;
+}
+
+/* ===== Card Type Variants ===== */
+.card--exploding {
+    border-color: var(--color-card-exploding);
+}
+
+.card--defuse {
+    border-color: var(--color-card-defuse);
+}
+
+.card--attack {
+    border-color: var(--color-card-attack);
+}
+
+.card--skip {
+    border-color: var(--color-card-skip);
+}
+
+.card--favor {
+    border-color: var(--color-card-favor);
+}
+
+.card--shuffle {
+    border-color: var(--color-card-shuffle);
+}
+
+.card--see-future {
+    border-color: var(--color-card-see-future);
+}
+
+.card--nope {
+    border-color: var(--color-card-nope);
+}
+
+.card--cat {
+    border-color: var(--color-card-cat);
+}
+
+.card:hover:not(.card--disabled) {
+    transform: scale(1.05) translateY(-4px);
+    box-shadow: var(--shadow-md);
+}
+
+.card:active:not(.card--disabled) {
+    transform: scale(0.98);
+}
+
+.card:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.card--selected {
+    background-color: rgba(0, 212, 255, 0.2);
+    box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.card--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.card-back {
+    display: block;
+    line-height: 0;
+}

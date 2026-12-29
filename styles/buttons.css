@@ -1,0 +1,124 @@
+/* ========== BUTTONS ========== */
+.btn {
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border: 1px solid var(--palette-outline);
+    background-color: var(--palette-surface);
+    color: var(--palette-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.btn:hover:not(:disabled) {
+    background-color: var(--palette-raised);
+    border-color: var(--palette-edge);
+    color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
+}
+
+.btn:active:not(:disabled) {
+    background-color: var(--palette-outline);
+    border-color: var(--palette-edge);
+    color: var(--palette-text);
+    --stair-edge: var(--palette-edge);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn:focus-visible {
+    /* The clip-path would cut an outward ring; inset it so focus stays visible. */
+    outline: 2px solid var(--palette-edge);
+    outline-offset: -4px;
+}
+
+.btn--primary {
+    background-color: var(--palette-primary);
+    color: var(--palette-outline);
+    border-color: var(--palette-outline);
+}
+
+.btn--primary:hover:not(:disabled) {
+    background-color: var(--palette-primary-dark);
+    border-color: var(--palette-edge);
+    color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
+}
+
+.btn--primary:active:not(:disabled) {
+    background-color: var(--palette-outline);
+    border-color: var(--palette-primary);
+    color: var(--palette-text);
+    --stair-edge: var(--palette-primary);
+}
+
+.btn--secondary {
+    background-color: var(--palette-surface);
+    color: var(--palette-text);
+    border-color: var(--palette-outline);
+}
+
+.btn--secondary:hover:not(:disabled) {
+    background-color: var(--palette-raised);
+    color: var(--palette-text-bright);
+    border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
+}
+
+.btn--secondary:active:not(:disabled) {
+    background-color: var(--palette-outline);
+    color: var(--palette-text);
+    border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
+}
+
+.btn--danger {
+    background-color: var(--palette-danger);
+    color: var(--palette-text-bright);
+    border-color: var(--palette-outline);
+}
+
+.btn--danger:hover:not(:disabled) {
+    background-color: var(--palette-danger-dark);
+    border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
+}
+
+.btn--danger:active:not(:disabled) {
+    background-color: var(--palette-outline);
+    border-color: var(--palette-danger);
+    color: var(--palette-text);
+    --stair-edge: var(--palette-danger);
+}
+
+.btn--large {
+    padding: var(--spacing-lg) var(--spacing-xl);
+    font-size: var(--font-size-lg);
+    min-height: 50px;
+}
+
+.btn--success {
+    background-color: var(--palette-success);
+    color: var(--palette-outline);
+    border-color: var(--palette-outline);
+}
+
+.btn--success:hover:not(:disabled) {
+    background-color: var(--palette-success-dark);
+    border-color: var(--palette-edge);
+    color: var(--palette-text-bright);
+    --stair-edge: var(--palette-edge);
+}

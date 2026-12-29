@@ -1,0 +1,247 @@
+/* ========== SETUP SCREEN ========== */
+.setup-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    /* min-height, not height: when browser zoom makes the CSS-px viewport
+       shorter than the form, the container grows (and the page scrolls)
+       instead of centring the title above the viewport where it is clipped.
+       flex-shrink: 0 stops the .screen flexbox from squeezing it back to the
+       viewport height (align-self also stops the stretch). */
+    min-height: 100vh;
+    flex-shrink: 0;
+    align-self: flex-start;
+    padding: var(--spacing-lg);
+    gap: var(--spacing-lg);
+}
+
+.setup-title {
+    /* Fluid title (#201): grows with the viewport but never past 2rem, so it
+       stays pixel-chunky on desktop and never overflows a zoomed-in viewport.
+       Replaces the fixed 2rem size and its 768/480 px breakpoints. */
+    font-size: clamp(1.4rem, 7vw, 2rem);
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+    color: var(--color-text-lighter);
+    margin-bottom: var(--spacing-sm);
+    letter-spacing: -0.02em;
+}
+
+.setup-subtitle {
+    font-size: clamp(0.75rem, 2.2vw, 0.875rem);
+    color: var(--color-text-muted);
+    text-align: center;
+    margin-bottom: var(--spacing-lg);
+}
+
+.setup-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    max-width: 500px;
+    width: 100%;
+    background-color: var(--color-bg-darker);
+    padding: var(--spacing-xl);
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ========== FORM COMPONENTS ========== */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.form-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.form-select {
+    padding: var(--spacing-md);
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23e0e0e0' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--spacing-md) center;
+    padding-right: var(--spacing-xl);
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+}
+
+.form-select::-ms-expand {
+    display: none;
+}
+
+/* ===== Slider Styling ===== */
+.slider-container {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.slider {
+    flex: 1;
+    /* Range inputs have an intrinsic minimum width; without this the
+       slider row overflows the form at deep zoom (#201). */
+    min-width: 0;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--color-primary), var(--color-primary));
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    transition:
+        background-color var(--transition-fast),
+        transform var(--transition-fast);
+    border: 2px solid var(--color-bg-darker);
+}
+
+.slider::-webkit-slider-thumb:hover {
+    background: var(--color-primary-hover);
+    transform: scale(1.15);
+}
+
+.slider::-webkit-slider-thumb:active {
+    transform: scale(1.1);
+}
+
+.slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    border: 2px solid var(--color-bg-darker);
+    transition:
+        background-color var(--transition-fast),
+        transform var(--transition-fast);
+}
+
+.slider::-moz-range-thumb:hover {
+    background: var(--color-primary-hover);
+    transform: scale(1.15);
+}
+
+.slider::-moz-range-thumb:active {
+    transform: scale(1.1);
+}
+
+.slider::-moz-range-track {
+    background: transparent;
+    border: none;
+}
+
+.slider::-moz-range-progress {
+    background: var(--color-primary);
+    height: 6px;
+    border-radius: 3px;
+}
+
+.slider-value {
+    /* Numeric readout (setup player count). #224: Silkscreen retired — the
+       display font at the same semibold weight as the deck count. The defuse
+       readout reuses this class for mixed text and also stays on the display
+       font. 16 px keeps the #172/#207 readable floor (--font-size-lg resolved
+       to an off-grid 20 px under Silkscreen). */
+    font-family: var(--font-display);
+    min-width: 40px;
+    text-align: center;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-primary);
+    font-size: 16px;
+}
+
+/* ===== Toggle Group ===== */
+.toggle-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    background-color: var(--palette-surface);
+    padding: var(--spacing-sm);
+    border-radius: 2px;
+    border: 1px solid var(--palette-outline);
+}
+
+.toggle-btn {
+    flex: 1;
+    min-width: 0;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: 0;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
+    background-color: var(--color-bg-darker);
+    color: var(--palette-text);
+    border: 1px solid var(--palette-outline);
+}
+
+.toggle-btn:hover:not(.toggle-btn--active) {
+    color: var(--palette-text-bright);
+    background-color: var(--palette-raised);
+    border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
+}
+
+.toggle-btn--active {
+    background-color: var(--palette-primary);
+    color: var(--palette-outline);
+    border-color: var(--palette-outline);
+    font-weight: var(--font-weight-bold);
+}
+
+.toggle-btn--active:hover {
+    background-color: var(--palette-primary-dark);
+    border-color: var(--palette-edge);
+    color: var(--palette-text-bright);
+}
+
+/* ===== Player Names Container ===== */
+.player-names-container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.player-input-group {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.player-input-group label {
+    min-width: 70px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+}
+
+.player-input-group input {
+    flex: 1;
+    padding: var(--spacing-md);
+}

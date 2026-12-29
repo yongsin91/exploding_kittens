@@ -1,0 +1,291 @@
+/* ========== SCREEN TRANSITIONS ========== */
+.screen {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* ========== CARD PLAY ANIMATION ========== */
+@keyframes cardPlay {
+    0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: translateY(-20px) scale(1.1);
+    }
+    100% {
+        transform: translateY(-100px) scale(0.5);
+        opacity: 0;
+    }
+}
+
+.card--playing {
+    animation: cardPlay 0.5s ease-out forwards;
+}
+
+/* ========== TURN INDICATOR ========== */
+@keyframes pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+.current-player {
+    animation: pulse 2s ease-in-out infinite;
+}
+
+/* ========== TARGET BUTTON ========== */
+.target-btn {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--spacing-sm);
+    text-align: left;
+    padding: var(--spacing-md);
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.target-btn:hover:not(:disabled) {
+    background-color: var(--palette-raised);
+    border-color: var(--palette-edge);
+    --stair-edge: var(--palette-edge);
+}
+
+/* ========== DECK PICKER ========== */
+.deck-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    align-items: center;
+    padding: var(--spacing-md);
+}
+
+.deck-picker .slider {
+    width: 100%;
+    max-width: 300px;
+}
+
+/* ========== PEEK CARDS ========== */
+.peek-cards {
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: var(--spacing-md);
+}
+
+/* ========== CARD GRID ========== */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* ========== CARD SELECTION ========== */
+.card-selection {
+    display: flex;
+    gap: var(--spacing-sm);
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: var(--spacing-md);
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* ========== CARD ANIMATIONS (Issue #23) ========== */
+@keyframes cardToDiscard {
+    0% {
+        transform: translateY(80px) scale(0.8);
+        opacity: 0;
+    }
+    60% {
+        transform: translateY(-8px) scale(1.08);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-discard {
+    animation: cardToDiscard 0.4s ease-out forwards;
+}
+
+@keyframes cardToHand {
+    0% {
+        transform: translateY(-180px) scale(0.6);
+        opacity: 0;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-hand {
+    animation: cardToHand 0.4s ease-out;
+}
+
+@keyframes playerFadeOut {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
+}
+
+@keyframes drawBtnPulse {
+    0%,
+    100% {
+        border-color: var(--palette-outline);
+    }
+    50% {
+        border-color: var(--palette-primary);
+    }
+}
+
+.draw-btn--pulse {
+    animation: drawBtnPulse 2s steps(1, end) infinite;
+}
+
+/* ========== TARGET LIST ========== */
+.target-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+}
+
+/* ========== CARD PLAY/DRAW ANIMATIONS (Issue #23) ========== */
+
+/* Slide-to-discard: card slides from hand area into the discard pile */
+@keyframes slideToDiscard {
+    0% {
+        transform: translateY(-60px) scale(0.8) rotate(-5deg);
+        opacity: 0;
+    }
+    60% {
+        transform: translateY(5px) scale(1.05) rotate(2deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-discard {
+    animation: slideToDiscard 0.4s ease-out;
+}
+
+/* Slide-to-hand: card slides from the deck area into the player's hand */
+@keyframes slideToHand {
+    0% {
+        transform: translateX(120px) scale(0.7);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.card--slide-to-hand {
+    animation: slideToHand 0.35s ease-out;
+}
+
+/* Eliminated player fade-out */
+.opponent-panel--eliminated {
+    opacity: 0.3;
+    transition: opacity var(--transition-slow);
+}
+
+/* Draw button pulse when it's the player's turn */
+@keyframes drawBtnPulse {
+    0%,
+    100% {
+        border-color: var(--palette-outline);
+    }
+    50% {
+        border-color: var(--palette-primary);
+    }
+}
+
+.draw-btn--pulse {
+    animation: drawBtnPulse 1.8s steps(1, end) infinite;
+}
+
+.deck-picker .slider-end-labels {
+    font-family: var(--font-display);
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 300px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.deck-picker .slider-value.defuse-readout {
+    font-family: var(--font-display);
+    max-width: 300px;
+    font-size: var(--font-size-md);
+    text-align: center;
+}
+
+/* ===== Online Multiplayer (setup panel) ===== */
+
+.online-actions {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+#online-join-code {
+    width: 90px;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.online-status {
+    margin-top: 8px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    min-height: 1.2em;
+}
+
+.online-status--error {
+    color: #e5735f;
+}
+
+.online-room {
+    margin-top: 4px;
+    font-size: var(--font-size-md);
+}
+
+.online-player {
+    padding: 2px 0;
+}
