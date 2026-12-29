@@ -38,6 +38,12 @@ import * as NopeWindow from './nope-window.js';
 import * as Session from './session.js';
 import * as AITurn from './ai-turn.js';
 import {buildPlayerView} from './views.js';
+import {
+    validHostPayload,
+    validJoinPayload,
+    validRejoinPayload,
+    validIntentPayload
+} from './validate.js';
 
 const PORT = Number(process.env.PORT || 8080);
 
@@ -190,8 +196,12 @@ NopeWindow.setOnChange(() => {
 });
 
 io.on('connection', (socket) => {
-    socket.on('host', ({name} = {}) => {
-        const created = Rooms.createRoom(name, socket.handshake.address);
+    socket.on('host', (payload) => {
+        if (!validHostPayload(payload)) {
+            socket.emit('error', {message: 'Invalid message.'});
+            return;
+        }
+        const created = Rooms.createRoom(payload.name, socket.handshake.address);
         if (created.error) {
             socket.emit('error', {message: created.error});
             return;
@@ -202,13 +212,17 @@ io.on('connection', (socket) => {
         socket.emit('lobby', Rooms.lobbyView(room, socket.id));
     });
 
-    socket.on('join', ({code, name} = {}) => {
-        const room = Rooms.getRoom(code);
+    socket.on('join', (payload) => {
+        if (!validJoinPayload(payload)) {
+            socket.emit('error', {message: 'Invalid message.'});
+            return;
+        }
+        const room = Rooms.getRoom(payload.code);
         if (!room) {
             socket.emit('error', {message: 'Room not found. Check the code.'});
             return;
         }
-        const added = Rooms.addPlayer(room, socket.id, name);
+        const added = Rooms.addPlayer(room, socket.id, payload.name);
         if (added.error) {
             socket.emit('error', {message: added.error});
             return;
@@ -227,7 +241,12 @@ io.on('connection', (socket) => {
         broadcastLobby(room);
     });
 
-    socket.on('rejoin', ({token} = {}) => {
+    socket.on('rejoin', (payload) => {
+        if (!validRejoinPayload(payload)) {
+            socket.emit('error', {message: 'Invalid message.'});
+            return;
+        }
+        const token = payload.token;
         let room = null;
         let seat = null;
         for (const candidate of Rooms.rooms.values()) {
@@ -291,8 +310,12 @@ io.on('connection', (socket) => {
         AITurn.maybeStart(room);
     });
 
-    socket.on('intent', (payload = {}) => {
+    socket.on('intent', (payload) => {
         if (rateLimited(socket)) return; // silently drop floods
+        if (!validIntentPayload(payload)) {
+            socket.emit('error', {message: 'Invalid message.'});
+            return;
+        }
 
         const room = socketRoom(socket);
         if (!room) return;
