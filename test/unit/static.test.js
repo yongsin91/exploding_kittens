@@ -1,5 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {serveStatic} from '../../packages/server/src/static.js';
+import path from 'node:path';
+import {serveStatic, ROOT} from '../../packages/server/src/static.js';
 
 function fakeRes(onEnd) {
     return {
@@ -44,5 +45,21 @@ describe('serveStatic — request path decoding', () => {
         const res = await serveAsync('/js/app.js');
 
         expect(res.status).toBe(200);
+    });
+});
+
+describe('serveStatic — prefix guard', () => {
+    const siblingName = path.basename(ROOT) + '_private';
+
+    it('returns 403 for a path resolving into a sibling folder sharing the ROOT prefix', async () => {
+        const res = await serveAsync(`/..%2F${siblingName}%2Fs.txt`);
+
+        expect(res.status).toBe(403);
+    });
+
+    it('returns 403 for a path escape via ../', async () => {
+        const res = await serveAsync('/../package.json');
+
+        expect(res.status).toBe(403);
     });
 });
