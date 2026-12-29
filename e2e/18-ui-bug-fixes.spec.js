@@ -22,7 +22,6 @@
 //   #71 (fixed on fix/core-flow-nope-endturn, NOT yet merged — tests assert
 //        the EXPECTED post-fix behavior; they fail on main and pass once #71 merges):
 //     3. End Turn must ALWAYS draw (only Skip/Attack exempt).
-//     4. Hot-seat Nope works (HotSeat.onNopeWindow wired).
 //     5. Noping Attack cancels extra turns.
 //     6. AI combo steals go through Nope window; noping returns the card.
 //     7. AI See-the-Future memory clears after draws/shuffles.
@@ -83,28 +82,6 @@ async function isAttackCounterVisible(page) {
         .locator('#attack-turn-counter')
         .evaluate((el) => !el.classList.contains('hidden'))
         .catch(() => false);
-}
-
-/** Dismiss the hot-seat pass screen if present (clicks the pass button). */
-async function dismissPassScreenIfPresent(page, timeout = 3000) {
-    const overlay = page.locator('#pass-screen-overlay');
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-        const isActive = await overlay
-            .evaluate(
-                (el) => el.classList.contains('pass-screen--active') && el.style.display !== 'none'
-            )
-            .catch(() => false);
-        if (isActive) {
-            const btn = page.locator('#pass-screen-btn');
-            if (await btn.isVisible().catch(() => false)) {
-                await btn.click();
-                await page.waitForTimeout(300);
-            }
-            break;
-        }
-        await page.waitForTimeout(200);
-    }
 }
 
 test.describe('Issue #72 + #71 — UI-driven bug-fix tests', () => {
@@ -284,7 +261,6 @@ test.describe('Issue #72 + #71 — UI-driven bug-fix tests', () => {
             // The deck top is a safe (non-EK) card.
             await page.locator('#draw-btn').click();
             await page.waitForTimeout(500);
-            await dismissPassScreenIfPresent(page, 1000);
 
             // Wait for the AI to act (~1.5s delay) then dismiss any nope prompt
             // so the favor proceeds.
@@ -365,100 +341,6 @@ test.describe('Issue #72 + #71 — UI-driven bug-fix tests', () => {
 
             const deckAfterEndTurn = await getDeckCount(page);
             expect(deckAfterEndTurn).toBe(deckBeforeEndTurn - 1);
-        });
-    });
-
-    // ====================================================================
-    // Bug 4 (#71, unmerged) — Hot-seat Nope works
-    // ====================================================================
-    test.describe('Bug 4 — Hot-seat nope window works', () => {
-        test('nopeable card in hot-seat triggers pass screen for other player', async ({page}) => {
-            await setupControlledGame(page, {
-                playerCount: 2,
-                gameMode: 'hotseat',
-                handCards: ['shuffle', 'skip'],
-                deckCards: ['skip', 'attack', 'shuffle', 'see_the_future', 'favor']
-            });
-
-            // Dismiss the initial turn-start pass screen.
-            await dismissPassScreenIfPresent(page, 3000);
-
-            // Give player 1 a Nope card so they are eligible to nope.
-            await page.evaluate(() => {
-                window.GameState.mutate(function (state) {
-                    const make = (type, i) => ({
-                        instanceId: 'p1-card-' + i,
-                        type: type,
-                        emoji: window.CARD_TYPES[type].emoji,
-                        name: window.CARD_TYPES[type].name,
-                        cornerIcon: window.CARD_TYPES[type].cornerIcon || null
-                    });
-                    state.players[1].hand = [make('nope', 0), make('skip', 1)];
-                });
-                window.UIRenderer.forceRender();
-            });
-
-            // Play Shuffle (nopeable) via real hand click.
-            await page.locator('#player-hand .card[data-card-type="shuffle"]').click();
-            await page.waitForTimeout(500);
-
-            // Nope modal should be open.
-            await expect(page.locator('#nope-modal')).toHaveClass(/modal--active/);
-
-            // Pass screen must appear for player 1 (hot-seat nope flow).
-            // Before fix: HotSeat.onNopeWindow never called → pass screen never appears.
-            await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/, {
-                timeout: 3000
-            });
-        });
-
-        test('full flow: pass screen → dismiss → Let It Happen → resolves', async ({page}) => {
-            await setupControlledGame(page, {
-                playerCount: 2,
-                gameMode: 'hotseat',
-                handCards: ['shuffle', 'skip'],
-                deckCards: ['skip', 'attack', 'shuffle', 'see_the_future', 'favor']
-            });
-
-            await dismissPassScreenIfPresent(page, 3000);
-
-            await page.evaluate(() => {
-                window.GameState.mutate(function (state) {
-                    const make = (type, i) => ({
-                        instanceId: 'p1-card-' + i,
-                        type: type,
-                        emoji: window.CARD_TYPES[type].emoji,
-                        name: window.CARD_TYPES[type].name,
-                        cornerIcon: window.CARD_TYPES[type].cornerIcon || null
-                    });
-                    state.players[1].hand = [make('nope', 0), make('skip', 1)];
-                });
-                window.UIRenderer.forceRender();
-            });
-
-            // Play Shuffle.
-            await page.locator('#player-hand .card[data-card-type="shuffle"]').click();
-            await page.waitForTimeout(500);
-
-            // Wait for player 1's pass screen.
-            await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/, {
-                timeout: 3000
-            });
-
-            // Dismiss pass screen → nope modal visible for player 1.
-            await page.locator('#pass-screen-btn').click();
-            await page.waitForTimeout(300);
-            await expect(page.locator('#nope-modal')).toHaveClass(/modal--active/);
-
-            // Player 1 declines (Let It Happen) — nope window resolves.
-            await page.locator('#nope-no-btn').click();
-            await page.waitForTimeout(600);
-
-            expect(await isModalActive(page, 'nope-modal')).toBe(false);
-
-            // Shuffle proceeded — deck still has its 5 cards.
-            const deckSize = await getDeckCount(page);
-            expect(deckSize).toBe(5);
         });
     });
 

@@ -156,9 +156,9 @@ test.describe('Game Screen — Initial State', () => {
         await expect(opponents).toHaveCount(4);
     });
 
-    test('hot-seat 3-player game renders 2 opponent panels', async ({page}) => {
+    test('3-player AI game renders 2 opponent panels', async ({page}) => {
         await gotoGame(page);
-        await startGame(page, {playerCount: 3, gameMode: 'hotseat'});
+        await startGame(page, {playerCount: 3, gameMode: 'ai'});
 
         const opponents = page.locator('.opponent-panel');
         await expect(opponents).toHaveCount(2);

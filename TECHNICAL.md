@@ -30,9 +30,8 @@ exploding_kittens/
 │   ├── app.js                      # Setup screen controller, screen navigation, modal close, window compat layer
 │   └── modules/                    # UI layer (imports @ek/game-core)
 │       ├── 00-assets.js            # Asset manifest for art/sfx
-│       ├── core-bridge.js          # Subscribes to CoreEvents → UIRenderer/HotSeat calls
+│       ├── core-bridge.js          # Subscribes to CoreEvents → UIRenderer calls
 │       ├── 10-ui-renderer.js       # DOM rendering — sole place that touches game-screen DOM
-│       ├── 11-hotseat.js           # Pass-the-device mode, privacy screens, nope prompts
 │       ├── 12-events.js            # User input handlers — clicks, keyboard, modal actions
 │       ├── 13-flow.js              # Game lifecycle — init, turns, win condition, restart
 │       ├── 14-ai-controller.js     # AI turn execution — play, draw, nope integration
@@ -45,7 +44,6 @@ exploding_kittens/
 │   ├── 03-gameplay-interactions.spec.js # Card play, draw, modals
 │   ├── 04-nope-mechanic.spec.js    # Nope window, stacking, resolution
 │   ├── 05-ai-turn-flow.spec.js     # AI turn timing, card play, draw
-│   ├── 06-hotseat-mode.spec.js     # Hot-seat pass screens, privacy
 │   ├── 07-win-gameover.spec.js     # Win condition, game over screen, restart
 │   ├── 08-multiplayer-edge-cases.spec.js  # 2-5 players, eliminations, stability
 │   ├── 09-game-actions.spec.js     # All card types, combos, defuse, EK
@@ -68,7 +66,7 @@ packages/game-core/src (via "@ek/game-core"):
 constants → deck → state → player → turn-engine → effects → combo → nope → ai → events
 
 UI layer (js/modules, native ESM):
-00-assets, 16-sound, 10-ui-renderer → 11-hotseat → core-bridge → 13-flow → 12-events → 14-ai-controller → app.js
+00-assets, 16-sound, 10-ui-renderer → core-bridge → 13-flow → 12-events → 14-ai-controller → app.js
 ```
 
 The browser resolves `@ek/game-core` via the import map in `index.html`; Node (unit tests, future server) resolves it via npm workspaces.
@@ -398,24 +396,6 @@ through `window.Events` (inside click handlers) and never imported. `renderDisca
 `renderPlayerHand` and `renderOpponents` re-render only when their content changed and otherwise keep the
 existing DOM nodes, so running CSS animations/transitions survive a state update.
 
-### Module 11 — Hot-Seat (`11-hotseat.js`)
-
-Pass-the-device multiplayer. Depends on Modules 3, 8, 10.
-
-**Exports:**
-
-| Method                                  | Purpose                                  |
-| --------------------------------------- | ---------------------------------------- |
-| `setHotSeatMode(enabled)`               | Toggle hot-seat mode                     |
-| `isHotSeatMode()`                       | Check if hot-seat is active              |
-| `onTurnStart(playerId)`                 | Show pass screen, hide hand              |
-| `showPassScreen()` / `hidePassScreen()` | Privacy screen control                   |
-| `onFavorRequest(targetId, requesterId)` | Show give-card screen for target player  |
-| `handleNopeResponse(wantNope)`          | Route nope through hot-seat player queue |
-| `reset()`                               | Clear hot-seat state                     |
-
-**Pass-screen ordering:** `showFavorGiveScreen()` only shows the pass screen; `UIRenderer` renders the favor-give modal from `activeModal`, and the pass-screen overlay (z-index 9999) covers it until the player presses "I'm Ready". `hideHandForNonCurrentPlayers()` is the defensive privacy check that hides `#player-hand` while the pass screen is active; opponents are already rendered as card backs.
-
 ### Module 12 — Events (`12-events.js`)
 
 User input handlers. Depends on most modules. Depends on Modules 3-10, 13, 14.
@@ -455,7 +435,6 @@ Game lifecycle controller. Depends on most modules. Depends on Modules 1-12, 14.
 | `endGame(winner)`                       | Set game-over state, render                                |
 | `restartGame()`                         | Reset all modules, return to setup                         |
 | `executeEffect(effectResult, playerId)` | Open nope window or execute effect directly                |
-| `handleHotSeatTransition(playerId)`     | Delegate to HotSeat module                                 |
 
 ### Module 14 — AI Controller (`14-ai-controller.js`)
 
@@ -519,7 +498,7 @@ app.js startGame()
     → Player.addCardToHand() × 5 per player (4 cards + 1 Defuse)
     → Reinsert EKs and remaining Defuses, shuffle
     → UIRenderer.init() → Events.init()
-    → startTurn(firstPlayerIndex)  // Human (0) in AI mode, random in hot-seat
+    → startTurn(firstPlayerIndex)  // Human is always player 0
 ```
 
 ### Human Turn

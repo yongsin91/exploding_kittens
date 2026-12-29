@@ -1,6 +1,5 @@
 // Issue #71: Core flow — end-turn draw, nope window unification, AI STF memory
 // Bug 1: End Turn must ALWAYS draw (only Skip/Attack exempt)
-// Bug 2: Hot-seat Nope broken (HotSeat.onNopeWindow never called)
 // Bug 3: Noping Attack does nothing (extra turns queued before nope window)
 // Bug 4: AI combos steal before Nope window; noping does not return card
 // Bug 5: AI See-the-Future memory not cleared after draws/shuffles
@@ -13,28 +12,6 @@ const {
     setupControlledGame,
     dismissNopeIfPresent
 } = require('./helpers');
-
-// Helper: dismiss the hot-seat pass screen if present
-async function dismissPassScreenIfPresent(page, timeout = 2000) {
-    const overlay = page.locator('#pass-screen-overlay');
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-        const isActive = await overlay
-            .evaluate(
-                (el) => el.classList.contains('pass-screen--active') && el.style.display !== 'none'
-            )
-            .catch(() => false);
-        if (isActive) {
-            const btn = page.locator('#pass-screen-btn');
-            if (await btn.isVisible()) {
-                await btn.click();
-                await page.waitForTimeout(300);
-            }
-            break;
-        }
-        await page.waitForTimeout(200);
-    }
-}
 
 test.describe('Issue #71 — Core flow bug fixes', () => {
     // ========== Bug 1: End Turn must ALWAYS draw ==========
@@ -104,108 +81,6 @@ test.describe('Issue #71 — Core flow bug fixes', () => {
                 () => window.GameState.getState().drawPile.length
             );
             expect(drawPileAfterEndTurn).toBe(drawPileBeforeEndTurn - 1);
-        });
-    });
-
-    // ========== Bug 2: Hot-seat Nope broken ==========
-
-    test.describe('Bug 2 — Hot-seat nope window works', () => {
-        test('playing nopeable card in hot-seat triggers pass screen for other player', async ({
-            page
-        }) => {
-            await setupControlledGame(page, {
-                playerCount: 2,
-                gameMode: 'hotseat',
-                handCards: ['shuffle', 'skip'],
-                deckCards: ['skip', 'attack', 'shuffle', 'see_the_future', 'favor']
-            });
-
-            // Dismiss the initial turn-start pass screen
-            await dismissPassScreenIfPresent(page, 3000);
-
-            // Give player 1 a nope card so they are eligible to nope
-            await page.evaluate(() => {
-                window.GameState.mutate(function (state) {
-                    const make = (type, i) => ({
-                        instanceId: 'p1-card-' + i,
-                        type: type,
-                        emoji: window.CARD_TYPES[type].emoji,
-                        name: window.CARD_TYPES[type].name,
-                        cornerIcon: window.CARD_TYPES[type].cornerIcon || null
-                    });
-                    state.players[1].hand = [make('nope', 0), make('skip', 1)];
-                });
-                window.UIRenderer.forceRender();
-            });
-
-            // Play shuffle (nopeable card)
-            await page.locator('#player-hand .card[data-card-type="shuffle"]').click();
-            await page.waitForTimeout(500);
-
-            // Nope modal should be open
-            await expect(page.locator('#nope-modal')).toHaveClass(/modal--active/);
-
-            // Pass screen should appear for player 1 (hot-seat nope flow)
-            // Before fix: pass screen never appears — HotSeat.onNopeWindow is never called
-            await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/, {
-                timeout: 3000
-            });
-        });
-
-        test('full hot-seat nope flow: pass screen → dismiss → let it happen → resolves', async ({
-            page
-        }) => {
-            await setupControlledGame(page, {
-                playerCount: 2,
-                gameMode: 'hotseat',
-                handCards: ['shuffle', 'skip'],
-                deckCards: ['skip', 'attack', 'shuffle', 'see_the_future', 'favor']
-            });
-
-            // Dismiss the initial turn-start pass screen
-            await dismissPassScreenIfPresent(page, 3000);
-
-            // Give player 1 a nope card
-            await page.evaluate(() => {
-                window.GameState.mutate(function (state) {
-                    const make = (type, i) => ({
-                        instanceId: 'p1-card-' + i,
-                        type: type,
-                        emoji: window.CARD_TYPES[type].emoji,
-                        name: window.CARD_TYPES[type].name,
-                        cornerIcon: window.CARD_TYPES[type].cornerIcon || null
-                    });
-                    state.players[1].hand = [make('nope', 0), make('skip', 1)];
-                });
-                window.UIRenderer.forceRender();
-            });
-
-            // Play shuffle
-            await page.locator('#player-hand .card[data-card-type="shuffle"]').click();
-            await page.waitForTimeout(500);
-
-            // Wait for pass screen for player 1
-            await expect(page.locator('#pass-screen-overlay')).toHaveClass(/pass-screen--active/, {
-                timeout: 3000
-            });
-
-            // Dismiss pass screen
-            await page.locator('#pass-screen-btn').click();
-            await page.waitForTimeout(300);
-
-            // Nope modal should be visible now
-            await expect(page.locator('#nope-modal')).toHaveClass(/modal--active/);
-
-            // Click "Let It Happen" — player 1 declines to nope
-            await page.locator('#nope-no-btn').click();
-            await page.waitForTimeout(500);
-
-            // Nope window should be resolved (modal closed)
-            await expect(page.locator('#nope-modal')).not.toHaveClass(/modal--active/);
-
-            // Shuffle effect should have proceeded (deck was shuffled, still same size)
-            const deckSize = await page.evaluate(() => window.GameState.getState().drawPile.length);
-            expect(deckSize).toBe(5);
         });
     });
 

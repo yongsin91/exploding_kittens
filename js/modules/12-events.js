@@ -3,7 +3,6 @@
 import {debug, GameState, Player, TurnEngine, CardEffects, Combo, Nope, AI} from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
 import {OnlineClient} from './15-online-client.js';
-import {HotSeat} from './11-hotseat.js';
 import {GameFlow} from './13-flow.js';
 import {Sound} from './16-sound.js';
 
@@ -511,11 +510,6 @@ function handleFavorGive(cardInstanceId) {
 function handleNopeResponse(wantNope, playerId) {
     if (OnlineClient.isActive()) {
         OnlineClient.respondNope(wantNope);
-        return;
-    }
-
-    if (HotSeat && HotSeat.isHotSeatMode() && typeof HotSeat.handleNopeResponse === 'function') {
-        HotSeat.handleNopeResponse(wantNope);
         return;
     }
 

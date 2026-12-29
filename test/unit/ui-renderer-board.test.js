@@ -14,7 +14,7 @@ describe('Module 10 — Board layout rendering logic', () => {
             expect(getOpponents(state).map((p) => p.id)).toEqual([1, 2]);
         });
 
-        it('shows every non-current player in hot-seat mode', () => {
+        it('shows every non-viewer player in an all-human game', () => {
             const players = [
                 {id: 0, name: 'P1', isAI: false},
                 {id: 1, name: 'P2', isAI: false},

@@ -5,7 +5,7 @@
 // inert placeholders so the existing UI renderer works unchanged — it only
 // ever reads hand.length for opponents and deck length for the draw pile.
 //
-// Privacy rules (mirrors hot-seat privacy logic):
+// Privacy rules:
 //   - each player sees only their own hand
 //   - draw pile order never leaves the server (only its size, as dummies)
 //   - modal data (defuse placement, See-the-Future peek) is delivered only

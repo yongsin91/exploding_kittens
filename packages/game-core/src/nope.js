@@ -5,7 +5,6 @@ import {GameState} from './state.js';
 import {Player} from './player.js';
 import {TurnEngine} from './turn-engine.js';
 import {AI} from './ai.js';
-import {CoreEvents} from './events.js';
 
 debug('[Module 8: Nope / Counter-Play System] Loading...');
 
@@ -102,14 +101,13 @@ function openNopeWindow(action) {
 
         scheduleAINopeChecks();
 
-        const alivePlayersExpiry = Player.getAlivePlayers();
-        const hasAliveAIExpiry = alivePlayersExpiry.some(function (p) {
+        // Local play is always against AI; online windows are server-armed.
+        const alivePlayers = Player.getAlivePlayers();
+        const hasAliveAI = alivePlayers.some(function (p) {
             return p.isAI;
         });
-        if (hasAliveAIExpiry) {
+        if (hasAliveAI) {
             startNopeWindowExpiry();
-        } else {
-            CoreEvents.emit('nope-window', {playerId: action.playerId});
         }
 
         return true;

@@ -1,7 +1,7 @@
 {
     "name": "exploding_kittens",
     "version": "1.0.0",
-    "description": "A single-player vs AI and local hot-seat multiplayer implementation of the card game Exploding Kittens, built with vanilla HTML, CSS, and JavaScript.",
+    "description": "A single-player vs AI and online multiplayer implementation of the card game Exploding Kittens, built with vanilla HTML, CSS, and JavaScript.",
     "main": "index.js",
     "workspaces": [
         "packages/*"

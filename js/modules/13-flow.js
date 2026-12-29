@@ -13,7 +13,6 @@ import {
     AI
 } from '@ek/game-core';
 import {UIRenderer} from './10-ui-renderer.js';
-import {HotSeat} from './11-hotseat.js';
 import {Events} from './12-events.js';
 import {AIController} from './14-ai-controller.js';
 import {Sound} from './16-sound.js';
@@ -34,10 +33,6 @@ function initGame(config) {
         AI.setDifficulty(config.aiDifficulty || 'medium');
     }
 
-    if (HotSeat) {
-        HotSeat.setHotSeatMode(config.gameMode === 'hotseat');
-    }
-
     const players = [];
     for (let i = 0; i < config.playerCount; i++) {
         const isAI = config.gameMode === 'ai' && i > 0;
@@ -54,8 +49,7 @@ function initGame(config) {
 
     deck = Deck.shuffle(deck);
 
-    const firstPlayerIndex =
-        config.gameMode === 'ai' ? 0 : Math.floor(Math.random() * players.length);
+    const firstPlayerIndex = 0;
     GameState.setState({
         players: players,
         currentPlayerIndex: firstPlayerIndex,
@@ -129,10 +123,6 @@ function startTurn(playerId) {
 
     GameState.setState({currentPlayerIndex: playerId});
     TurnEngine.startTurn(playerId);
-
-    if (HotSeat && HotSeat.isHotSeatMode()) {
-        HotSeat.onTurnStart(playerId);
-    }
 
     if (player.isAI && AIController) {
         AIController.handleAITurn(playerId);
@@ -229,9 +219,6 @@ function restartGame() {
     debug('[GameFlow] Restarting game...');
 
     GameState.reset();
-    if (HotSeat) {
-        HotSeat.reset();
-    }
     if (Nope) {
         Nope.forceCloseNopeWindow();
     }
@@ -286,12 +273,6 @@ function executeEffect(effectResult, playerId) {
     }
 }
 
-function handleHotSeatTransition(playerId) {
-    if (HotSeat && HotSeat.isHotSeatMode()) {
-        HotSeat.onTurnStart(playerId);
-    }
-}
-
 const GameFlow = Object.freeze({
     initGame: initGame,
     startTurn: startTurn,
@@ -302,7 +283,6 @@ const GameFlow = Object.freeze({
     restartGame: restartGame,
     executeEffect: executeEffect,
     handleEffectPost: handleEffectPost,
-    handleHotSeatTransition: handleHotSeatTransition,
     clearAllAIPeekMemory: clearAllAIPeekMemory
 });
 

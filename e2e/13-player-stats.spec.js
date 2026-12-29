@@ -127,9 +127,9 @@ test.describe('Player Stats Display (Issue #21)', () => {
         expect(itemCount).toBe(15); // 3 players * 5 stats
     });
 
-    test('stats screen works in hot-seat mode', async ({page}) => {
+    test('stats screen works in AI mode', async ({page}) => {
         await gotoGame(page);
-        await startGame(page, {playerCount: 2, gameMode: 'hotseat'});
+        await startGame(page, {playerCount: 2, gameMode: 'ai'});
 
         // Wait for game to stabilize
         await page.waitForTimeout(1000);

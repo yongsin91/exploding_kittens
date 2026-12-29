@@ -47,7 +47,7 @@ describe('Module 08 — Nope window expiry', () => {
             expect(Nope.isNopeWindowActive()).toBe(false);
         });
 
-        it('does not arm the timer in an all-human game (HotSeat owns the lifecycle)', () => {
+        it('does not arm the timer in an all-human game (online expiry is server-armed)', () => {
             setupPlayersWithFlags([false, false, false]);
             giveHand(1, ['nope']);
 
@@ -58,6 +58,48 @@ describe('Module 08 — Nope window expiry', () => {
 
             expect(Nope.isNopeWindowActive()).toBe(true);
             expect(Nope.getPendingAction()).not.toBeNull();
+        });
+    });
+
+    describe('AI-mode auto-close', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        it('resolves immediately when no alive player is eligible to nope', () => {
+            setupPlayersWithFlags([false, true]);
+            const resolver = vi.fn();
+
+            expect(
+                Nope.openNopeWindow({
+                    type: 'card',
+                    cardType: 'shuffle',
+                    playerId: 0,
+                    description: 'Player 1 played Shuffle!',
+                    cards: [makeCard('shuffle')],
+                    resolver
+                })
+            ).toBe(true);
+
+            expect(resolver).toHaveBeenCalledTimes(1);
+            expect(Nope.isNopeWindowActive()).toBe(false);
+            expect(Nope.getPendingAction()).toBeNull();
+        });
+
+        it('auto-closes after 500ms once a nope leaves no eligible player', () => {
+            setupPlayersWithFlags([false, true]);
+            giveHand(1, ['nope']);
+
+            expect(openShuffleNopeWindow()).toBe(true);
+            expect(Nope.isNopeWindowActive()).toBe(true);
+
+            expect(Nope.playNope(1)).toBe(true);
+            expect(Nope.isNopeWindowActive()).toBe(true);
+
+            vi.advanceTimersByTime(500);
+
+            expect(Nope.isNopeWindowActive()).toBe(false);
+            expect(Nope.getPendingAction()).toBeNull();
         });
     });
 });

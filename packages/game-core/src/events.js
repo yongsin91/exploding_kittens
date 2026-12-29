@@ -1,10 +1,10 @@
 // Core event bus — the seam between game-core and UI layers.
 //
 // game-core is pure logic (no DOM imports). Where the core used to call UI
-// modules directly (UIRenderer.forceRender, HotSeat.onNopeWindow), it now
-// emits an event here; the browser layer subscribes via a bridge
-// (js/modules/core-bridge.js). The future game server will subscribe with
-// its own handlers instead (e.g. to broadcast nope windows to sockets).
+// modules directly (UIRenderer.forceRender), it now emits an event here; the
+// browser layer subscribes via a bridge (js/modules/core-bridge.js). The game
+// server subscribes with its own handlers instead (e.g. to broadcast nope
+// windows to sockets).
 
 const listeners = new Map();
 
