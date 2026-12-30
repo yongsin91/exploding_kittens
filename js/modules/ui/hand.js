@@ -8,7 +8,13 @@ import {playStealAnimation, prefersReducedMotion} from './steal.js';
 export const COMBO_HIGHLIGHT_CLASS = 'card--combo-candidate';
 
 const VICTIM_FADE_CLASS = 'card--stolen-out';
-const VICTIM_FADE_MS = 550;
+const VICTIM_FADE_FALLBACK_MS = 3000;
+
+function victimFadeMs() {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--victim-fade-ms');
+    const ms = parseInt(raw, 10);
+    return Number.isFinite(ms) ? ms : VICTIM_FADE_FALLBACK_MS;
+}
 
 function findCardElement(cardId) {
     if (!dom.playerHand) return null;
@@ -78,7 +84,7 @@ function animateVictimCard(cardEl, pending) {
     }
 
     cardEl.addEventListener('animationend', finish, {once: true});
-    setTimeout(finish, VICTIM_FADE_MS + 200);
+    setTimeout(finish, victimFadeMs() + 200);
 }
 
 export function setComboHighlight(instanceIds) {
