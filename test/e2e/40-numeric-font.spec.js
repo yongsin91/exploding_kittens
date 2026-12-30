@@ -1,12 +1,15 @@
 // Issue #205 introduced a second self-hosted pixel font for numerals,
-// Silkscreen (OFL), because Pixelify Sans' "5" could read like a mirrored "2".
-// #213 moved the deck count back to the display font (Pixelify Sans, semibold).
+// Silkscreen (OFL), because the then display font's "5" could read like a
+// mirrored "2". #213 moved the deck count back to the display font, semibold.
 //
-// Issue #224 — "Pixelify Sans everywhere": every remaining Silkscreen numeral
+// Issue #224 — one constant display font: every remaining Silkscreen numeral
 // (#attack-turn-counter, #nope-countdown, .stats-card__value,
 // #player-count-display/.slider-value) now uses the display font too.
 // Silkscreen is retired — its @font-face rules, --font-numeric variable and
 // woff2 assets are gone.
+//
+// #294 swapped the display font to Cascadia Mono so "2" no longer reads as
+// "8" in the combo hint or the deck count.
 //
 // These tests pin: every numeric readout resolves to the display font, mixed
 // text keeps the display font (no leak), the font is really loaded from the
@@ -18,7 +21,7 @@
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
-const DISPLAY_FONT = 'Pixelify Sans';
+const DISPLAY_FONT = 'Cascadia Mono';
 const RETIRED_FONT = 'Silkscreen';
 const EXTERNAL_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -128,8 +131,8 @@ function expectTwoDigitsFitBadge(badge) {
     const {style, box} = badge;
 
     expect(style.text).toMatch(/^\d{2}$/);
-    // #213: Pixelify digits are narrower than Silkscreen's, so the two-digit
-    // count should have at least as much gutter as before. #207 requires
+    // #213/#294: the display-font digits are narrower than Silkscreen's, so
+    // the two-digit count has ample gutter. #207 requires
     // >= 2 px clearance on each side; still asserted here.
     expect(style.textWidth).toBeLessThanOrEqual(box.width - 4);
     expect(style.textHeight).toBeLessThanOrEqual(box.height - 4);

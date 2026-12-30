@@ -488,7 +488,7 @@ test.describe('Log drawer keeps its controls reachable (#163)', () => {
 });
 
 // Issue #168 — font consistency: the game's player-facing labels must use the
-// pixel display font (Pixelify Sans, --font-display), not the system body font.
+// display font (Cascadia Mono, --font-display), not the system body font.
 /**
  * Return the first family in a CSS font-family list, normalised for comparison.
  * @param {string} value - CSS font-family declaration/computed value
@@ -511,7 +511,7 @@ async function expectDisplayFont(page, locator) {
             getComputedStyle(document.documentElement).getPropertyValue('--font-display')
         )
     );
-    expect(displayFamily).toBe('pixelify sans');
+    expect(displayFamily).toBe('cascadia mono');
     const family = firstFamily(await locator.evaluate((el) => getComputedStyle(el).fontFamily));
     expect(family).toBe(displayFamily);
 }

@@ -66,7 +66,7 @@
 
     /* ===== Typography ===== */
     /* #222/#224: the game is a single constant font — --font-display
-       (Pixelify Sans). It lives in styles/fonts.css. */
+       (Cascadia Mono since #294). It lives in styles/fonts.css. */
     --font-family: var(--font-display);
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.875rem;

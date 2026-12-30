@@ -1,7 +1,7 @@
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn} = require('./helpers');
 
-const DISPLAY_FONT = 'Pixelify Sans';
+const DISPLAY_FONT = 'Cascadia Mono';
 const EXTERNAL_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 /**

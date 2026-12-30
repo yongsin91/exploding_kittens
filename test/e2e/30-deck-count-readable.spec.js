@@ -1,4 +1,4 @@
-// Issue #172 — the draw-pile badge was 24x24 px with 12 px Pixelify Sans
+// Issue #172 — the draw-pile badge was 24x24 px with 12 px display-font
 // digits. At that size the coarse bitmap curve of "2" closes and reads as
 // "8", and a two-digit count barely fits. These tests pin the readable
 // minimum: the badge box must be at least 30x30 px and the digit font at
@@ -9,7 +9,7 @@ const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
 // Issue #207 raised the badge to 16 px on Silkscreen's 8 px grid. #213 switched
-// the glyphs to the display font (Pixelify Sans) and #224 retired Silkscreen
+// the glyphs to the display font and #224 retired Silkscreen
 // entirely, so the grid constraint is gone; the #172/#207 readable floor and
 // the 16 px deck-count size stay.
 const MIN_FONT_SIZE = 16;
@@ -128,11 +128,11 @@ test.describe('Deck count badge is readable (#172)', () => {
         expectBottomRightBadge(badge);
         expectTextFits(badge);
 
-        // Since #213/#224 the badge digits use the display font (Pixelify
-        // Sans) — the single game font, with Silkscreen fully retired.
+        // Since #213/#224 the badge digits use the display font — the single
+        // game font (Cascadia Mono since #294), with Silkscreen fully retired.
         const firstFamily = (value) =>
             value.replace(/["']/g, '').split(',')[0].trim().toLowerCase();
-        expect(firstFamily(badge.style.fontFamily)).toBe('pixelify sans');
+        expect(firstFamily(badge.style.fontFamily)).toBe('cascadia mono');
         expect(firstFamily(badge.style.fontFamily)).toBe(firstFamily(badge.style.displayFont));
         // The numeric font no longer leads the badge stack.
         expect(firstFamily(badge.style.fontFamily)).not.toBe('silkscreen');
