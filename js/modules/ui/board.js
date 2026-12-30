@@ -5,6 +5,7 @@ import ASSETS from '../00-assets.js';
 import {dom, getOpponents, uiRenderState, viewerPlayerId} from './context.js';
 import {createCardImage, renderCard} from './cards.js';
 import {createAvatarImage, updateAvatarImage} from './avatars.js';
+import {renderComboHighlight} from './combo-highlight.js';
 
 export function updateCurrentPlayerName(state) {
     if (!dom.currentPlayerName) return;
@@ -235,6 +236,7 @@ export function renderComboHint(state) {
 
     dom.comboHint.textContent = text;
     dom.comboHint.classList.toggle('hidden', !text);
+    renderComboHighlight(state, combo);
 }
 
 export function updateActionButtons(state) {

@@ -5,6 +5,7 @@ import {UIRenderer} from './10-ui-renderer.js';
 import {OnlineClient} from './15-online-client.js';
 import {GameFlow} from './13-flow.js';
 import {Sound} from './16-sound.js';
+import {previewComboHighlight, toggleComboHighlight} from './ui/combo-highlight.js';
 
 const MANDATORY_MODALS = new Set(['defuse-modal', 'favor-give-modal']);
 
@@ -826,6 +827,20 @@ function init() {
 
     const endTurnBtn = document.getElementById('end-turn-btn');
     if (endTurnBtn) endTurnBtn.addEventListener('click', handleEndTurnClick);
+
+    const comboHint = document.getElementById('combo-hint');
+    if (comboHint) {
+        comboHint.addEventListener('click', toggleComboHighlight);
+        // mousemove, not mouseenter: when the footer reflows under a
+        // stationary cursor (e.g. right after Start), the glow must stay off
+        // until the player actually moves over the hint.
+        comboHint.addEventListener('mousemove', function () {
+            previewComboHighlight(true);
+        });
+        comboHint.addEventListener('mouseleave', function () {
+            previewComboHighlight(false);
+        });
+    }
 
     const nopeYesBtn = document.getElementById('nope-yes-btn');
     if (nopeYesBtn)
