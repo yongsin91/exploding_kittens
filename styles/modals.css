@@ -155,3 +155,85 @@
 .modal--alert .modal-content {
     max-width: 300px;
 }
+
+/* ========== COMBO LIST ========== */
+/* Legend above the manual selector grid: one compact entry per available
+   combo. Entries are guide-only; clicking glows the cards, never selects. */
+.combo-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-md);
+}
+
+.combo-list__entry {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        'title thumbnails'
+        'effect thumbnails';
+    align-items: center;
+    gap: 0 var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    background-color: var(--palette-raised);
+    border: 1px solid var(--palette-outline);
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.combo-list__entry:hover {
+    border-color: var(--color-warning);
+}
+
+.combo-list__entry--active {
+    outline: 2px solid var(--color-warning);
+    outline-offset: 1px;
+}
+
+.combo-list__title {
+    grid-area: title;
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-light);
+}
+
+.combo-list__effect {
+    grid-area: effect;
+    font-family: var(--font-display);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+}
+
+.combo-list__thumbnails {
+    grid-area: thumbnails;
+    display: flex;
+    gap: 2px;
+}
+
+.combo-list .combo-list__thumbnails .card {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 1px;
+    gap: 0;
+    cursor: default;
+}
+
+.combo-list .combo-list__thumbnails .card:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.combo-list .combo-list__thumbnails .card .card-art {
+    width: 24px;
+    height: 24px;
+}
+
+.combo-list__thumbnails .card-name {
+    display: none;
+}

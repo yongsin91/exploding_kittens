@@ -48,6 +48,7 @@ export function cacheDOM() {
         favorGiveModal: document.getElementById('favor-give-modal'),
         favorGiveCards: document.getElementById('favor-give-cards'),
         comboModal: document.getElementById('combo-modal'),
+        comboList: document.getElementById('combo-list'),
         comboCardSelector: document.getElementById('combo-card-selector'),
         comboConfirmBtn: document.getElementById('combo-confirm-btn'),
         nopeModal: document.getElementById('nope-modal'),

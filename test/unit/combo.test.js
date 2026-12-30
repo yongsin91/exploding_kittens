@@ -408,3 +408,84 @@ describe('Module 07 — Combo Detection', () => {
         });
     });
 });
+
+describe('Module 07 — Combo enumeration', () => {
+    describe('detectAllCombos()', () => {
+        it('returns an empty list for empty, non-array or combo-less input', () => {
+            expect(Combo.detectAllCombos([])).toEqual([]);
+            expect(Combo.detectAllCombos(null)).toEqual([]);
+            expect(Combo.detectAllCombos(undefined)).toEqual([]);
+            expect(
+                Combo.detectAllCombos([
+                    makeCard('skip', 1),
+                    makeCard('tacocat', 1),
+                    makeCard('cattermelon', 1)
+                ])
+            ).toEqual([]);
+        });
+
+        it('lists one two-of-a-kind entry for a single pair', () => {
+            const combos = Combo.detectAllCombos(makeCards('tacocat', 2));
+
+            expect(combos).toHaveLength(1);
+            expect(combos[0].type).toBe('two_of_a_kind');
+            expect(combos[0].icon).toBe('taco');
+            expect(combos[0].cards.map((c) => c.instanceId)).toEqual(['tacocat-1', 'tacocat-2']);
+        });
+
+        it('lists both a pair and a triple for three of the same icon', () => {
+            const combos = Combo.detectAllCombos(makeCards('beard_cat', 3));
+
+            expect(combos.map((c) => c.type)).toEqual(['two_of_a_kind', 'three_of_a_kind']);
+            expect(combos[0].cards).toHaveLength(2);
+            expect(combos[1].cards).toHaveLength(3);
+            expect(combos[0].icon).toBe('beard');
+            expect(combos[1].icon).toBe('beard');
+        });
+
+        it('lists every combo a hand can form without collapsing', () => {
+            const hand = [
+                makeCard('tacocat', 1),
+                makeCard('tacocat', 2),
+                makeCard('cattermelon', 1),
+                makeCard('cattermelon', 2),
+                makeCard('hairy_potato_cat', 1),
+                makeCard('beard_cat', 1),
+                makeCard('rainbow_cat', 1)
+            ];
+
+            const combos = Combo.detectAllCombos(hand);
+
+            expect(combos.map((c) => c.type)).toEqual([
+                'two_of_a_kind',
+                'two_of_a_kind',
+                'five_different'
+            ]);
+            expect(combos[0].icon).toBe('taco');
+            expect(combos[1].icon).toBe('melon');
+            expect(combos[2].cards).toHaveLength(5);
+        });
+
+        it('uses the first five distinct icons by hand order for five different', () => {
+            const hand = [
+                makeCard('tacocat', 1),
+                makeCard('tacocat', 2),
+                makeCard('cattermelon', 1),
+                makeCard('hairy_potato_cat', 1),
+                makeCard('beard_cat', 1),
+                makeCard('rainbow_cat', 1)
+            ];
+
+            const combos = Combo.detectAllCombos(hand);
+            const five = combos.find((c) => c.type === 'five_different');
+
+            expect(five.cards.map((c) => c.instanceId)).toEqual([
+                'tacocat-1',
+                'cattermelon-1',
+                'hairy_potato_cat-1',
+                'beard_cat-1',
+                'rainbow_cat-1'
+            ]);
+        });
+    });
+});
