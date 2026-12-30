@@ -8,6 +8,8 @@ export const uiRenderState = {
     lastHandPlayerIndex: -1,
     lastHandInstanceIds: new Set(),
     lastOpponentSignature: '',
+    pendingVictimSteal: null,
+    lastVictimStealCardId: null,
     gameOverSoundPlayed: false,
     soundToggleBound: false
 };

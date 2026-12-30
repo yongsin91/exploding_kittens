@@ -8,7 +8,7 @@ const STEAL_CLASS = 'steal-card-animation';
 const ARRIVING_CLASS = 'card--steal-arriving';
 const FLIGHT_MS = 520;
 
-function prefersReducedMotion() {
+export function prefersReducedMotion() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

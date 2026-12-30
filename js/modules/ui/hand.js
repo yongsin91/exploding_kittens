@@ -1,10 +1,85 @@
 // Player-hand rendering with deal/move animation preservation.
 
-import {dom, getViewerIndex, uiRenderState} from './context.js';
+import {GameState} from '@ek/game-core';
+import {dom, getViewerIndex, uiRenderState, viewerPlayerId} from './context.js';
 import {renderCard, sortHandForDisplay} from './cards.js';
-import {playStealAnimation} from './steal.js';
+import {playStealAnimation, prefersReducedMotion} from './steal.js';
 
 export const COMBO_HIGHLIGHT_CLASS = 'card--combo-candidate';
+
+const VICTIM_FADE_CLASS = 'card--stolen-out';
+const VICTIM_FADE_MS = 550;
+
+function findCardElement(cardId) {
+    if (!dom.playerHand) return null;
+    return (
+        Array.from(dom.playerHand.querySelectorAll('.card')).find(function (cardEl) {
+            return cardEl.dataset.instanceId === cardId;
+        }) || null
+    );
+}
+
+function captureVictimSteal(state) {
+    const victimId = state.lastStolenFromPlayerId;
+    const cardId = state.lastStolenCardId;
+    if (!Number.isInteger(victimId) || !cardId || state.lastStolenFromDiscard) return null;
+
+    const pending = uiRenderState.pendingVictimSteal;
+    if (pending && pending.cardId === cardId) return pending;
+    if (uiRenderState.lastVictimStealCardId === cardId) return null;
+
+    const victim = state.players[victimId];
+    if (!victim) return null;
+
+    const displayHand = sortHandForDisplay(victim.hand);
+    const index = displayHand.findIndex(function (c) {
+        return c.instanceId === cardId;
+    });
+    const stored = {
+        victimId: victimId,
+        cardId: cardId,
+        card: index >= 0 ? displayHand[index] : null,
+        index: index >= 0 ? index : 0,
+        animated: false
+    };
+    uiRenderState.pendingVictimSteal = stored;
+    return stored;
+}
+
+function victimCanAnimate(pending, state) {
+    if (getViewerIndex(state) !== pending.victimId) return false;
+    const victim = state.players[pending.victimId];
+    if (!victim) return false;
+    return viewerPlayerId !== null || victim.isHuman;
+}
+
+function consumeVictimSteal(pending) {
+    uiRenderState.lastVictimStealCardId = pending.cardId;
+    uiRenderState.pendingVictimSteal = null;
+}
+
+function finishVictimSteal(pending) {
+    if (uiRenderState.pendingVictimSteal !== pending) return;
+    consumeVictimSteal(pending);
+    uiRenderState.lastHandKey = '';
+    renderPlayerHand(GameState.getState());
+}
+
+function animateVictimCard(cardEl, pending) {
+    pending.animated = true;
+    cardEl.classList.add(VICTIM_FADE_CLASS);
+
+    let done = false;
+    function finish() {
+        if (done) return;
+        done = true;
+        cardEl.removeEventListener('animationend', finish);
+        finishVictimSteal(pending);
+    }
+
+    cardEl.addEventListener('animationend', finish, {once: true});
+    setTimeout(finish, VICTIM_FADE_MS + 200);
+}
 
 export function setComboHighlight(instanceIds) {
     if (!dom.playerHand) return;
@@ -16,6 +91,11 @@ export function setComboHighlight(instanceIds) {
 
 export function renderPlayerHand(state) {
     if (!dom.playerHand) return;
+
+    const pendingVictimSteal = captureVictimSteal(state);
+    if (uiRenderState.pendingVictimSteal && uiRenderState.pendingVictimSteal.animated) {
+        return;
+    }
 
     const player = state.players[getViewerIndex(state)];
     if (!player || !player.isAlive) {
@@ -57,6 +137,30 @@ export function renderPlayerHand(state) {
         return;
     }
 
+    let victimFade = null;
+    const victimCardRemoved =
+        pendingVictimSteal &&
+        !displayHand.some(function (card) {
+            return card.instanceId === pendingVictimSteal.cardId;
+        });
+
+    if (victimCardRemoved && victimCanAnimate(pendingVictimSteal, state)) {
+        if (prefersReducedMotion()) {
+            consumeVictimSteal(pendingVictimSteal);
+        } else {
+            const existingCard = findCardElement(pendingVictimSteal.cardId);
+            if (existingCard) {
+                animateVictimCard(existingCard, pendingVictimSteal);
+                return;
+            }
+            if (pendingVictimSteal.card) {
+                victimFade = pendingVictimSteal;
+            } else {
+                consumeVictimSteal(pendingVictimSteal);
+            }
+        }
+    }
+
     const newCardIds = new Set();
     if (getViewerIndex(state) === uiRenderState.lastHandPlayerIndex) {
         handIds.forEach(function (id) {
@@ -76,7 +180,13 @@ export function renderPlayerHand(state) {
     let stolenCardEl = null;
     let stolenCard = null;
 
-    displayHand.forEach(function (card, index) {
+    const handToRender = victimFade ? displayHand.slice() : displayHand;
+    if (victimFade) {
+        const insertAt = Math.min(victimFade.index, handToRender.length);
+        handToRender.splice(insertAt, 0, victimFade.card);
+    }
+
+    handToRender.forEach(function (card, index) {
         const cardEl = renderCard(card, {
             clickable: canPlay,
             disabled: !canPlay,
@@ -87,13 +197,19 @@ export function renderPlayerHand(state) {
             }
         });
 
-        const totalCards = displayHand.length;
+        const totalCards = handToRender.length;
         const maxRotation = 15;
         const rotation =
             totalCards > 1
                 ? (index - (totalCards - 1) / 2) * (maxRotation / Math.max(totalCards - 1, 1))
                 : 0;
         cardEl.style.transform = 'rotate(' + rotation + 'deg)';
+
+        if (victimFade && card.instanceId === victimFade.cardId) {
+            cardEl.classList.add(VICTIM_FADE_CLASS);
+            dom.playerHand.appendChild(cardEl);
+            return;
+        }
 
         const isStolen =
             newCardIds.has(card.instanceId) && card.instanceId === state.lastStolenCardId;
@@ -115,6 +231,16 @@ export function renderPlayerHand(state) {
 
     if (stolenCardEl) {
         playStealAnimation(stolenCardEl, stolenCard, state);
+    }
+
+    if (victimFade) {
+        const fadingCard = findCardElement(victimFade.cardId);
+        if (fadingCard) {
+            animateVictimCard(fadingCard, victimFade);
+        } else {
+            consumeVictimSteal(victimFade);
+        }
+        return;
     }
 
     if (player.hand.length === 0) {
