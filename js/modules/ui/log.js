@@ -29,7 +29,7 @@ export function setLogDrawer(open) {
 
     dom.actionLog.classList.toggle('action-log--open', toggleState.active);
     // clip-path makes the header a stacking context, which would trap the
-    // toggle's z-index below the open drawer (#163); drop the clip while open.
+    // toggle's z-index below the open drawer; drop the clip while open.
     if (dom.gameHeader) {
         dom.gameHeader.classList.toggle('game-header--drawer-open', toggleState.active);
     }
@@ -47,7 +47,7 @@ export function toggleLogDrawer() {
 export function renderLog(state) {
     if (!dom.actionLog) return;
 
-    // Rebuilt with the log: a close button inside the drawer (#163), so the
+    // Rebuilt with the log: a close button inside the drawer, so the
     // log can be dismissed from within its own panel. DOM building stays here.
     dom.actionLog.innerHTML = '';
 

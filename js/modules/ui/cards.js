@@ -3,7 +3,7 @@
 import {CARD_TYPES} from '@ek/game-core';
 import ASSETS from '../00-assets.js';
 
-// Display order for the hand and combo view (#228): CARD_TYPES order, so
+// Display order for the hand and combo view: CARD_TYPES order, so
 // identical cards sit together and the order is deterministic. Cards with an
 // unknown type sort last.
 const CARD_TYPE_ORDER = Object.freeze(

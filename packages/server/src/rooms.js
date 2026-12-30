@@ -1,11 +1,7 @@
 // Rooms — lobby lifecycle for online games.
 //
-// M2 constraint: game-core's GameState is a module-level singleton, so ONE
-// game may be active per server process at a time. Multiple rooms in the
-// lobby are not supported in M2; the room-code mechanism exists so a later
-// milestone (or a per-process game runner) can scale this without changing
-// the client protocol. Self-hosting model: each host runs their own
-// container/tunnel for their own friends — one room is enough.
+// One room per process: game-core's GameState is a singleton, and the
+// self-hosting model gives each host their own container (see README).
 
 import crypto from 'node:crypto';
 import {createToken} from './session.js';

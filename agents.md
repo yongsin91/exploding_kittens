@@ -192,6 +192,13 @@ exploding_kittens/
 - **Modals** — State-driven via `activeModal` field. Only `renderModals()` touches modal CSS classes.
 - **Error handling** — `console.error` for errors, `console.warn` for warnings, `window.debug()` for info logging
 
+### Comment conventions
+
+- Comment only a non-obvious **why**; the code itself should carry the _what_.
+- Never cite issue or PR numbers — provenance lives in git blame and PR descriptions.
+- Keep design history out of comments; trim long essays to the constraint that still matters.
+- Temporary workarounds and known limitations become backlog issues, not comments.
+
 ---
 
 ## Key Architecture Decisions

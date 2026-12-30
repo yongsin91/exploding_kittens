@@ -67,7 +67,7 @@ function resolveFavorTargetOrOpenModal(playerId, comboContext) {
     const state = GameState.getState();
     const decision = getFavorTargetDecision(state.players, playerId);
     // Mark plain Favor requests so a lost combo context can never fall through
-    // to the favor branch (issue #194).
+    // to the favor branch.
     const modalData = Object.assign(
         {playerId: playerId, favorTarget: !comboContext},
         comboContext || {}
