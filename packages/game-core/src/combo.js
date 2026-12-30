@@ -6,6 +6,17 @@ import {Player} from './player.js';
 
 debug('[Module 7: Combo Resolver] Loading...');
 
+// Tells the renderer where a just-received card came from so it can fly the
+// card in (#280). Set before the card lands in the hand, so the hand render
+// that follows still sees the marker.
+function markSteal(cardId, fromPlayerId, fromDiscard) {
+    GameState.setState({
+        lastStolenCardId: cardId,
+        lastStolenFromPlayerId: fromPlayerId ?? null,
+        lastStolenFromDiscard: Boolean(fromDiscard)
+    });
+}
+
 function detectCombo(cards) {
     if (!Array.isArray(cards) || cards.length === 0) {
         return null;
@@ -210,6 +221,7 @@ function resolveTwoOfAKind(comboInfo, playerId, targetId) {
     const randomIndex = Math.floor(Math.random() * targetHand.length);
     const stolenCard = targetHand[randomIndex];
 
+    markSteal(stolenCard.instanceId, targetId, false);
     Player.removeCardFromHand(targetId, stolenCard.instanceId);
     Player.addCardToHand(playerId, stolenCard);
 
@@ -280,6 +292,7 @@ function resolveThreeOfAKind(comboInfo, playerId, targetId, namedCard) {
         };
     }
 
+    markSteal(cardToSteal.instanceId, targetId, false);
     Player.removeCardFromHand(targetId, cardToSteal.instanceId);
     Player.addCardToHand(playerId, cardToSteal);
 
@@ -369,6 +382,7 @@ function pickFromDiscard(playerId, cardInstanceId) {
         return {success: false, error: 'Card not found in discard pile'};
     }
 
+    markSteal(pickedCard.instanceId, null, true);
     Player.addCardToHand(playerId, pickedCard);
     GameState.setState({activeModal: null});
 

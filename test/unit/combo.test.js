@@ -259,6 +259,77 @@ describe('Module 07 — Combo Detection', () => {
         });
     });
 
+    describe('steal animation state (#280)', () => {
+        it('records the stolen card and source player for Two of a Kind', () => {
+            setupPlayers(2);
+            const cards = giveHand(0, ['tacocat', 'tacocat']);
+            giveHand(1, ['skip']);
+
+            const combo = Combo.detectCombo(cards);
+            const result = Combo.resolveCombo(combo, 0, 1, null);
+            const state = GameState.getState();
+
+            expect(state.lastStolenCardId).toBe(result.stolenCard.instanceId);
+            expect(state.lastStolenFromPlayerId).toBe(1);
+            expect(state.lastStolenFromDiscard).toBe(false);
+        });
+
+        it('records the named card for Three of a Kind', () => {
+            setupPlayers(2);
+            const cards = giveHand(0, ['tacocat', 'tacocat', 'tacocat']);
+            giveHand(1, ['defuse']);
+
+            const combo = Combo.detectCombo(cards);
+            const result = Combo.resolveCombo(combo, 0, 1, 'defuse');
+            const state = GameState.getState();
+
+            expect(state.lastStolenCardId).toBe(result.stolenCard.instanceId);
+            expect(state.lastStolenFromPlayerId).toBe(1);
+            expect(state.lastStolenFromDiscard).toBe(false);
+        });
+
+        it('leaves the steal state untouched when the named card is absent', () => {
+            setupPlayers(2);
+            const cards = giveHand(0, ['tacocat', 'tacocat', 'tacocat']);
+            giveHand(1, ['skip']);
+
+            const combo = Combo.detectCombo(cards);
+            Combo.resolveCombo(combo, 0, 1, 'exploding_kitten');
+            const state = GameState.getState();
+
+            expect(state.lastStolenCardId).toBeNull();
+            expect(state.lastStolenFromPlayerId).toBeNull();
+        });
+
+        it('leaves the steal state untouched when the target hand is empty', () => {
+            setupPlayers(2);
+            const cards = giveHand(0, ['tacocat', 'tacocat']);
+
+            const combo = Combo.detectCombo(cards);
+            Combo.resolveCombo(combo, 0, 1, null);
+            const state = GameState.getState();
+
+            expect(state.lastStolenCardId).toBeNull();
+            expect(state.lastStolenFromPlayerId).toBeNull();
+        });
+
+        it('records a discard-pile pick for Five Different', () => {
+            setupPlayers(2);
+            giveHand(0, ['tacocat', 'cattermelon', 'hairy_potato_cat', 'beard_cat', 'rainbow_cat']);
+            const discardCard = makeCard('skip', 99);
+            GameState.mutate((state) => {
+                state.discardPile.push(discardCard);
+            });
+
+            Combo.pickFromDiscard(0, discardCard.instanceId);
+            const state = GameState.getState();
+
+            expect(state.lastStolenCardId).toBe(discardCard.instanceId);
+            expect(state.lastStolenFromPlayerId).toBeNull();
+            expect(state.lastStolenFromDiscard).toBe(true);
+        });
+    });
+
     describe('getComboDescription()', () => {
         it('returns description for two_of_a_kind', () => {
             const combo = Combo.detectCombo(makeCards('tacocat', 2));

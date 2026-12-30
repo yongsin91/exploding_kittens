@@ -431,6 +431,11 @@ function handleTargetSelect(targetPlayerId) {
                         return c.instanceId === chosenId;
                     });
                     if (giveCard) {
+                        GameState.setState({
+                            lastStolenCardId: giveCard.instanceId,
+                            lastStolenFromPlayerId: targetPlayerId,
+                            lastStolenFromDiscard: false
+                        });
                         Player.removeCardFromHand(targetPlayerId, chosenId);
                         Player.addCardToHand(playerId, giveCard);
                         GameState.logAction({
@@ -485,6 +490,11 @@ function handleFavorGive(cardInstanceId) {
     });
     if (!card) return;
 
+    GameState.setState({
+        lastStolenCardId: card.instanceId,
+        lastStolenFromPlayerId: targetPlayerId,
+        lastStolenFromDiscard: false
+    });
     Player.removeCardFromHand(targetPlayerId, cardInstanceId);
     Player.addCardToHand(requesterId, card);
     Sound.play('favor');

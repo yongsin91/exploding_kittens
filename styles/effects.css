@@ -47,6 +47,30 @@
     animation: card-deal-in 250ms steps(5, end);
 }
 
+.card--steal-arriving {
+    visibility: hidden;
+}
+
+.steal-card-animation {
+    position: fixed !important;
+    z-index: 45;
+    margin: 0;
+    pointer-events: none;
+    animation: card-steal-fly var(--steal-duration, 520ms) ease-in both;
+}
+
+@keyframes card-steal-fly {
+    from {
+        transform: translate(var(--steal-dx, 0), var(--steal-dy, 0)) scale(0.55);
+        opacity: 0.85;
+    }
+
+    to {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+}
+
 @keyframes card-deal-in {
     0% {
         translate: 120px -160px;

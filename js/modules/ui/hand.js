@@ -2,6 +2,7 @@
 
 import {dom, getViewerIndex, uiRenderState} from './context.js';
 import {renderCard, sortHandForDisplay} from './cards.js';
+import {playStealAnimation} from './steal.js';
 
 export function renderPlayerHand(state) {
     if (!dom.playerHand) return;
@@ -62,6 +63,9 @@ export function renderPlayerHand(state) {
     const modalActive = state.activeModal !== null;
     const canPlay = turnPhase === 'action' && !nopeActive && !modalActive;
 
+    let stolenCardEl = null;
+    let stolenCard = null;
+
     displayHand.forEach(function (card, index) {
         const cardEl = renderCard(card, {
             clickable: canPlay,
@@ -81,18 +85,27 @@ export function renderPlayerHand(state) {
                 : 0;
         cardEl.style.transform = 'rotate(' + rotation + 'deg)';
 
-        if (state.lastDrawnCardId && card.instanceId === state.lastDrawnCardId) {
+        const isStolen =
+            newCardIds.has(card.instanceId) && card.instanceId === state.lastStolenCardId;
+        if (isStolen) {
+            stolenCardEl = cardEl;
+            stolenCard = card;
+        } else if (state.lastDrawnCardId && card.instanceId === state.lastDrawnCardId) {
             cardEl.classList.add('card--slide-to-hand');
             cardEl.classList.add('card--deal-in');
         }
 
-        if (newCardIds.has(card.instanceId)) {
+        if (!isStolen && newCardIds.has(card.instanceId)) {
             cardEl.classList.add('card--slide-to-hand');
             cardEl.classList.add('card--deal-in');
         }
 
         dom.playerHand.appendChild(cardEl);
     });
+
+    if (stolenCardEl) {
+        playStealAnimation(stolenCardEl, stolenCard, state);
+    }
 
     if (player.hand.length === 0) {
         const emptyMsg = document.createElement('p');
