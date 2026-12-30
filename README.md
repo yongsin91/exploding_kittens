@@ -8,6 +8,12 @@ A browser-based card game where you draw cards and try to avoid the Exploding Ki
 
 No download or installation needed. Works on desktop, tablet, and mobile browsers.
 
+> **Unofficial fan project.** This is a non-commercial, educational implementation inspired by
+> the Exploding Kittens card game. It is not affiliated with, endorsed by, or sponsored by
+> Exploding Kittens, Inc. "Exploding Kittens" and related names are trademarks of their
+> respective owners; all rights to the original game belong to its creators. Only the code in
+> this repository is licensed, under the [ISC License](LICENSE).
+
 ## How to Play
 
 You take turns drawing cards from the deck. If you draw an Exploding Kitten 💥 and don't have a Defuse 🔧, you're out. Last player standing wins.
@@ -146,4 +152,6 @@ Built with vanilla HTML, CSS, and JavaScript — no frameworks and no build tool
 
 ## License
 
-This project is created for educational purposes. Exploding Kittens is a trademark of Exploding Kittens LLC.
+The code in this repository is released under the [ISC License](LICENSE). It is an unofficial,
+non-commercial fan project; the Exploding Kittens game, its name, and its original artwork and
+text remain the property of Exploding Kittens, Inc. and are not covered by this license.
