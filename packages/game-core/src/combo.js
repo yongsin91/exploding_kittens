@@ -40,32 +40,81 @@ function detectCombo(cards) {
     return null;
 }
 
-function detectTwoOfAKind(cards) {
-    const iconCards = cards.filter((c) => c.cornerIcon);
+function buildTwoOfAKind(icon, cardsWithIcon) {
+    return {
+        type: 'two_of_a_kind',
+        comboType: 'two_of_a_kind',
+        icon,
+        cards: cardsWithIcon.slice(0, 2),
+        cardCount: cardsWithIcon.length,
+        action: 'steal_random',
+        description: `Two ${icon}s! Steal a random card from target.`
+    };
+}
 
-    if (iconCards.length < 2) {
-        return null;
+function buildThreeOfAKind(icon, cardsWithIcon) {
+    return {
+        type: 'three_of_a_kind',
+        comboType: 'three_of_a_kind',
+        icon,
+        cards: cardsWithIcon.slice(0, 3),
+        cardCount: cardsWithIcon.length,
+        action: 'steal_named',
+        description: `Three ${icon}s! Name a card to steal from target.`
+    };
+}
+
+function groupByIcon(cards) {
+    const groups = {};
+    const order = [];
+
+    cards
+        .filter((c) => c.cornerIcon)
+        .forEach((card) => {
+            if (!groups[card.cornerIcon]) {
+                groups[card.cornerIcon] = [];
+                order.push(card.cornerIcon);
+            }
+            groups[card.cornerIcon].push(card);
+        });
+
+    return {groups, order};
+}
+
+// Every combo the hand can form, not just the best tier: pairs and triples
+// per icon group, then the five-different option.
+function detectAllCombos(cards) {
+    if (!Array.isArray(cards) || cards.length === 0) {
+        return [];
     }
 
-    const groups = {};
-    iconCards.forEach((card) => {
-        if (!groups[card.cornerIcon]) {
-            groups[card.cornerIcon] = [];
+    const {groups, order} = groupByIcon(cards);
+    const combos = [];
+
+    order.forEach((icon) => {
+        const cardsWithIcon = groups[icon];
+        if (cardsWithIcon.length >= 2) {
+            combos.push(buildTwoOfAKind(icon, cardsWithIcon));
         }
-        groups[card.cornerIcon].push(card);
+        if (cardsWithIcon.length >= 3) {
+            combos.push(buildThreeOfAKind(icon, cardsWithIcon));
+        }
     });
+
+    const fiveDifferent = detectFiveDifferent(cards);
+    if (fiveDifferent) {
+        combos.push(fiveDifferent);
+    }
+
+    return combos;
+}
+
+function detectTwoOfAKind(cards) {
+    const {groups} = groupByIcon(cards);
 
     for (const [icon, cardsWithIcon] of Object.entries(groups)) {
         if (cardsWithIcon.length >= 2) {
-            return {
-                type: 'two_of_a_kind',
-                comboType: 'two_of_a_kind',
-                icon,
-                cards: cardsWithIcon.slice(0, 2),
-                cardCount: cardsWithIcon.length,
-                action: 'steal_random',
-                description: `Two ${icon}s! Steal a random card from target.`
-            };
+            return buildTwoOfAKind(icon, cardsWithIcon);
         }
     }
 
@@ -73,31 +122,11 @@ function detectTwoOfAKind(cards) {
 }
 
 function detectThreeOfAKind(cards) {
-    const iconCards = cards.filter((c) => c.cornerIcon);
-
-    if (iconCards.length < 3) {
-        return null;
-    }
-
-    const groups = {};
-    iconCards.forEach((card) => {
-        if (!groups[card.cornerIcon]) {
-            groups[card.cornerIcon] = [];
-        }
-        groups[card.cornerIcon].push(card);
-    });
+    const {groups} = groupByIcon(cards);
 
     for (const [icon, cardsWithIcon] of Object.entries(groups)) {
         if (cardsWithIcon.length >= 3) {
-            return {
-                type: 'three_of_a_kind',
-                comboType: 'three_of_a_kind',
-                icon,
-                cards: cardsWithIcon.slice(0, 3),
-                cardCount: cardsWithIcon.length,
-                action: 'steal_named',
-                description: `Three ${icon}s! Name a card to steal from target.`
-            };
+            return buildThreeOfAKind(icon, cardsWithIcon);
         }
     }
 
@@ -455,6 +484,7 @@ function canComboBeNoped(comboInfo) {
 
 const Combo = Object.freeze({
     detectCombo,
+    detectAllCombos,
     resolveCombo,
     removeComboCards,
     pickFromDiscard,

@@ -1,6 +1,6 @@
 // Modal rendering: peek, defuse, favor, combo, nope, three-of-a-kind, discard.
 
-import {CARD_TYPES} from '@ek/game-core';
+import {CARD_TYPES, Combo} from '@ek/game-core';
 import ASSETS from '../00-assets.js';
 import {dom} from './context.js';
 import {createCardImage, renderCard, sortHandForDisplay} from './cards.js';
@@ -84,6 +84,11 @@ export function renderModals(state) {
             el.setAttribute('aria-hidden', 'true');
         }
     });
+
+    if (activeModal !== 'combo-modal' && activeComboKey !== null) {
+        activeComboKey = null;
+        renderedCombos = [];
+    }
 
     if (activeModal && allModals.indexOf(activeModal) !== -1) {
         const el = document.getElementById(activeModal);
@@ -256,12 +261,117 @@ function renderFavorGiveModal(state) {
     }
 }
 
+const COMBO_EFFECT_TEXT = Object.freeze({
+    two_of_a_kind: 'Steal a random card from any player.',
+    three_of_a_kind: 'Name a card and steal it from any player.',
+    five_different: 'Pick any card from the discard pile.'
+});
+
+// Combo list selection is purely visual and local to the open modal.
+let activeComboKey = null;
+let renderedCombos = [];
+
+function comboEntryKey(combo) {
+    return (
+        combo.type +
+        ':' +
+        combo.cards
+            .map(function (card) {
+                return card.instanceId;
+            })
+            .join(',')
+    );
+}
+
+function comboEntryTitle(combo) {
+    if (combo.type === 'five_different') return 'Five Different';
+
+    const card = combo.cards[0];
+    const label = card ? (card.emoji ? card.emoji + ' ' : '') + card.name : combo.icon;
+    return (combo.type === 'two_of_a_kind' ? 'Two of a Kind' : 'Three of a Kind') + ' — ' + label;
+}
+
+function updateComboEntryStates() {
+    if (!dom.comboList || !dom.comboCardSelector) return;
+
+    const active = renderedCombos.find(function (combo) {
+        return comboEntryKey(combo) === activeComboKey;
+    });
+    const ids = new Set(
+        active
+            ? active.cards.map(function (card) {
+                  return card.instanceId;
+              })
+            : []
+    );
+
+    Array.from(dom.comboList.querySelectorAll('.combo-list__entry')).forEach(function (el) {
+        el.classList.toggle('combo-list__entry--active', el.dataset.comboKey === activeComboKey);
+    });
+    Array.from(dom.comboCardSelector.querySelectorAll('.card')).forEach(function (el) {
+        el.classList.toggle('card--combo-candidate', ids.has(el.dataset.instanceId));
+    });
+}
+
+function handleComboEntryClick(key) {
+    activeComboKey = activeComboKey === key ? null : key;
+    updateComboEntryStates();
+}
+
+function renderComboList(player) {
+    if (!dom.comboList) return;
+    dom.comboList.innerHTML = '';
+    renderedCombos = Combo.detectAllCombos(player.hand);
+
+    if (
+        activeComboKey !== null &&
+        !renderedCombos.some(function (combo) {
+            return comboEntryKey(combo) === activeComboKey;
+        })
+    ) {
+        activeComboKey = null;
+    }
+
+    renderedCombos.forEach(function (combo) {
+        const key = comboEntryKey(combo);
+        const entry = document.createElement('button');
+        entry.type = 'button';
+        entry.className = 'combo-list__entry';
+        entry.dataset.comboType = combo.type;
+        entry.dataset.comboKey = key;
+
+        const title = document.createElement('span');
+        title.className = 'combo-list__title';
+        title.textContent = comboEntryTitle(combo);
+
+        const effect = document.createElement('span');
+        effect.className = 'combo-list__effect';
+        effect.textContent = COMBO_EFFECT_TEXT[combo.type] || combo.description;
+
+        const thumbnails = document.createElement('span');
+        thumbnails.className = 'combo-list__thumbnails';
+        combo.cards.forEach(function (card) {
+            thumbnails.appendChild(renderCard(card, {showCorner: false}));
+        });
+
+        entry.appendChild(title);
+        entry.appendChild(effect);
+        entry.appendChild(thumbnails);
+        entry.addEventListener('click', function () {
+            handleComboEntryClick(key);
+        });
+        dom.comboList.appendChild(entry);
+    });
+}
+
 function renderComboModal(state) {
     if (!dom.comboCardSelector) return;
     dom.comboCardSelector.innerHTML = '';
 
     const player = state.players[state.currentPlayerIndex];
     if (!player) return;
+
+    renderComboList(player);
 
     const catCards = sortHandForDisplay(
         player.hand.filter(function (c) {
@@ -288,6 +398,8 @@ function renderComboModal(state) {
         msg.textContent = 'No cat cards available for combos.';
         dom.comboCardSelector.appendChild(msg);
     }
+
+    updateComboEntryStates();
 }
 
 function renderNopeModal(state) {
