@@ -130,3 +130,20 @@
 .card:active:not(.card--disabled) {
     translate: 0 -2px;
 }
+
+.card--stolen-out {
+    pointer-events: none;
+    animation: card-stolen-out 550ms ease-in forwards;
+}
+
+@keyframes card-stolen-out {
+    from {
+        opacity: 1;
+        scale: 1;
+    }
+
+    to {
+        opacity: 0;
+        scale: 0.82;
+    }
+}
