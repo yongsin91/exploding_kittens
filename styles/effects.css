@@ -2,6 +2,10 @@
     position: relative;
 }
 
+:root {
+    --victim-fade-ms: 3000ms;
+}
+
 .effect {
     position: absolute;
     z-index: 30;
@@ -133,7 +137,7 @@
 
 .card--stolen-out {
     pointer-events: none;
-    animation: card-stolen-out 550ms ease-in forwards;
+    animation: card-stolen-out var(--victim-fade-ms) ease-in forwards;
 }
 
 @keyframes card-stolen-out {

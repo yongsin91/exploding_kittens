@@ -102,6 +102,13 @@ test.describe('Victim steal indicator (#303)', () => {
             expect(box).toEqual(before[id]);
         }
 
+        // The fade lasts 3 s (#308), so the card is still visible mid-fade.
+        await page.waitForTimeout(1500);
+        await expect(page.locator(STOLEN_OUT)).toHaveCount(1);
+        await expect(
+            page.locator(`#player-hand .card[data-instance-id="${result.stolenId}"]`)
+        ).toHaveCount(1);
+
         await expect(page.locator(STOLEN_OUT)).toHaveCount(0, {timeout: 4000});
         await expect(
             page.locator(`#player-hand .card[data-instance-id="${result.stolenId}"]`)
