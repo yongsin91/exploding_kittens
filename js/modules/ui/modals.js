@@ -6,7 +6,7 @@ import {dom} from './context.js';
 import {createCardImage, renderCard, sortHandForDisplay} from './cards.js';
 
 // Modal titles that carry a card's pixel icon instead of the legacy emoji
-// text (#199). The wording itself stays in index.html; only the icon is
+// text. The wording itself stays in index.html; only the icon is
 // rendered here because the manifest lives in JS (00-assets.js).
 const MODAL_TITLE_ICONS = Object.freeze({
     'peek-title': 'see_the_future',

@@ -7,7 +7,7 @@ import {Player} from './player.js';
 debug('[Module 7: Combo Resolver] Loading...');
 
 // Tells the renderer where a just-received card came from so it can fly the
-// card in (#280). Set before the card lands in the hand, so the hand render
+// card in. Set before the card lands in the hand, so the hand render
 // that follows still sees the marker.
 function markSteal(cardId, fromPlayerId, fromDiscard) {
     GameState.setState({
