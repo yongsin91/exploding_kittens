@@ -142,6 +142,100 @@ test.describe('Victim steal indicator (#303)', () => {
         ).toHaveCount(0);
     });
 
+    test('multi-AI: a later AI-vs-AI steal does not drop the human victim fade', async ({page}) => {
+        await setupControlledGame(page, {
+            playerCount: 3,
+            gameMode: 'ai',
+            handCards: ['tacocat', 'defuse', 'nope', 'skip', 'favor'],
+            deckCards: ['skip', 'attack', 'favor', 'shuffle'],
+            aiHandCards: ['tacocat', 'tacocat', 'defuse']
+        });
+
+        const result = await page.evaluate(() => {
+            function makeCard(type, id) {
+                const def = window.CARD_TYPES[type];
+                return {
+                    instanceId: id,
+                    type: type,
+                    emoji: def.emoji,
+                    name: def.name,
+                    cornerIcon: def.cornerIcon || null
+                };
+            }
+
+            let humanId;
+            let ai1Id;
+            let ai2Id;
+            window.GameState.mutate((s) => {
+                const human = s.players.find((p) => p.isHuman);
+                const ais = s.players.filter((p) => p.isAI);
+                humanId = human.id;
+                ai1Id = ais[0].id;
+                ai2Id = ais[1].id;
+                ais[0].hand = [
+                    makeCard('tacocat', 'multi-ai-taco-0'),
+                    makeCard('tacocat', 'multi-ai-taco-1'),
+                    makeCard('defuse', 'multi-ai-defuse')
+                ];
+                ais[1].hand = [
+                    makeCard('cattermelon', 'multi-ai-melon-0'),
+                    makeCard('cattermelon', 'multi-ai-melon-1'),
+                    makeCard('cattermelon', 'multi-ai-melon-2')
+                ];
+                s.currentPlayerIndex = ais[0].id;
+                s.turnPhase = 'action';
+                s.activeModal = null;
+            });
+            window.UIRenderer.forceRender();
+
+            const ai1 = window.GameState.getState().players[ai1Id];
+            const combo1 = window.Combo.detectCombo(ai1.hand.filter((c) => c.cornerIcon));
+            const steal1 = window.Combo.resolveCombo(combo1, ai1Id, humanId, null);
+            const stolenHumanId = steal1.stolenCard.instanceId;
+
+            window.GameState.mutate((s) => {
+                s.currentPlayerIndex = ai2Id;
+                s.turnPhase = 'action';
+            });
+            window.UIRenderer.forceRender();
+
+            // A second, later steal overwrites the global steal markers before
+            // the human's hand is rendered again.
+            const ai2 = window.GameState.getState().players[ai2Id];
+            const combo2 = window.Combo.detectCombo(ai2.hand.filter((c) => c.cornerIcon));
+            const steal2 = window.Combo.resolveCombo(combo2, ai2Id, ai1Id, 'defuse');
+
+            window.GameState.mutate((s) => {
+                s.currentPlayerIndex = humanId;
+                s.turnPhase = 'action';
+            });
+            window.UIRenderer.forceRender();
+
+            const el = document.querySelector(
+                '#player-hand .card[data-instance-id="' + stolenHumanId + '"]'
+            );
+            return {
+                stolenHumanId: stolenHumanId,
+                secondStolenId: steal2.stolenCard.instanceId,
+                marker: window.GameState.getState().lastStolenCardId,
+                hasFadeClass: Boolean(el && el.classList.contains('card--stolen-out')),
+                inDom: Boolean(el)
+            };
+        });
+
+        // The second steal came from AI1, not the human, so the marker no longer
+        // points at the human's card when the hand returns.
+        expect(result.secondStolenId).not.toBe(result.stolenHumanId);
+        expect(result.marker).not.toBe(result.stolenHumanId);
+        expect(result.hasFadeClass).toBe(true);
+        expect(result.inDom).toBe(true);
+
+        await expect(page.locator(STOLEN_OUT)).toHaveCount(0, {timeout: 4000});
+        await expect(
+            page.locator(`#player-hand .card[data-instance-id="${result.stolenHumanId}"]`)
+        ).toHaveCount(0);
+    });
+
     test('Favor: the card picked in the give modal fades when the hand returns', async ({page}) => {
         await setupControlledGame(page, {
             playerCount: 2,
