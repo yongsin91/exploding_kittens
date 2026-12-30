@@ -33,6 +33,7 @@ export function cacheDOM() {
         playerHand: document.getElementById('player-hand'),
         drawBtn: document.getElementById('draw-btn'),
         endTurnBtn: document.getElementById('end-turn-btn'),
+        comboHint: document.getElementById('combo-hint'),
 
         winnerText: document.getElementById('winner-text'),
         statsContainer: document.getElementById('stats-container'),
