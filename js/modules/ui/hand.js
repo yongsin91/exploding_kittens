@@ -4,6 +4,16 @@ import {dom, getViewerIndex, uiRenderState} from './context.js';
 import {renderCard, sortHandForDisplay} from './cards.js';
 import {playStealAnimation} from './steal.js';
 
+export const COMBO_HIGHLIGHT_CLASS = 'card--combo-candidate';
+
+export function setComboHighlight(instanceIds) {
+    if (!dom.playerHand) return;
+    const ids = new Set(instanceIds || []);
+    Array.from(dom.playerHand.querySelectorAll('.card')).forEach(function (cardEl) {
+        cardEl.classList.toggle(COMBO_HIGHLIGHT_CLASS, ids.has(cardEl.dataset.instanceId));
+    });
+}
+
 export function renderPlayerHand(state) {
     if (!dom.playerHand) return;
 

@@ -138,6 +138,35 @@
     box-shadow: 0 0 0 2px var(--color-primary);
 }
 
+/* #299: transient combo-candidate glow. It marks the exact hand instances
+   that form the currently hinted combo; off by default and local-only. */
+.card--combo-candidate {
+    outline: 2px solid var(--color-warning);
+    outline-offset: 2px;
+    animation: combo-candidate-pulse 1400ms ease-in-out infinite;
+}
+
+@keyframes combo-candidate-pulse {
+    0%,
+    100% {
+        box-shadow:
+            0 0 0 2px rgba(255, 170, 0, 0.35),
+            0 0 8px rgba(255, 170, 0, 0.35);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px rgba(255, 170, 0, 0.8),
+            0 0 18px rgba(255, 170, 0, 0.7);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card--combo-candidate {
+        animation: none;
+        box-shadow: 0 0 0 3px rgba(255, 170, 0, 0.7);
+    }
+}
+
 .card--disabled {
     opacity: 0.5;
     cursor: not-allowed;
