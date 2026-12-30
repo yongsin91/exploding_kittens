@@ -267,20 +267,18 @@ const COMBO_EFFECT_TEXT = Object.freeze({
     five_different: 'Pick any card from the discard pile.'
 });
 
-// Combo list selection is purely visual and local to the open modal.
+// The open combo modal owns the list highlight and the selector staging.
 let activeComboKey = null;
 let renderedCombos = [];
 
+function comboCardIds(combo) {
+    return combo.cards.map(function (card) {
+        return card.instanceId;
+    });
+}
+
 function comboEntryKey(combo) {
-    return (
-        combo.type +
-        ':' +
-        combo.cards
-            .map(function (card) {
-                return card.instanceId;
-            })
-            .join(',')
-    );
+    return combo.type + ':' + comboCardIds(combo).join(',');
 }
 
 function comboEntryTitle(combo) {
@@ -291,19 +289,46 @@ function comboEntryTitle(combo) {
     return (combo.type === 'two_of_a_kind' ? 'Two of a Kind' : 'Three of a Kind') + ' — ' + label;
 }
 
+function selectedComboIds() {
+    return Array.from(dom.comboCardSelector.querySelectorAll('.card--selected')).map(function (el) {
+        return el.dataset.instanceId;
+    });
+}
+
+function sameSelection(ids) {
+    const selected = selectedComboIds();
+    if (selected.length !== ids.length) return false;
+    const selectedSet = new Set(selected);
+    return ids.every(function (id) {
+        return selectedSet.has(id);
+    });
+}
+
+// Drive the grid's own selection path so `selectedComboCards` in the events
+// module stays in sync with the `.card--selected` classes.
+function setComboSelection(ids) {
+    const target = new Set(ids);
+    Array.from(dom.comboCardSelector.querySelectorAll('.card')).forEach(function (el) {
+        const shouldSelect = target.has(el.dataset.instanceId);
+        if (el.classList.contains('card--selected') === shouldSelect) return;
+        el.classList.toggle('card--selected', shouldSelect);
+        if (window.Events && typeof window.Events.handleComboCardToggle === 'function') {
+            window.Events.handleComboCardToggle(el.dataset.instanceId);
+        }
+    });
+}
+
 function updateComboEntryStates() {
     if (!dom.comboList || !dom.comboCardSelector) return;
 
     const active = renderedCombos.find(function (combo) {
         return comboEntryKey(combo) === activeComboKey;
     });
-    const ids = new Set(
-        active
-            ? active.cards.map(function (card) {
-                  return card.instanceId;
-              })
-            : []
-    );
+    // A manual grid toggle wins: the entry is a launcher, not a lock.
+    if (active && !sameSelection(comboCardIds(active))) {
+        activeComboKey = null;
+    }
+    const ids = new Set(active && activeComboKey !== null ? comboCardIds(active) : []);
 
     Array.from(dom.comboList.querySelectorAll('.combo-list__entry')).forEach(function (el) {
         el.classList.toggle('combo-list__entry--active', el.dataset.comboKey === activeComboKey);
@@ -314,7 +339,26 @@ function updateComboEntryStates() {
 }
 
 function handleComboEntryClick(key) {
-    activeComboKey = activeComboKey === key ? null : key;
+    const combo = renderedCombos.find(function (candidate) {
+        return comboEntryKey(candidate) === key;
+    });
+    if (!combo) return;
+
+    const ids = comboCardIds(combo);
+    if (activeComboKey === key) {
+        // Second click on the staged entry deselects just its cards, leaving
+        // any manual additions alone.
+        const comboIds = new Set(ids);
+        activeComboKey = null;
+        setComboSelection(
+            selectedComboIds().filter(function (id) {
+                return !comboIds.has(id);
+            })
+        );
+    } else {
+        activeComboKey = key;
+        setComboSelection(ids);
+    }
     updateComboEntryStates();
 }
 
@@ -388,6 +432,7 @@ function renderComboModal(state) {
                 if (window.Events && typeof window.Events.handleComboCardToggle === 'function') {
                     window.Events.handleComboCardToggle(clickedCard.instanceId);
                 }
+                updateComboEntryStates();
             }
         });
         dom.comboCardSelector.appendChild(cardEl);
