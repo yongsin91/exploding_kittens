@@ -25,13 +25,22 @@ function findCardElement(cardId) {
     );
 }
 
+function tracksVictimSteal(state, victimId) {
+    if (viewerPlayerId !== null) return viewerPlayerId === victimId;
+    const victim = state.players[victimId];
+    return Boolean(victim && victim.isHuman);
+}
+
 function captureVictimSteal(state) {
     const victimId = state.lastStolenFromPlayerId;
     const cardId = state.lastStolenCardId;
-    if (!Number.isInteger(victimId) || !cardId || state.lastStolenFromDiscard) return null;
-
     const pending = uiRenderState.pendingVictimSteal;
-    if (pending && pending.cardId === cardId) return pending;
+    if (!Number.isInteger(victimId) || !cardId || state.lastStolenFromDiscard) return pending;
+    // Only this viewer's own hand can replay a fade. Steals between other
+    // players leave the global markers pointing elsewhere, so ignore them
+    // instead of letting them overwrite a still-pending victim fade.
+    if (!tracksVictimSteal(state, victimId)) return pending;
+    if (pending) return pending;
     if (uiRenderState.lastVictimStealCardId === cardId) return null;
 
     const victim = state.players[victimId];
