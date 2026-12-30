@@ -3,7 +3,7 @@
 // The graphics plan's typography rule was: display font for headings/labels,
 // body sans for descriptions and long-form text (#168 deliberately left those
 // on the body font). The owner superseded that rule: in-game text is a single
-// constant font — --font-display (Pixelify Sans) everywhere the player reads.
+// constant font — --font-display (Cascadia Mono) everywhere the player reads.
 //
 // Reported case: the "Build a Combo" modal description rendered in the system
 // sans. This spec pins the swept surfaces:
@@ -17,7 +17,7 @@
 const {test, expect} = require('@playwright/test');
 const {gotoGame, setupControlledGame} = require('./helpers');
 
-const DISPLAY_FONT = 'Pixelify Sans';
+const DISPLAY_FONT = 'Cascadia Mono';
 const RETIRED_FONT = 'Silkscreen';
 
 /**
@@ -92,7 +92,7 @@ test.describe('Constant pixel font (issue #222)', () => {
         await page.evaluate(() => {
             window.GameState.logAction({
                 type: 'test',
-                description: 'Pixelify Sans log entry',
+                description: 'Cascadia Mono log entry',
                 playerName: 'TestPlayer'
             });
             window.UIRenderer.forceRender();
@@ -102,7 +102,7 @@ test.describe('Constant pixel font (issue #222)', () => {
 
         const entry = page.locator('#action-log .log-entry').last();
         await expect(entry).toBeVisible();
-        await expect(entry).toContainText('Pixelify Sans log entry');
+        await expect(entry).toContainText('Cascadia Mono log entry');
 
         await expectDisplayFont(page, '#action-log .log-entry');
     });

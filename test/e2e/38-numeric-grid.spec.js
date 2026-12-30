@@ -1,10 +1,11 @@
-// Issue #224 — Pixelify Sans everywhere; Silkscreen retired.
+// Issue #224 — one constant display font; Silkscreen retired.
+// #294 — display font is now Cascadia Mono (unambiguous digits).
 //
 // #207 snapped every Silkscreen numeric readout to Silkscreen's 8 px design
 // grid (the vector font smudged digit strokes off-grid). #224 retires
 // Silkscreen entirely: all numerals — setup player count, attack turn counter,
 // nope countdown, game-over stats values and the deck count — now resolve to
-// the display font (Pixelify Sans). The 8 px grid was a Silkscreen constraint,
+// the display font (Cascadia Mono, #294). The 8 px grid was a Silkscreen constraint,
 // so those grid-only assertions are gone; the #172 readable floor (>= 14 px)
 // and the badge-fit/clearance assertions remain.
 //
@@ -15,7 +16,7 @@
 const {test, expect} = require('@playwright/test');
 const {gotoGame, startGame, waitForHumanTurn, setupControlledGame} = require('./helpers');
 
-const DISPLAY_FONT = 'Pixelify Sans';
+const DISPLAY_FONT = 'Cascadia Mono';
 const RETIRED_FONT = 'Silkscreen';
 const MIN_FONT_SIZE = 14;
 const MIN_BADGE_CLEARANCE = 2;
